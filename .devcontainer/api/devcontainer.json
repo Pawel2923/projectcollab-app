@@ -1,5 +1,5 @@
 {
-  "name": "Attach to API Service",
+  "name": "ProjectCollab - API Service",
   "dockerComposeFile": [
     "../../compose.yaml",
     "../../compose.override.yaml"
@@ -13,7 +13,19 @@
     "mailer"
   ],
   "remoteUser": "symfony",
+  "forwardPorts": [80, 443, 5432, 9003, 1025, 44949],
   "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client",
+        "xdebug.php-debug",
+        "felixfbecker.php-pack",
+        "emeraldwalk.RunOnSave"
+      ],
+      "settings": {
+        "php.suggest.basic": false
+      }
+    },
     "jetbrains": {
       "settings": {
         "com.intellij:app:HttpConfigurable.use_proxy_pac": true
@@ -21,3 +33,4 @@
     }
   }
 }
+
