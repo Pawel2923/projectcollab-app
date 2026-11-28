@@ -64,6 +64,9 @@ final class LogoutController extends AbstractController
             Cookie::create('token', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)
         );
         $response->headers->setCookie(
+            Cookie::create('mercure_access_token', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)
+        );
+        $response->headers->setCookie(
             Cookie::create('mercureAuthorization', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)
         );
 
