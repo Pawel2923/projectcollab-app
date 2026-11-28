@@ -64,7 +64,7 @@ export function buildMercureUrl(
       : new URL(resolvedBase, resolveOrigin(origin))
 
   for (const topic of topics) {
-    url.searchParams.append("topic", topic)
+    url.searchParams.append("match", topic)
   }
 
   return url.toString()
