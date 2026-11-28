@@ -1,0 +1,44 @@
+export interface ApiHydraCollectionDto<T> {
+  readonly "@context"?: string
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly member?: readonly T[]
+  readonly totalItems?: number
+  readonly "hydra:member"?: readonly T[]
+  readonly "hydra:totalItems"?: number
+}
+
+export interface ApiOrganizationDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly name: string
+}
+
+export interface ApiOrganizationRoleDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id?: number
+  readonly value: string
+}
+
+export interface ApiOrganizationUserSummaryDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly email: string
+  readonly username?: string | null
+}
+
+export interface ApiOrganizationMemberDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly member: ApiOrganizationUserSummaryDto
+  readonly organization:
+    string | { readonly id?: number; readonly "@id"?: string }
+  readonly role?: ApiOrganizationRoleDto | null
+  readonly isBlocked: boolean
+  readonly invitedBy?: ApiOrganizationUserSummaryDto | null
+  readonly joinedAt: string
+}

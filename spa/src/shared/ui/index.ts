@@ -62,6 +62,33 @@ export {
 export { Label } from "./label"
 export { BackButton, type BackButtonProps } from "./back-button"
 export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "./dialog"
+export {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog"
+export { PageHeader, type PageHeaderProps } from "./page-header"
+export { AppHeader, type AppHeaderProps } from "./app-header"
+export {
   ThemeSegmentedToggle,
   ThemeToggle,
   type ThemeToggleProps,
