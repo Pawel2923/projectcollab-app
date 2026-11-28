@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { OrganizationMember } from "../models/organization"
 import {
+  canChangeOrganizationMemberRole,
   canManageOrganization,
+  canRemoveOrganizationMember,
+  getAssignableOrganizationRoles,
+  getSelectableOrganizationMembers,
   hasOrganizationPermission,
   resolveCurrentUserOrganizationRole,
 } from "./organization-permissions"
@@ -103,5 +107,68 @@ describe("canManageOrganization", () => {
         roles: ["ROLE_USER"],
       })
     ).toBe(false)
+  })
+})
+
+describe("organization member management rules", () => {
+  it("returns ADMIN and MEMBER as assignable roles (excluding CREATOR)", () => {
+    expect(getAssignableOrganizationRoles()).toEqual(["ADMIN", "MEMBER"])
+  })
+
+  it("allows changing role only for non-CREATOR members", () => {
+    expect(
+      canChangeOrganizationMemberRole(buildMember({ role: "CREATOR" }))
+    ).toBe(false)
+    expect(
+      canChangeOrganizationMemberRole(buildMember({ role: "ADMIN" }))
+    ).toBe(true)
+    expect(
+      canChangeOrganizationMemberRole(buildMember({ role: "MEMBER" }))
+    ).toBe(true)
+  })
+
+  it("forbids removing CREATOR or the current user, and allows removing other members", () => {
+    expect(
+      canRemoveOrganizationMember(
+        buildMember({ role: "CREATOR", member: { id: 1, email: "a@b.com" } }),
+        42
+      )
+    ).toBe(false)
+    expect(
+      canRemoveOrganizationMember(
+        buildMember({ role: "ADMIN", member: { id: 42, email: "self@b.com" } }),
+        42
+      )
+    ).toBe(false)
+    expect(
+      canRemoveOrganizationMember(
+        buildMember({
+          role: "ADMIN",
+          member: { id: 99, email: "other@b.com" },
+        }),
+        42
+      )
+    ).toBe(true)
+    expect(
+      canRemoveOrganizationMember(
+        buildMember({
+          role: "MEMBER",
+          member: { id: 99, email: "other@b.com" },
+        }),
+        undefined
+      )
+    ).toBe(true)
+  })
+
+  it("filters selectable members for bulk updates by excluding CREATOR", () => {
+    const members = [
+      buildMember({ id: 1, role: "CREATOR" }),
+      buildMember({ id: 2, role: "ADMIN" }),
+      buildMember({ id: 3, role: "MEMBER" }),
+    ]
+
+    expect(
+      getSelectableOrganizationMembers(members).map((entry) => entry.id)
+    ).toEqual([2, 3])
   })
 })

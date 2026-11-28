@@ -58,3 +58,35 @@ export function canManageOrganization(
 
   return hasOrganizationPermission(role, "ADMIN")
 }
+
+const ASSIGNABLE_ORGANIZATION_ROLES: readonly OrganizationRoleValue[] =
+  Object.freeze(["ADMIN", "MEMBER"])
+
+export function getAssignableOrganizationRoles(): readonly OrganizationRoleValue[] {
+  return ASSIGNABLE_ORGANIZATION_ROLES
+}
+
+export function canChangeOrganizationMemberRole(
+  member: OrganizationMember
+): boolean {
+  return member.role !== "CREATOR"
+}
+
+export function canRemoveOrganizationMember(
+  member: OrganizationMember,
+  currentUserId?: number
+): boolean {
+  if (member.role === "CREATOR") {
+    return false
+  }
+  if (currentUserId !== undefined && member.member.id === currentUserId) {
+    return false
+  }
+  return true
+}
+
+export function getSelectableOrganizationMembers(
+  members: readonly OrganizationMember[]
+): readonly OrganizationMember[] {
+  return members.filter(canChangeOrganizationMemberRole)
+}

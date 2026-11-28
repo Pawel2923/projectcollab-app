@@ -8,7 +8,7 @@ export interface OrganizationsSearchParams {
   readonly page?: number
 }
 
-export const Route = createFileRoute("/_authenticated/organizations")({
+export const Route = createFileRoute("/_authenticated/organizations/")({
   validateSearch: (
     search: Record<string, unknown>
   ): OrganizationsSearchParams => {

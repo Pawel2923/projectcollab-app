@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { Users } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import {
@@ -9,7 +10,6 @@ import {
   CardTitle,
 } from "@/shared/ui"
 import type { Organization } from "../../domain/models/organization"
-import { getOrganizationOverviewUrl } from "../../domain/services/organization-filtering"
 import { useOrganizationMembersQuery } from "../hooks/use-organizations"
 import { OrganizationCardMenu } from "./OrganizationCardMenu"
 
@@ -39,12 +39,13 @@ export function OrganizationCard({
 
   return (
     <Card className="relative transition-colors hover:bg-hover">
-      <a
+      <Link
         aria-label={m.organizations_card_open_aria_label({
           name: organization.name,
         })}
         className="absolute inset-0 z-10 rounded-xl"
-        href={getOrganizationOverviewUrl(organization.id)}
+        to="/organizations/$organizationId/overview"
+        params={{ organizationId: String(organization.id) }}
       />
       <CardHeader className="pointer-events-none relative">
         <CardTitle className="text-xl">{organization.name}</CardTitle>

@@ -8,9 +8,16 @@ import {
   calculateTotalPages,
   filterAvailableUsersForInvite,
   filterOrganizationsByName,
+  generateOrganizationAcronym,
+  getLegacyChatUrl,
+  getLegacyOrganizationChatsUrl,
+  getLegacyOrganizationProjectsUrl,
+  getLegacyProjectSummaryUrl,
   getOrganizationMembersUrl,
   getOrganizationOverviewUrl,
+  getOrganizationSettingsUrl,
   normalizeOrganizationsPage,
+  parseOrganizationId,
 } from "./organization-filtering"
 
 describe("filterOrganizationsByName", () => {
@@ -92,9 +99,53 @@ describe("calculateTotalPages & normalizeOrganizationsPage", () => {
   })
 })
 
-describe("organization legacy navigation URLs", () => {
-  it("builds overview and members URLs", () => {
+describe("organization navigation URLs", () => {
+  it("builds overview, members, settings, and legacy URLs", () => {
     expect(getOrganizationOverviewUrl(42)).toBe("/organizations/42/overview")
     expect(getOrganizationMembersUrl(42)).toBe("/organizations/42/members")
+    expect(getOrganizationSettingsUrl(42)).toBe("/organizations/42/settings")
+    expect(getLegacyOrganizationProjectsUrl(42)).toBe(
+      "/organizations/42/projects"
+    )
+    expect(getLegacyProjectSummaryUrl(42, 7)).toBe(
+      "/organizations/42/projects/7/summary"
+    )
+    expect(getLegacyOrganizationChatsUrl(42)).toBe("/organizations/42/chats")
+    expect(getLegacyChatUrl(42, 13)).toBe("/organizations/42/chats/13")
+  })
+})
+
+describe("parseOrganizationId", () => {
+  it("parses positive integers from numbers and strings", () => {
+    expect(parseOrganizationId(1)).toBe(1)
+    expect(parseOrganizationId("42")).toBe(42)
+    expect(parseOrganizationId("  99 ")).toBe(99)
+  })
+
+  it("returns null for invalid, non-positive, or non-integer values", () => {
+    expect(parseOrganizationId(0)).toBeNull()
+    expect(parseOrganizationId(-5)).toBeNull()
+    expect(parseOrganizationId(1.5)).toBeNull()
+    expect(parseOrganizationId("0")).toBeNull()
+    expect(parseOrganizationId("-3")).toBeNull()
+    expect(parseOrganizationId("abc")).toBeNull()
+    expect(parseOrganizationId("12abc")).toBeNull()
+    expect(parseOrganizationId(undefined)).toBeNull()
+    expect(parseOrganizationId(null)).toBeNull()
+  })
+})
+
+describe("generateOrganizationAcronym", () => {
+  it("extracts up to 2 uppercase initials from multi-word and single-word names", () => {
+    expect(generateOrganizationAcronym("Acme Engineering")).toBe("AE")
+    expect(generateOrganizationAcronym("My Cool App")).toBe("MC")
+    expect(generateOrganizationAcronym("ProjectCollab")).toBe("P")
+    expect(generateOrganizationAcronym("  alpha-beta  gamma ")).toBe("AG")
+  })
+
+  it("returns empty string for empty or symbol-only names", () => {
+    expect(generateOrganizationAcronym("")).toBe("")
+    expect(generateOrganizationAcronym("   ")).toBe("")
+    expect(generateOrganizationAcronym("---")).toBe("")
   })
 })

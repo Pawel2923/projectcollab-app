@@ -10,16 +10,26 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     children,
     to,
+    params,
     ...props
   }: {
     children?: React.ReactNode
     to: string
+    params?: Record<string, string>
     [key: string]: unknown
-  }) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
+  }) => {
+    const resolvedHref = params
+      ? Object.entries(params).reduce(
+          (href, [key, value]) => href.replace(`$${key}`, value),
+          to
+        )
+      : to
+    return (
+      <a href={resolvedHref} {...props}>
+        {children}
+      </a>
+    )
+  },
 }))
 
 function createSeededQueryClient() {

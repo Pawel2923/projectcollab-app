@@ -1,15 +1,22 @@
 import type {
   InvitableUser,
   Organization,
+  OrganizationChatSummary,
+  OrganizationChatsOverview,
+  OrganizationChatType,
   OrganizationMember,
   OrganizationMemberUser,
+  OrganizationProjectsOverview,
+  OrganizationProjectSummary,
   OrganizationRoleValue,
   PaginatedOrganizations,
 } from "../../domain/models/organization"
 import type {
   ApiHydraCollectionDto,
+  ApiOrganizationChatDto,
   ApiOrganizationDto,
   ApiOrganizationMemberDto,
+  ApiOrganizationProjectDto,
   ApiOrganizationUserSummaryDto,
 } from "../dto/organization-api.dto"
 
@@ -18,6 +25,19 @@ const VALID_ROLES: ReadonlySet<string> = new Set<OrganizationRoleValue>([
   "ADMIN",
   "MEMBER",
 ])
+
+const VALID_CHAT_TYPES: ReadonlySet<string> = new Set<OrganizationChatType>([
+  "general",
+  "direct",
+  "group",
+])
+
+function normalizeChatType(rawType?: string): OrganizationChatType {
+  if (typeof rawType === "string" && VALID_CHAT_TYPES.has(rawType)) {
+    return rawType as OrganizationChatType
+  }
+  return "general"
+}
 
 function extractCollectionItems<T>(
   dto: ApiHydraCollectionDto<T>
@@ -157,5 +177,58 @@ export class OrganizationMapper {
         OrganizationMapper.toInvitableUser(item)
       )
     )
+  }
+
+  public static toOrganizationProjectSummary(
+    dto: ApiOrganizationProjectDto
+  ): OrganizationProjectSummary {
+    return Object.freeze({
+      id: dto.id,
+      name: dto.name,
+      memberCount: Array.isArray(dto.projectMembers)
+        ? dto.projectMembers.length
+        : 0,
+    })
+  }
+
+  public static toOrganizationProjectsOverview(
+    dto: ApiHydraCollectionDto<ApiOrganizationProjectDto>
+  ): OrganizationProjectsOverview {
+    const items = Object.freeze(
+      extractCollectionItems(dto).map((item) =>
+        OrganizationMapper.toOrganizationProjectSummary(item)
+      )
+    )
+
+    return Object.freeze({
+      items,
+      totalItems: extractTotalItems(dto, items.length),
+    })
+  }
+
+  public static toOrganizationChatSummary(
+    dto: ApiOrganizationChatDto
+  ): OrganizationChatSummary {
+    return Object.freeze({
+      id: dto.id,
+      name: dto.name,
+      type: normalizeChatType(dto.type),
+      lastMessageAt: dto.lastMessageAt ?? undefined,
+    })
+  }
+
+  public static toOrganizationChatsOverview(
+    dto: ApiHydraCollectionDto<ApiOrganizationChatDto>
+  ): OrganizationChatsOverview {
+    const items = Object.freeze(
+      extractCollectionItems(dto).map((item) =>
+        OrganizationMapper.toOrganizationChatSummary(item)
+      )
+    )
+
+    return Object.freeze({
+      items,
+      totalItems: extractTotalItems(dto, items.length),
+    })
   }
 }

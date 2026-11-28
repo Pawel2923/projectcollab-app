@@ -31,7 +31,16 @@ export class ArchiveOrganizationUseCase {
         queryKey: organizationKeys.lists(),
       })
       this.queryClientInstance.removeQueries({
+        queryKey: organizationKeys.detail(command.organizationId),
+      })
+      this.queryClientInstance.removeQueries({
         queryKey: organizationKeys.members(command.organizationId),
+      })
+      this.queryClientInstance.removeQueries({
+        queryKey: organizationKeys.recentProjects(command.organizationId),
+      })
+      this.queryClientInstance.removeQueries({
+        queryKey: organizationKeys.recentChats(command.organizationId),
       })
     }
 

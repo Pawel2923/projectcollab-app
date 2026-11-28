@@ -277,4 +277,270 @@ describe("HttpOrganizationGateway", () => {
       }
     })
   })
+
+  describe("getOrganization", () => {
+    it("fetches a single organization by id and maps it", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockResolvedValue({
+        "@id": "/core-api/organizations/5",
+        id: 5,
+        name: "Acme Engineering",
+      })
+
+      const result = await gateway.getOrganization(5)
+
+      expect(apiClient.get).toHaveBeenCalledWith("/core-api/organizations/5")
+      expect(result).toEqual({
+        ok: true,
+        value: { id: 5, name: "Acme Engineering" },
+      })
+    })
+
+    it("maps 404 to not_found and 403 to forbidden", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockRejectedValueOnce(
+        createApiError(404, null, "Not found")
+      )
+
+      const notFound = await gateway.getOrganization(999)
+      expect(notFound.ok).toBe(false)
+      if (!notFound.ok) {
+        expect(notFound.error.kind).toBe("not_found")
+      }
+
+      apiClient.get.mockRejectedValueOnce(
+        createApiError(403, null, "Forbidden")
+      )
+      const forbidden = await gateway.getOrganization(5)
+      expect(forbidden.ok).toBe(false)
+      if (!forbidden.ok) {
+        expect(forbidden.error.kind).toBe("forbidden")
+      }
+    })
+  })
+
+  describe("listOrganizationRecentProjects", () => {
+    it("fetches recent projects for an organization with descending id ordering", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockResolvedValue({
+        member: [{ id: 10, name: "Web", projectMembers: ["/pm/1"] }],
+        totalItems: 4,
+      })
+
+      const result = await gateway.listOrganizationRecentProjects(5, 6)
+
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/core-api/projects?organizationId=5&page=1&itemsPerPage=6&order%5Bid%5D=desc"
+      )
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          items: [{ id: 10, name: "Web", memberCount: 1 }],
+          totalItems: 4,
+        },
+      })
+    })
+  })
+
+  describe("listOrganizationRecentChats", () => {
+    it("fetches recent chats for an organization ordered by lastMessageAt", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockResolvedValue({
+        member: [{ id: 20, name: "General", type: "general" }],
+        totalItems: 2,
+      })
+
+      const result = await gateway.listOrganizationRecentChats(5, 5)
+
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/core-api/chats?organizationId=5&page=1&itemsPerPage=5&order%5BlastMessageAt%5D=desc"
+      )
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          items: [
+            {
+              id: 20,
+              name: "General",
+              type: "general",
+              lastMessageAt: undefined,
+            },
+          ],
+          totalItems: 2,
+        },
+      })
+    })
+  })
+
+  describe("updateOrganization", () => {
+    it("patches organization name with merge-patch and returns updated Organization", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.patch.mockResolvedValue({
+        "@id": "/core-api/organizations/5",
+        id: 5,
+        name: "Updated Name",
+      })
+
+      const result = await gateway.updateOrganization({
+        organizationId: 5,
+        name: "Updated Name",
+      })
+
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/core-api/organizations/5",
+        { name: "Updated Name" }
+      )
+      expect(result).toEqual({
+        ok: true,
+        value: { id: 5, name: "Updated Name" },
+      })
+    })
+
+    it("maps 422 violations and 403 forbidden errors", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.patch.mockRejectedValueOnce(
+        createApiError(422, {
+          violations: [
+            {
+              propertyPath: "name",
+              message: "This value should not be blank.",
+              code: SYMFONY_VIOLATION_CODES.NOT_BLANK,
+            },
+          ],
+        })
+      )
+
+      const validationResult = await gateway.updateOrganization({
+        organizationId: 5,
+        name: "A",
+      })
+      expect(validationResult.ok).toBe(false)
+      if (!validationResult.ok) {
+        expect(validationResult.error.kind).toBe("validation_error")
+      }
+
+      apiClient.patch.mockRejectedValueOnce(createApiError(403, null, "Denied"))
+      const forbiddenResult = await gateway.updateOrganization({
+        organizationId: 5,
+        name: "Valid Name",
+      })
+      expect(forbiddenResult.ok).toBe(false)
+      if (!forbiddenResult.ok) {
+        expect(forbiddenResult.error.kind).toBe("forbidden")
+      }
+    })
+  })
+
+  describe("updateOrganizationMemberRole", () => {
+    it("resolves organization role IRI once, caches it, and patches member with merge-patch", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockResolvedValue({
+        member: [
+          { "@id": "/core-api/organization_roles/1", value: "CREATOR" },
+          { "@id": "/core-api/organization_roles/2", value: "ADMIN" },
+          { "@id": "/core-api/organization_roles/3", value: "MEMBER" },
+        ],
+      })
+      apiClient.patch.mockResolvedValue({
+        id: 55,
+        organization: "/core-api/organizations/5",
+        member: { id: 12, email: "bob@example.com", username: "Bob" },
+        role: { value: "ADMIN" },
+        isBlocked: false,
+        joinedAt: "2026-10-05T00:00:00Z",
+      })
+
+      const firstResult = await gateway.updateOrganizationMemberRole({
+        organizationId: 5,
+        memberId: 55,
+        role: "ADMIN",
+      })
+      const secondResult = await gateway.updateOrganizationMemberRole({
+        organizationId: 5,
+        memberId: 56,
+        role: "MEMBER",
+      })
+
+      expect(apiClient.get).toHaveBeenCalledTimes(1)
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/core-api/organization_roles?pagination=false"
+      )
+      expect(apiClient.patch).toHaveBeenNthCalledWith(
+        1,
+        "/core-api/organization_members/55",
+        { role: "/core-api/organization_roles/2" }
+      )
+      expect(apiClient.patch).toHaveBeenNthCalledWith(
+        2,
+        "/core-api/organization_members/56",
+        { role: "/core-api/organization_roles/3" }
+      )
+      expect(firstResult.ok).toBe(true)
+      expect(secondResult.ok).toBe(true)
+    })
+
+    it("returns not_found when the requested role does not exist in API roles", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockResolvedValue({
+        member: [{ "@id": "/core-api/organization_roles/3", value: "MEMBER" }],
+      })
+
+      const result = await gateway.updateOrganizationMemberRole({
+        organizationId: 5,
+        memberId: 55,
+        role: "ADMIN",
+      })
+
+      expect(result.ok).toBe(false)
+      if (!result.ok) {
+        expect(result.error.kind).toBe("not_found")
+      }
+      expect(apiClient.patch).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("removeOrganizationMember", () => {
+    it("deletes organization member by id", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.delete.mockResolvedValue(null)
+
+      const result = await gateway.removeOrganizationMember({
+        organizationId: 5,
+        memberId: 55,
+      })
+
+      expect(apiClient.delete).toHaveBeenCalledWith(
+        "/core-api/organization_members/55"
+      )
+      expect(result.ok).toBe(true)
+    })
+
+    it("maps 403 to forbidden and 404 to not_found", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.delete.mockRejectedValueOnce(
+        createApiError(403, null, "Denied")
+      )
+
+      const forbiddenResult = await gateway.removeOrganizationMember({
+        organizationId: 5,
+        memberId: 55,
+      })
+      expect(forbiddenResult.ok).toBe(false)
+      if (!forbiddenResult.ok) {
+        expect(forbiddenResult.error.kind).toBe("forbidden")
+      }
+
+      apiClient.delete.mockRejectedValueOnce(
+        createApiError(404, null, "Not found")
+      )
+      const notFoundResult = await gateway.removeOrganizationMember({
+        organizationId: 5,
+        memberId: 55,
+      })
+      expect(notFoundResult.ok).toBe(false)
+      if (!notFoundResult.ok) {
+        expect(notFoundResult.error.kind).toBe("not_found")
+      }
+    })
+  })
 })

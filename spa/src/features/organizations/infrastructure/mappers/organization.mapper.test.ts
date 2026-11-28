@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 import type {
   ApiHydraCollectionDto,
+  ApiOrganizationChatDto,
   ApiOrganizationDto,
   ApiOrganizationMemberDto,
+  ApiOrganizationProjectDto,
   ApiOrganizationUserSummaryDto,
 } from "../dto/organization-api.dto"
 import { OrganizationMapper } from "./organization.mapper"
@@ -133,5 +135,88 @@ describe("OrganizationMapper", () => {
       email: "guest@example.com",
       username: undefined,
     })
+  })
+
+  it("maps ApiOrganizationProjectDto collection to OrganizationProjectsOverview with member counts", () => {
+    const collection: ApiHydraCollectionDto<ApiOrganizationProjectDto> = {
+      member: [
+        {
+          "@id": "/core-api/projects/1",
+          id: 1,
+          name: "Mobile App",
+          projectMembers: [
+            "/core-api/project_members/1",
+            "/core-api/project_members/2",
+          ],
+        },
+        {
+          id: 2,
+          name: "Backend API",
+        },
+      ],
+      totalItems: 8,
+    }
+
+    const overview =
+      OrganizationMapper.toOrganizationProjectsOverview(collection)
+    expect(overview).toEqual({
+      items: [
+        { id: 1, name: "Mobile App", memberCount: 2 },
+        { id: 2, name: "Backend API", memberCount: 0 },
+      ],
+      totalItems: 8,
+    })
+    expect(Object.isFrozen(overview.items)).toBe(true)
+  })
+
+  it("maps ApiOrganizationChatDto collection to OrganizationChatsOverview and normalizes chat type", () => {
+    const collection: ApiHydraCollectionDto<ApiOrganizationChatDto> = {
+      member: [
+        {
+          id: 10,
+          name: "General",
+          type: "general",
+          lastMessageAt: "2026-11-28T10:00:00Z",
+        },
+        {
+          id: 11,
+          name: "Direct DM",
+          type: "direct",
+          lastMessageAt: null,
+        },
+        {
+          id: 12,
+          name: "Legacy Unknown",
+          type: "custom_unknown",
+        },
+      ],
+      totalItems: 3,
+    }
+
+    const overview = OrganizationMapper.toOrganizationChatsOverview(collection)
+    expect(overview).toEqual({
+      items: [
+        {
+          id: 10,
+          name: "General",
+          type: "general",
+          lastMessageAt: "2026-11-28T10:00:00Z",
+        },
+        {
+          id: 11,
+          name: "Direct DM",
+          type: "direct",
+          lastMessageAt: undefined,
+        },
+        {
+          id: 12,
+          name: "Legacy Unknown",
+          type: "general",
+          lastMessageAt: undefined,
+        },
+      ],
+      totalItems: 3,
+    })
+    expect(Object.isFrozen(overview.items)).toBe(true)
   })
 })
