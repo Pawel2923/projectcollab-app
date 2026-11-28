@@ -58,6 +58,7 @@ final class LogoutControllerTest extends TestCase
         }
 
         self::assertArrayHasKey('token@/', $byKey);
+        self::assertArrayHasKey('mercure_access_token@/', $byKey);
         self::assertArrayHasKey('mercureAuthorization@/', $byKey);
         self::assertArrayHasKey('refresh_token@/core-api/auth', $byKey);
         self::assertArrayHasKey('refresh_token@/core-api/auth/refresh', $byKey);
@@ -131,6 +132,6 @@ final class LogoutControllerTest extends TestCase
         $response   = $controller($request, $em);
 
         self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
-        self::assertCount(4, $response->headers->getCookies());
+        self::assertCount(5, $response->headers->getCookies());
     }
 }

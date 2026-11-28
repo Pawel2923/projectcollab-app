@@ -53,7 +53,7 @@ export function useMercureObserver<T = unknown>({
     const url = new URL(getMercureUrl());
 
     topics.forEach((topic) => {
-      url.searchParams.append("topic", topic);
+      url.searchParams.append("match", topic);
     });
 
     fetchApiLog({
