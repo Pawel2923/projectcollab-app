@@ -27,23 +27,23 @@ class MockEventSource implements MercureEventSourceLike {
 }
 
 describe("buildMercureUrl", () => {
-  it("appends a single topic to the default Mercure endpoint", () => {
+  it("appends a single topic matcher to the default Mercure endpoint", () => {
     const url = buildMercureUrl(
       ["/organizations"],
       "https://localhost/.well-known/mercure"
     )
     expect(url).toBe(
-      "https://localhost/.well-known/mercure?topic=%2Forganizations"
+      "https://localhost/.well-known/mercure?match=%2Forganizations"
     )
   })
 
-  it("appends multiple topics preserving order", () => {
+  it("appends multiple topic matchers preserving order", () => {
     const url = buildMercureUrl(
       ["/organizations", "/organization_members?organizationId=5"],
       "https://localhost/.well-known/mercure"
     )
     expect(url).toBe(
-      "https://localhost/.well-known/mercure?topic=%2Forganizations&topic=%2Forganization_members%3ForganizationId%3D5"
+      "https://localhost/.well-known/mercure?match=%2Forganizations&match=%2Forganization_members%3ForganizationId%3D5"
     )
   })
 
@@ -54,7 +54,7 @@ describe("buildMercureUrl", () => {
       "https://example.test"
     )
     expect(url).toBe(
-      "https://example.test/.well-known/mercure?topic=%2Forganizations"
+      "https://example.test/.well-known/mercure?match=%2Forganizations"
     )
   })
 })
@@ -90,7 +90,7 @@ describe("subscribeToMercure", () => {
     expect(instances).toHaveLength(1)
     expect(instances[0]?.withCredentials).toBe(true)
     expect(instances[0]?.url).toBe(
-      "https://localhost/.well-known/mercure?topic=%2Forganizations"
+      "https://localhost/.well-known/mercure?match=%2Forganizations"
     )
 
     instances[0]?.emitMessage(JSON.stringify({ id: 7, name: "Acme" }))
