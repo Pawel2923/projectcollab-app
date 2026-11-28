@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 const AUTHENTICATED_USER = {
   "@id": "/core-api/users/42",
   "@type": "User",
@@ -149,7 +151,7 @@ async function setupOrganizationsMocks(
     })
   })
 
-  await page.route("**/core-api/organizations?*", async (route) => {
+  await page.route(/\/core-api\/organizations\?/, async (route) => {
     if (listFailuresRemaining > 0) {
       listFailuresRemaining -= 1
       await route.fulfill({
@@ -264,7 +266,7 @@ async function setupOrganizationsMocks(
     })
   })
 
-  await page.route("**/core-api/organization_members?*", async (route) => {
+  await page.route(/\/core-api\/organization_members\?/, async (route) => {
     const requestUrl = new URL(route.request().url())
     const orgId = Number.parseInt(
       requestUrl.searchParams.get("organizationId") || "0",
@@ -339,7 +341,7 @@ async function setupOrganizationsMocks(
     })
   })
 
-  await page.route("**/core-api/users?*", async (route) => {
+  await page.route(/\/core-api\/users\?/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/ld+json",
@@ -371,7 +373,7 @@ test.describe("Organizations Page", () => {
     await expect(page).toHaveURL(/\/spa\/signin\?redirectUrl=%2Forganizations/)
   })
 
-  test("renders authenticated header, organization cards, member counts, and legacy overview links", async ({
+  test("renders authenticated header, organization cards, member counts, and SPA overview links", async ({
     page,
   }) => {
     await setupOrganizationsMocks(page)
@@ -389,7 +391,7 @@ test.describe("Organizations Page", () => {
     await expect(page.getByText("1 członek")).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Otwórz organizację Acme Engineering" })
-    ).toHaveAttribute("href", "/organizations/1/overview")
+    ).toHaveAttribute("href", "/spa/organizations/1/overview")
 
     await expect(page.getByText("Design Guild")).toBeVisible()
     await expect(page.getByText("2 członków")).toBeVisible()
@@ -501,7 +503,7 @@ test.describe("Organizations Page", () => {
     await expect(manageMembersItem).toBeVisible()
     await expect(manageMembersItem).toHaveAttribute(
       "href",
-      "/organizations/1/members"
+      "/spa/organizations/1/members"
     )
     await expect(
       page.getByRole("menuitem", { name: "Usuń organizację" })

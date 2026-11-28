@@ -47,6 +47,23 @@ export type InviteOrganizationMemberError =
   | OrganizationNotFoundError
   | UnexpectedOrganizationError
 
+export type UpdateOrganizationError =
+  | OrganizationValidationError
+  | ForbiddenOrganizationError
+  | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
+export type UpdateOrganizationMemberRoleError =
+  | OrganizationValidationError
+  | ForbiddenOrganizationError
+  | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
+export type RemoveOrganizationMemberError =
+  | ForbiddenOrganizationError
+  | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
 export type OrganizationError =
   | OrganizationValidationError
   | ForbiddenOrganizationError

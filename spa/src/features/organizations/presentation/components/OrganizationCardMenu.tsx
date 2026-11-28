@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Link } from "@tanstack/react-router"
 import { EllipsisVertical, Trash2, UserPlus, Users } from "lucide-react"
 import { useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
@@ -11,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui"
 import type { OrganizationMember } from "../../domain/models/organization"
-import { getOrganizationMembersUrl } from "../../domain/services/organization-filtering"
 import { canManageOrganization } from "../../domain/services/organization-permissions"
 import { DeleteOrganizationDialog } from "./DeleteOrganizationDialog"
 import { InviteOrganizationMemberDialog } from "./InviteOrganizationMemberDialog"
@@ -64,7 +64,10 @@ export function OrganizationCardMenu({
               <>
                 <DropdownMenuItem
                   render={
-                    <a href={getOrganizationMembersUrl(organizationId)} />
+                    <Link
+                      to="/organizations/$organizationId/members"
+                      params={{ organizationId: String(organizationId) }}
+                    />
                   }
                 >
                   <Users className="h-4 w-4" />

@@ -42,3 +42,20 @@ export interface ApiOrganizationMemberDto {
   readonly invitedBy?: ApiOrganizationUserSummaryDto | null
   readonly joinedAt: string
 }
+
+export interface ApiOrganizationProjectDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly name: string
+  readonly projectMembers?: readonly unknown[]
+}
+
+export interface ApiOrganizationChatDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly name: string
+  readonly type?: string
+  readonly lastMessageAt?: string | null
+}

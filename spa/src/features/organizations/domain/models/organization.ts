@@ -35,3 +35,28 @@ export interface PaginatedOrganizations {
   readonly page: number
   readonly itemsPerPage: number
 }
+
+export type OrganizationChatType = "general" | "direct" | "group"
+
+export interface OrganizationProjectSummary {
+  readonly id: number
+  readonly name: string
+  readonly memberCount: number
+}
+
+export interface OrganizationProjectsOverview {
+  readonly items: readonly OrganizationProjectSummary[]
+  readonly totalItems: number
+}
+
+export interface OrganizationChatSummary {
+  readonly id: number
+  readonly name: string
+  readonly type: OrganizationChatType
+  readonly lastMessageAt?: string
+}
+
+export interface OrganizationChatsOverview {
+  readonly items: readonly OrganizationChatSummary[]
+  readonly totalItems: number
+}

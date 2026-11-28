@@ -15,11 +15,17 @@ import {
   type CreateOrganizationError,
   type InviteOrganizationMemberError,
   type OrganizationError,
+  type RemoveOrganizationMemberError,
+  type UpdateOrganizationError,
+  type UpdateOrganizationMemberRoleError,
 } from "../../domain/errors/organization-error"
 import type {
   InvitableUser,
   Organization,
+  OrganizationChatsOverview,
   OrganizationMember,
+  OrganizationProjectsOverview,
+  OrganizationRoleValue,
   PaginatedOrganizations,
 } from "../../domain/models/organization"
 import type {
@@ -28,11 +34,17 @@ import type {
   InviteOrganizationMemberCommand,
   ListOrganizationsParams,
   OrganizationGatewayPort,
+  RemoveOrganizationMemberCommand,
+  UpdateOrganizationCommand,
+  UpdateOrganizationMemberRoleCommand,
 } from "../../domain/ports/organization-gateway.port"
 import type {
   ApiHydraCollectionDto,
+  ApiOrganizationChatDto,
   ApiOrganizationDto,
   ApiOrganizationMemberDto,
+  ApiOrganizationProjectDto,
+  ApiOrganizationRoleDto,
   ApiOrganizationUserSummaryDto,
 } from "../dto/organization-api.dto"
 import { OrganizationMapper } from "../mappers/organization.mapper"
@@ -88,10 +100,26 @@ function isDuplicateMemberViolation(error: {
 export class HttpOrganizationGateway implements OrganizationGatewayPort {
   private readonly client: typeof defaultApiClient
   private readonly fetcher: typeof defaultApiFetch
+  private roleIriMapPromise: Promise<
+    ReadonlyMap<OrganizationRoleValue, string>
+  > | null = null
 
   constructor(dependencies: HttpOrganizationGatewayDependencies = {}) {
     this.client = dependencies.apiClient ?? defaultApiClient
     this.fetcher = dependencies.apiFetch ?? defaultApiFetch
+  }
+
+  public async getOrganization(
+    organizationId: number
+  ): Promise<Result<Organization, OrganizationError>> {
+    try {
+      const response = await this.client.get<ApiOrganizationDto>(
+        `/core-api/organizations/${organizationId}`
+      )
+      return ok(OrganizationMapper.toOrganization(response))
+    } catch (error: unknown) {
+      return err(mapCommonApiError(error, "Failed to load organization"))
+    }
   }
 
   public async listOrganizations(
@@ -129,6 +157,40 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
       return err(
         mapCommonApiError(error, "Failed to load organization members")
       )
+    }
+  }
+
+  public async listOrganizationRecentProjects(
+    organizationId: number,
+    limit: number = 6
+  ): Promise<Result<OrganizationProjectsOverview, OrganizationError>> {
+    try {
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiOrganizationProjectDto>
+      >(
+        `/core-api/projects?organizationId=${organizationId}&page=1&itemsPerPage=${limit}&order%5Bid%5D=desc`
+      )
+      return ok(OrganizationMapper.toOrganizationProjectsOverview(response))
+    } catch (error: unknown) {
+      return err(
+        mapCommonApiError(error, "Failed to load organization projects")
+      )
+    }
+  }
+
+  public async listOrganizationRecentChats(
+    organizationId: number,
+    limit: number = 5
+  ): Promise<Result<OrganizationChatsOverview, OrganizationError>> {
+    try {
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiOrganizationChatDto>
+      >(
+        `/core-api/chats?organizationId=${organizationId}&page=1&itemsPerPage=${limit}&order%5BlastMessageAt%5D=desc`
+      )
+      return ok(OrganizationMapper.toOrganizationChatsOverview(response))
+    } catch (error: unknown) {
+      return err(mapCommonApiError(error, "Failed to load organization chats"))
     }
   }
 
@@ -259,6 +321,157 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
         )
       )
     }
+  }
+
+  public async updateOrganization(
+    command: UpdateOrganizationCommand
+  ): Promise<Result<Organization, UpdateOrganizationError>> {
+    try {
+      const response = await this.client.patch<ApiOrganizationDto>(
+        `/core-api/organizations/${command.organizationId}`,
+        {
+          name: command.name,
+        }
+      )
+      return ok(OrganizationMapper.toOrganization(response))
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 422) {
+          return err(
+            createOrganizationValidationError(error.violations, error.message)
+          )
+        }
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        if (error.status === 404) {
+          return err(createOrganizationNotFoundError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to update organization"
+        )
+      )
+    }
+  }
+
+  public async updateOrganizationMemberRole(
+    command: UpdateOrganizationMemberRoleCommand
+  ): Promise<Result<OrganizationMember, UpdateOrganizationMemberRoleError>> {
+    try {
+      const roleIriMap = await this.getOrganizationRoleIriMap()
+      const roleIri = roleIriMap.get(command.role)
+      if (!roleIri) {
+        return err(
+          createOrganizationNotFoundError(`Role ${command.role} not found`)
+        )
+      }
+
+      const response = await this.client.patch<ApiOrganizationMemberDto>(
+        `/core-api/organization_members/${command.memberId}`,
+        {
+          role: roleIri,
+        }
+      )
+      return ok(OrganizationMapper.toOrganizationMember(response))
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 422) {
+          return err(
+            createOrganizationValidationError(error.violations, error.message)
+          )
+        }
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        if (error.status === 404) {
+          return err(createOrganizationNotFoundError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to update organization member role"
+        )
+      )
+    }
+  }
+
+  public async removeOrganizationMember(
+    command: RemoveOrganizationMemberCommand
+  ): Promise<Result<void, RemoveOrganizationMemberError>> {
+    try {
+      await this.client.delete(
+        `/core-api/organization_members/${command.memberId}`
+      )
+      return ok()
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        if (error.status === 404) {
+          return err(createOrganizationNotFoundError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to remove organization member"
+        )
+      )
+    }
+  }
+
+  private async getOrganizationRoleIriMap(): Promise<
+    ReadonlyMap<OrganizationRoleValue, string>
+  > {
+    if (!this.roleIriMapPromise) {
+      this.roleIriMapPromise = this.fetchOrganizationRoleIriMap().catch(
+        (error: unknown) => {
+          this.roleIriMapPromise = null
+          throw error
+        }
+      )
+    }
+
+    return this.roleIriMapPromise
+  }
+
+  private async fetchOrganizationRoleIriMap(): Promise<
+    ReadonlyMap<OrganizationRoleValue, string>
+  > {
+    const response = await this.client.get<
+      ApiHydraCollectionDto<ApiOrganizationRoleDto>
+    >("/core-api/organization_roles?pagination=false")
+    const items = response.member ?? response["hydra:member"] ?? []
+    const roleMap = new Map<OrganizationRoleValue, string>()
+
+    for (const item of items) {
+      const iri =
+        item["@id"] ??
+        (typeof item.id === "number"
+          ? `/core-api/organization_roles/${item.id}`
+          : undefined)
+      if (
+        iri &&
+        (item.value === "CREATOR" ||
+          item.value === "ADMIN" ||
+          item.value === "MEMBER")
+      ) {
+        roleMap.set(item.value, iri)
+      }
+    }
+
+    return roleMap
   }
 }
 

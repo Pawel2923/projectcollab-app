@@ -93,3 +93,20 @@ export {
   ThemeToggle,
   type ThemeToggleProps,
 } from "./theme-toggle"
+export { Checkbox } from "./checkbox"
+export {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./select"
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./table"
+export { Badge, badgeVariants } from "./badge"
