@@ -10,7 +10,7 @@ use App\Entity\IssueTag;
 use App\Entity\Tag;
 use App\Exception\IncorrectProcessorDataException;
 use App\Service\SoftDelete\IssueSoftDeleteService;
-use DateTime;
+use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\HubInterface;
@@ -48,7 +48,7 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
             throw new IncorrectProcessorDataException();
         }
 
-        $data->setUpdatedAt(new DateTime());
+        $data->setUpdatedAt(UtcDateTime::now());
         $this->updateTags($data, $context);
 
         if ($data->isArchived()) {

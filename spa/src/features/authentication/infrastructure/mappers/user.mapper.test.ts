@@ -52,4 +52,30 @@ describe("UserMapper", () => {
     expect(domainUser?.id).toBe(1)
     expect(domainUser?.email).toBe("user@example.com")
   })
+
+  it("normalizes offset registeredAt timestamps to UTC and drops invalid timestamps", () => {
+    const withOffset: ApiUserDto = {
+      "@id": "/core-api/users/2",
+      "@type": "User",
+      id: 2,
+      email: "offset@example.com",
+      roles: ["ROLE_USER"],
+      registeredAt: "2026-11-30T14:00:00+01:00",
+    }
+
+    expect(UserMapper.toDomain(withOffset).registeredAt).toBe(
+      "2026-11-30T13:00:00.000Z"
+    )
+
+    const withInvalid: ApiUserDto = {
+      "@id": "/core-api/users/3",
+      "@type": "User",
+      id: 3,
+      email: "invalid@example.com",
+      roles: ["ROLE_USER"],
+      registeredAt: "not-a-timestamp",
+    }
+
+    expect(UserMapper.toDomain(withInvalid).registeredAt).toBeUndefined()
+  })
 })

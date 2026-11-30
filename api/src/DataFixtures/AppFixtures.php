@@ -327,8 +327,8 @@ class AppFixtures extends Fixture implements DependentFixtureInterface
             $sprint->setName("Sprint $i");
             $sprint->setProject($project);
             $sprint->setStatus(SprintStatusEnum::COMPLETED);
-            $sprint->setStartDate(new \DateTime("+".(($i-1)*2)." weeks"));
-            $sprint->setEndDate(new \DateTime("+".(($i-1)*2 + 2)." weeks"));
+            $sprint->setStartDate(new DateTimeImmutable("+".(($i-1)*2)." weeks", new \DateTimeZone('UTC')));
+            $sprint->setEndDate(new DateTimeImmutable("+".(($i-1)*2 + 2)." weeks", new \DateTimeZone('UTC')));
             $sprint->setGoal("Cel sprintu $i: Implementacja funkcjonalności.");
             $sprint->setCreatedBy($users[0]);
             $manager->persist($sprint);
@@ -340,8 +340,8 @@ class AppFixtures extends Fixture implements DependentFixtureInterface
         $currentSprint->setName("Sprint 4");
         $currentSprint->setProject($project);
         $currentSprint->setStatus(SprintStatusEnum::STARTED);
-        $currentSprint->setStartDate(new \DateTime("+6 weeks"));
-        $currentSprint->setEndDate(new \DateTime("+8 weeks"));
+        $currentSprint->setStartDate(new DateTimeImmutable("+6 weeks", new \DateTimeZone('UTC')));
+        $currentSprint->setEndDate(new DateTimeImmutable("+8 weeks", new \DateTimeZone('UTC')));
         $currentSprint->setGoal("Cel sprintu 4: Stabilizacja.");
         $currentSprint->setCreatedBy($users[0]);
         $manager->persist($currentSprint);
@@ -352,8 +352,8 @@ class AppFixtures extends Fixture implements DependentFixtureInterface
         $futureSprint->setName("Sprint 5");
         $futureSprint->setProject($project);
         $futureSprint->setStatus(SprintStatusEnum::CREATED);
-        $futureSprint->setStartDate(new \DateTime("+8 weeks"));
-        $futureSprint->setEndDate(new \DateTime("+10 weeks"));
+        $futureSprint->setStartDate(new DateTimeImmutable("+8 weeks", new \DateTimeZone('UTC')));
+        $futureSprint->setEndDate(new DateTimeImmutable("+10 weeks", new \DateTimeZone('UTC')));
         $futureSprint->setGoal("Cel sprintu 5: Rozwój.");
         $futureSprint->setCreatedBy($users[0]);
         $manager->persist($futureSprint);
@@ -384,7 +384,7 @@ class AppFixtures extends Fixture implements DependentFixtureInterface
             $issue->setLoggedTime($this->faker->numberBetween(0, 300));
 
             $issue->setCreatedAtForFixtures(DateTimeImmutable::createFromMutable($this->faker->dateTimeBetween('now', '+2 months')));
-            $issue->setUpdatedAt(new \DateTime('+2 months'));
+            $issue->setUpdatedAt(new DateTimeImmutable('+2 months', new \DateTimeZone('UTC')));
 
             // Set start and end dates
             $startDate = $this->faker->dateTimeBetween('now', '+2 months');

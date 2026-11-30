@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use App\Controller\CreateAttachmentController;
 use App\Repository\AttachmentRepository;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -101,7 +102,7 @@ class Attachment
     public function setUploadedAt(): void
     {
         if ($this->uploadedAt === null) {
-            $this->uploadedAt = new DateTimeImmutable();
+            $this->uploadedAt = UtcDateTime::now();
         }
     }
 

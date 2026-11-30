@@ -13,6 +13,7 @@ use App\Repository\UserRepository;
 use App\State\Auth\CurrentUserProvider;
 use App\State\Auth\UserCreateProcessor;
 use App\State\Auth\UserPasswordProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -252,7 +253,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setRegisteredAt(): void
     {
         if ($this->registeredAt === null) {
-            $this->registeredAt = new DateTimeImmutable();
+            $this->registeredAt = UtcDateTime::now();
         }
     }
 

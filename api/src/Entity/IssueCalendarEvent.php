@@ -3,7 +3,10 @@
 namespace App\Entity;
 
 use App\Repository\IssueCalendarEventRepository;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
+use DateTimeInterface;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: IssueCalendarEventRepository::class)]
@@ -27,7 +30,7 @@ class IssueCalendarEvent
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $externalHtmlLink = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?DateTimeImmutable $lastSyncedAt = null;
 
     public function getId(): ?int
@@ -88,9 +91,9 @@ class IssueCalendarEvent
         return $this->lastSyncedAt;
     }
 
-    public function setLastSyncedAt(DateTimeImmutable $lastSyncedAt): static
+    public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): static
     {
-        $this->lastSyncedAt = $lastSyncedAt;
+        $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
 
         return $this;
     }

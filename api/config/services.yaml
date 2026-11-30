@@ -37,6 +37,11 @@ services:
     decorates: 'api_platform.openapi.factory'
     arguments:
       - '@App\OpenApi\DocsFactory.inner'
+
+  App\Serializer\Iso8601UtcDateTimeNormalizer:
+    decorates: 'serializer.normalizer.datetime'
+    arguments:
+      - '@App\Serializer\Iso8601UtcDateTimeNormalizer.inner'
   
   # Issue filters
   issue.order_filter:

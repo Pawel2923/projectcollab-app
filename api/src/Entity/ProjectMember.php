@@ -13,6 +13,7 @@ use App\Repository\ProjectMemberRepository;
 use App\State\ProjectMember\ProjectMemberCreateProcessor;
 use App\State\ProjectMember\ProjectMemberDeleteProcessor;
 use App\State\ProjectMember\ProjectMemberUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -137,7 +138,7 @@ class ProjectMember
     public function setJoinedAt(): void
     {
         if ($this->joinedAt === null) {
-            $this->joinedAt = new DateTimeImmutable();
+            $this->joinedAt = UtcDateTime::now();
         }
     }
 

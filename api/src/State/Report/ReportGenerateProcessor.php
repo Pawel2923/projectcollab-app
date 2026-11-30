@@ -11,8 +11,9 @@ use App\Repository\IssueRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\SprintRepository;
 use App\Service\ReportExportService;
-use DateMalformedStringException;
-use DateTime;
+use App\Util\UtcDateTime;
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -33,7 +34,6 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
 
     /**
      * @param ReportGenerateInput $data
-     * @throws DateMalformedStringException
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Report
     {
@@ -44,8 +44,8 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         $projectId = $data->projectId;
         $type = $data->type ?? 'activity';
         $format = $data->format ?? 'pdf';
-        $dateFrom = $data->dateFrom ?? null;
-        $dateTo = $data->dateTo ?? null;
+        $dateFrom = $data->getDateFrom();
+        $dateTo = $data->getDateTo();
 
         if (!$projectId) {
             throw new BadRequestHttpException('Project ID is required');
@@ -64,7 +64,7 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
             '%s_%s_%s.%s',
             $type,
             $project->getId(),
-            date('YmdHis'),
+            UtcDateTime::now()->format('YmdHis'),
             $format
         );
         $filePath = $this->reportsDir . '/' . $filename;
@@ -94,10 +94,7 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         return $report;
     }
 
-    /**
-     * @throws DateMalformedStringException
-     */
-    private function getReportData(Project $project, string $type, ?string $dateFrom, ?string $dateTo): array
+    private function getReportData(Project $project, string $type, ?DateTimeImmutable $dateFrom, ?DateTimeImmutable $dateTo): array
     {
         $data = [];
 
@@ -109,13 +106,17 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
                     ->orderBy('i.updatedAt', 'DESC')
                     ->setMaxResults(50);
 
-                if ($dateFrom) {
+                if ($dateFrom !== null) {
                     $qb->andWhere('i.updatedAt >= :dateFrom')
-                        ->setParameter('dateFrom', new DateTime($dateFrom));
+                        ->setParameter('dateFrom', UtcDateTime::immutable($dateFrom), Types::DATETIME_IMMUTABLE);
                 }
-                if ($dateTo) {
+                if ($dateTo !== null) {
+                    $effectiveDateTo = UtcDateTime::immutable($dateTo);
+                    if ($effectiveDateTo->format('H:i:s') === '00:00:00') {
+                        $effectiveDateTo = $effectiveDateTo->setTime(23, 59, 59);
+                    }
                     $qb->andWhere('i.updatedAt <= :dateTo')
-                        ->setParameter('dateTo', new DateTime($dateTo . ' 23:59:59'));
+                        ->setParameter('dateTo', $effectiveDateTo, Types::DATETIME_IMMUTABLE);
                 }
 
                 $data = $qb->getQuery()->getResult();

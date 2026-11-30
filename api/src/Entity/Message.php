@@ -16,7 +16,9 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\MessageRepository;
 use App\State\Message\MessageCreateProcessor;
 use App\State\Message\MessageUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
+use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -159,9 +161,9 @@ class Message
         return $this->createdAt;
     }
 
-    public function setCreatedAt(DateTimeImmutable $createdAt): static
+    public function setCreatedAt(DateTimeInterface $createdAt): static
     {
-        $this->createdAt = $createdAt;
+        $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
@@ -171,9 +173,9 @@ class Message
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeImmutable $updatedAt): static
+    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }
@@ -236,7 +238,7 @@ class Message
     public function setCreatedAtValue(): void
     {
         if ($this->createdAt === null) {
-            $this->createdAt = new DateTimeImmutable();
+            $this->createdAt = UtcDateTime::now();
         }
     }
 }

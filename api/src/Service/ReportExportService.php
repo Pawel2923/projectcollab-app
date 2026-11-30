@@ -3,14 +3,22 @@
 namespace App\Service;
 
 use App\Entity\Project;
+use App\Util\UtcDateTime;
+use DateTimeInterface;
 use Dompdf\Dompdf;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportExportService
 {
-    public function generatePdf(string $filePath, Project $project, string $type, array $data, ?string $dateFrom, ?string $dateTo): void
-    {
+    public function generatePdf(
+        string $filePath,
+        Project $project,
+        string $type,
+        array $data,
+        ?DateTimeInterface $dateFrom = null,
+        ?DateTimeInterface $dateTo = null,
+    ): void {
         $dompdf = new Dompdf();
 
         $typeMap = [
@@ -35,9 +43,11 @@ class ReportExportService
         <body>';
         $html .= "<h1>Raport: " . $polishType . "</h1>";
         $html .= "<p><strong>Projekt:</strong> " . $project->getName() . "</p>";
-        $html .= "<p><strong>Data wygenerowania:</strong> " . date('Y-m-d H:i:s') . "</p>";
-        if ($dateFrom && $dateTo) {
-            $html .= "<p><strong>Zakres:</strong> $dateFrom - $dateTo</p>";
+        $html .= "<p><strong>Data wygenerowania:</strong> " . UtcDateTime::now()->format('Y-m-d H:i:s') . " UTC</p>";
+        if ($dateFrom !== null && $dateTo !== null) {
+            $formattedFrom = UtcDateTime::immutable($dateFrom)->format('Y-m-d H:i') . ' UTC';
+            $formattedTo = UtcDateTime::immutable($dateTo)->format('Y-m-d H:i') . ' UTC';
+            $html .= "<p><strong>Zakres:</strong> {$formattedFrom} - {$formattedTo}</p>";
         }
         $html .= "<hr>";
 
