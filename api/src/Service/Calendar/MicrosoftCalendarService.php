@@ -164,7 +164,7 @@ class MicrosoftCalendarService extends CalendarService
                         $eventData = $retryResponse->toArray();
                         $issueEvent->setExternalEventId($eventData['id'])
                             ->setExternalHtmlLink($eventData['webLink'])
-                            ->setLastSyncedAt(new DateTimeImmutable());
+                            ->setLastSyncedAt(\App\Util\UtcDateTime::now());
                         $this->logger->info("MicrosoftCalendarService: Successfully re-created event for issue {$issue->getId()}. Link: {$eventData['webLink']}");
                     }
                 } catch (Exception $e) {
@@ -178,7 +178,7 @@ class MicrosoftCalendarService extends CalendarService
                 $eventData = $response['body'];
 
                 $issueEvent->setExternalEventId($eventData['id'])
-                    ->setLastSyncedAt(new DateTimeImmutable());
+                    ->setLastSyncedAt(\App\Util\UtcDateTime::now());
 
                 $this->logger->debug('MicrosoftCalendarService: event data', ['eventData' => $eventData]);
             }
@@ -200,7 +200,7 @@ class MicrosoftCalendarService extends CalendarService
                 'timeZone' => 'UTC',
             ],
             'end' => [
-                'dateTime' => DateTime::createFromInterface($issue->getEndDate())->modify('+1 day')->format('Y-m-d\T00:00:00'),
+                'dateTime' => $issue->getEndDate()->modify('+1 day')->format('Y-m-d\T00:00:00'),
                 'timeZone' => 'UTC',
             ],
             'body' => [

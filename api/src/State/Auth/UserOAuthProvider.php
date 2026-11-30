@@ -9,8 +9,6 @@ use App\Entity\User;
 use App\Entity\UserOAuth;
 use App\Exception\UserNotAuthenticatedException;
 use App\Repository\UserOAuthRepository;
-use DateTime;
-use DateTimeInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -53,7 +51,7 @@ readonly class UserOAuthProvider implements ProviderInterface
         }
 
         if ($latestSync) {
-            $userOAuthProviders->setLastSyncedAt($latestSync->format(DateTimeInterface::ATOM));
+            $userOAuthProviders->setLastSyncedAt($latestSync);
         }
 
         return $userOAuthProviders;

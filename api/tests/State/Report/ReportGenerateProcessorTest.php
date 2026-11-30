@@ -11,8 +11,8 @@ use App\Repository\ProjectRepository;
 use App\Repository\SprintRepository;
 use App\Service\ReportExportService;
 use App\State\Report\ReportGenerateProcessor;
-use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -115,5 +115,66 @@ class ReportGenerateProcessorTest extends TestCase
         $this->assertEquals('progress', $report->getType());
         $this->assertEquals('pdf', $report->getFormat());
         $this->assertEquals($project, $report->getProject());
+    }
+
+    public function testProcessActivityReportNormalizesOffsetDateRangeAndExpandsDateOnlyEndBound(): void
+    {
+        $project = new Project();
+        $reflection = new \ReflectionClass(Project::class);
+        $property = $reflection->getProperty('id');
+        $property->setAccessible(true);
+        $property->setValue($project, 77);
+
+        $projectRepo = $this->createMock(ProjectRepository::class);
+        $projectRepo->method('find')->with(77)->willReturn($project);
+
+        $capturedParams = [];
+        $query = $this->createMock(Query::class);
+        $query->method('getResult')->willReturn([]);
+
+        $qb = $this->createMock(QueryBuilder::class);
+        $qb->method('where')->willReturnSelf();
+        $qb->method('andWhere')->willReturnSelf();
+        $qb->method('orderBy')->willReturnSelf();
+        $qb->method('setMaxResults')->willReturnSelf();
+        $qb->method('getQuery')->willReturn($query);
+        $qb->method('setParameter')->willReturnCallback(
+            function (string $key, mixed $value) use (&$capturedParams, $qb): QueryBuilder {
+                $capturedParams[$key] = $value;
+
+                return $qb;
+            }
+        );
+
+        $issueRepo = $this->createMock(IssueRepository::class);
+        $issueRepo->method('createQueryBuilder')->willReturn($qb);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $exportService = $this->createMock(ReportExportService::class);
+        $exportService->expects($this->once())->method('generatePdf');
+
+        $processor = new ReportGenerateProcessor(
+            $em,
+            $projectRepo,
+            $issueRepo,
+            $this->createMock(SprintRepository::class),
+            $exportService,
+            sys_get_temp_dir()
+        );
+
+        $input = new ReportGenerateInput();
+        $input->projectId = 77;
+        $input->type = 'activity';
+        $input->format = 'pdf';
+        $input->setDateFrom(new \DateTimeImmutable('2026-11-01T14:00:00+01:00'));
+        $input->setDateTo(new \DateTimeImmutable('2026-11-30T00:00:00Z'));
+
+        $processor->process($input, new Post());
+
+        self::assertInstanceOf(\DateTimeImmutable::class, $capturedParams['dateFrom']);
+        self::assertSame('2026-11-01T13:00:00Z', $capturedParams['dateFrom']->format('Y-m-d\TH:i:s\Z'));
+
+        self::assertInstanceOf(\DateTimeImmutable::class, $capturedParams['dateTo']);
+        self::assertSame('2026-11-30T23:59:59Z', $capturedParams['dateTo']->format('Y-m-d\TH:i:s\Z'));
     }
 }

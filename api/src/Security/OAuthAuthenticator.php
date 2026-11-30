@@ -7,7 +7,7 @@ use App\Entity\User;
 use App\Entity\UserOAuth;
 use App\Repository\UserOAuthRepository;
 use App\Repository\UserRepository;
-use DateTime;
+use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Generator\RefreshTokenGeneratorInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
@@ -165,7 +165,7 @@ class OAuthAuthenticator extends AbstractAuthenticator
                 'providerId' => $providerId,
             ]);
 
-            $expiresDateTime = $expiresAt ? new DateTime()->setTimestamp($expiresAt) : null;
+            $expiresDateTime = $expiresAt ? UtcDateTime::fromTimestamp((int) $expiresAt) : null;
 
             if ($userOAuth) {
                 $userOAuth->setAccessToken($accessToken);

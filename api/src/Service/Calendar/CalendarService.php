@@ -6,7 +6,7 @@ use App\Entity\Issue;
 use App\Entity\User;
 use App\Entity\UserOAuth;
 use App\Security\ProviderService;
-use DateTime;
+use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -43,7 +43,7 @@ abstract class CalendarService
             $expiresAt = $userOAuth->getExpiresAt();
 
             // Add a small buffer (e.g. 5 minutes) to refresh before actual expiration
-            if ($expiresAt && $expiresAt > new DateTime()->modify('+5 minutes')) {
+            if ($expiresAt && $expiresAt > UtcDateTime::now()->modify('+5 minutes')) {
                 return true;
             }
 
@@ -76,7 +76,7 @@ abstract class CalendarService
             }
 
             if ($newToken->getExpires()) {
-                $userOAuth->setExpiresAt(new DateTime()->setTimestamp($newToken->getExpires()));
+                $userOAuth->setExpiresAt(UtcDateTime::fromTimestamp((int) $newToken->getExpires()));
             }
 
             $this->entityManager->persist($userOAuth);

@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\UserOAuthRepository;
+use App\Util\UtcDateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -36,12 +38,12 @@ class UserOAuth
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $refreshToken = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
-    private ?DateTimeInterface $expiresAt = null;
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?DateTimeImmutable $expiresAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['user:read'])]
-    private ?DateTimeInterface $lastSyncedAt = null;
+    private ?DateTimeImmutable $lastSyncedAt = null;
 
     public function getId(): ?int
     {
@@ -108,26 +110,26 @@ class UserOAuth
         return $this;
     }
 
-    public function getExpiresAt(): ?DateTimeInterface
+    public function getExpiresAt(): ?DateTimeImmutable
     {
         return $this->expiresAt;
     }
 
     public function setExpiresAt(?DateTimeInterface $expiresAt): static
     {
-        $this->expiresAt = $expiresAt;
+        $this->expiresAt = UtcDateTime::nullable($expiresAt);
 
         return $this;
     }
 
-    public function getLastSyncedAt(): ?DateTimeInterface
+    public function getLastSyncedAt(): ?DateTimeImmutable
     {
         return $this->lastSyncedAt;
     }
 
     public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): static
     {
-        $this->lastSyncedAt = $lastSyncedAt;
+        $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
 
         return $this;
     }

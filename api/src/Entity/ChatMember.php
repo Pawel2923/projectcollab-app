@@ -6,6 +6,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Post;
 use App\Repository\ChatMemberRepository;
 use App\State\ChatMember\ChatMemberInviteProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -96,7 +97,7 @@ class ChatMember
     public function setJoinedAtValue(): void
     {
         if ($this->joinedAt === null) {
-            $this->joinedAt = new DateTimeImmutable();
+            $this->joinedAt = UtcDateTime::now();
         }
     }
 }

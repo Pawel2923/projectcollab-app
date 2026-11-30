@@ -2,8 +2,8 @@
 
 namespace App\EventListener;
 
+use App\Util\UtcDateTime;
 use DateMalformedStringException;
-use DateTimeImmutable;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -35,7 +35,7 @@ readonly class AuthenticationSuccessListener
     {
         $request  = $this->requestStack->getCurrentRequest();
         $isSecure = $request?->isSecure() ?? false;
-        $now      = new DateTimeImmutable();
+        $now      = UtcDateTime::now();
         $domain   = $this->cookieDomain !== '' ? $this->cookieDomain : null;
 
         // ── Mercure authorization cookie (Mercure 1.0 RFC 9068) ──────────

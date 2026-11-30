@@ -14,6 +14,7 @@ use App\Repository\OrganizationMemberRepository;
 use App\State\OrganizationMember\OrganizationMemberCreateProcessor;
 use App\State\OrganizationMember\OrganizationMemberDeleteProcessor;
 use App\State\OrganizationMember\OrganizationMemberUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -162,7 +163,7 @@ class OrganizationMember
     public function setJoinedAt(): void
     {
         if ($this->joinedAt === null) {
-            $this->joinedAt = new DateTimeImmutable();
+            $this->joinedAt = UtcDateTime::now();
         }
     }
 }

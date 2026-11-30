@@ -7,7 +7,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Comment;
 use App\Exception\IncorrectProcessorDataException;
-use DateTime;
+use App\Util\UtcDateTime;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -37,7 +37,7 @@ readonly class CommentUpdateProcessor implements ProcessorInterface
             throw new IncorrectProcessorDataException();
         }
 
-        $data->setUpdatedAt(new DateTime());
+        $data->setUpdatedAt(UtcDateTime::now());
 
         /** @var Comment $result */
         $result = $this->persistProcessor->process($data, $operation, $uriVariables, $context);

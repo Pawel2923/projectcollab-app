@@ -9,7 +9,7 @@ use App\Repository\UserOAuthRepository;
 use App\Repository\UserRepository;
 use App\Service\Calendar\GoogleCalendarService;
 use App\Service\Calendar\MicrosoftCalendarService;
-use DateTime;
+use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\HubInterface;
@@ -60,7 +60,7 @@ readonly class SyncCalendarHandler
 
             $userOAuth = $this->userOAuthRepository->findOneBy(['user' => $user, 'provider' => $message->getProvider()]);
             if ($userOAuth) {
-                $userOAuth->setLastSyncedAt(new DateTime());
+                $userOAuth->setLastSyncedAt(UtcDateTime::now());
                 $this->entityManager->flush();
 
                 $this->publishMercureUpdate($user);
