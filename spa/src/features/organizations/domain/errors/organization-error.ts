@@ -25,6 +25,36 @@ export interface MemberAlreadyExistsError {
   readonly message: string
 }
 
+export interface MemberBlockedError {
+  readonly kind: "member_blocked"
+  readonly message: string
+}
+
+export interface InvitationNotFoundError {
+  readonly kind: "invitation_not_found"
+  readonly message: string
+}
+
+export interface InvitationExpiredError {
+  readonly kind: "invitation_expired"
+  readonly message: string
+}
+
+export interface InvitationRevokedError {
+  readonly kind: "invitation_revoked"
+  readonly message: string
+}
+
+export interface InvitationMaxUsesReachedError {
+  readonly kind: "invitation_max_uses_reached"
+  readonly message: string
+}
+
+export interface TooManyRequestsOrganizationError {
+  readonly kind: "too_many_requests"
+  readonly message: string
+}
+
 export interface UnexpectedOrganizationError {
   readonly kind: "unexpected_error"
   readonly message: string
@@ -40,11 +70,33 @@ export type ArchiveOrganizationError =
   | OrganizationNotFoundError
   | UnexpectedOrganizationError
 
-export type InviteOrganizationMemberError =
-  | MemberAlreadyExistsError
+export type CreateOrganizationInvitationError =
   | OrganizationValidationError
   | ForbiddenOrganizationError
   | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
+export type RevokeOrganizationInvitationError =
+  | ForbiddenOrganizationError
+  | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
+export type PreviewOrganizationInvitationError =
+  | InvitationNotFoundError
+  | TooManyRequestsOrganizationError
+  | ForbiddenOrganizationError
+  | UnexpectedOrganizationError
+
+export type AcceptOrganizationInvitationError =
+  | InvitationNotFoundError
+  | InvitationExpiredError
+  | InvitationRevokedError
+  | InvitationMaxUsesReachedError
+  | MemberAlreadyExistsError
+  | MemberBlockedError
+  | TooManyRequestsOrganizationError
+  | OrganizationValidationError
+  | ForbiddenOrganizationError
   | UnexpectedOrganizationError
 
 export type UpdateOrganizationError =
@@ -69,6 +121,12 @@ export type OrganizationError =
   | ForbiddenOrganizationError
   | OrganizationNotFoundError
   | MemberAlreadyExistsError
+  | MemberBlockedError
+  | InvitationNotFoundError
+  | InvitationExpiredError
+  | InvitationRevokedError
+  | InvitationMaxUsesReachedError
+  | TooManyRequestsOrganizationError
   | UnexpectedOrganizationError
 
 export type OrganizationErrorKind = OrganizationError["kind"]
@@ -79,6 +137,12 @@ const ORGANIZATION_ERROR_KINDS: ReadonlySet<string> =
     "forbidden",
     "not_found",
     "member_already_exists",
+    "member_blocked",
+    "invitation_not_found",
+    "invitation_expired",
+    "invitation_revoked",
+    "invitation_max_uses_reached",
+    "too_many_requests",
     "unexpected_error",
   ])
 
@@ -133,6 +197,60 @@ export function createMemberAlreadyExistsError(
 ): MemberAlreadyExistsError {
   return Object.freeze({
     kind: "member_already_exists",
+    message,
+  })
+}
+
+export function createMemberBlockedError(
+  message: string = "User is blocked from this organization"
+): MemberBlockedError {
+  return Object.freeze({
+    kind: "member_blocked",
+    message,
+  })
+}
+
+export function createInvitationNotFoundError(
+  message: string = "Invitation not found"
+): InvitationNotFoundError {
+  return Object.freeze({
+    kind: "invitation_not_found",
+    message,
+  })
+}
+
+export function createInvitationExpiredError(
+  message: string = "Invitation has expired"
+): InvitationExpiredError {
+  return Object.freeze({
+    kind: "invitation_expired",
+    message,
+  })
+}
+
+export function createInvitationRevokedError(
+  message: string = "Invitation has been revoked"
+): InvitationRevokedError {
+  return Object.freeze({
+    kind: "invitation_revoked",
+    message,
+  })
+}
+
+export function createInvitationMaxUsesReachedError(
+  message: string = "Invitation has reached its maximum number of uses"
+): InvitationMaxUsesReachedError {
+  return Object.freeze({
+    kind: "invitation_max_uses_reached",
+    message,
+  })
+}
+
+export function createTooManyRequestsOrganizationError(
+  message: string = "Too many requests"
+): TooManyRequestsOrganizationError {
+  return Object.freeze({
+    kind: "too_many_requests",
     message,
   })
 }

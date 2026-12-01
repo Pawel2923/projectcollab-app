@@ -1,8 +1,4 @@
-import type {
-  InvitableUser,
-  Organization,
-  OrganizationMember,
-} from "../models/organization"
+import type { Organization } from "../models/organization"
 
 export function filterOrganizationsByName(
   organizations: readonly Organization[],
@@ -15,26 +11,6 @@ export function filterOrganizationsByName(
 
   return organizations.filter((organization) =>
     organization.name.toLowerCase().includes(normalized)
-  )
-}
-
-export function filterAvailableUsersForInvite(
-  allUsers: readonly InvitableUser[],
-  existingMembers: readonly OrganizationMember[],
-  query: string
-): readonly InvitableUser[] {
-  const existingIds = new Set(existingMembers.map((entry) => entry.member.id))
-  const available = allUsers.filter((user) => !existingIds.has(user.id))
-
-  const normalized = query.trim().toLowerCase()
-  if (!normalized) {
-    return available
-  }
-
-  return available.filter(
-    (user) =>
-      Boolean(user.username?.toLowerCase().includes(normalized)) ||
-      user.email.toLowerCase().includes(normalized)
   )
 }
 

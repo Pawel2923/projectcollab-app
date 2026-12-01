@@ -105,23 +105,67 @@ describe("HttpOrganizationGateway", () => {
     })
   })
 
-  describe("listInvitableUsers", () => {
-    it("fetches users without pagination and maps them", async () => {
+  describe("listOrganizationInvitations & revokeOrganizationInvitation", () => {
+    it("fetches active invitations for an organization and revokes by id", async () => {
       const { apiClient, gateway } = createMockDependencies()
       apiClient.get.mockResolvedValue({
-        member: [{ id: 8, email: "bob@example.com", username: "Bob" }],
-        totalItems: 1,
+        member: [
+          {
+            id: 14,
+            organizationId: 5,
+            code: "K7M4P9Q2R8W3",
+            createdAt: "2026-11-28T12:00:00Z",
+            expiresAt: null,
+            maxUses: null,
+            usesCount: 0,
+            isRevoked: false,
+          },
+        ],
       })
 
-      const result = await gateway.listInvitableUsers()
-
+      const listResult = await gateway.listOrganizationInvitations(5)
       expect(apiClient.get).toHaveBeenCalledWith(
-        "/core-api/users?pagination=false"
+        "/core-api/organization_invitations?organizationId=5"
       )
-      expect(result).toEqual({
-        ok: true,
-        value: [{ id: 8, email: "bob@example.com", username: "Bob" }],
+      expect(listResult.ok).toBe(true)
+      if (listResult.ok) {
+        expect(listResult.value).toHaveLength(1)
+        expect(listResult.value[0]?.code).toBe("K7M4P9Q2R8W3")
+      }
+
+      apiClient.delete.mockResolvedValue(null)
+      const revokeResult = await gateway.revokeOrganizationInvitation({
+        organizationId: 5,
+        invitationId: 14,
       })
+      expect(apiClient.delete).toHaveBeenCalledWith(
+        "/core-api/organization_invitations/14"
+      )
+      expect(revokeResult.ok).toBe(true)
+    })
+
+    it("returns unexpected_error when wire invitation timestamps violate UTC ISO-8601 contract", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.get.mockResolvedValue({
+        member: [
+          {
+            id: 15,
+            organizationId: 5,
+            code: "K7M4P9Q2R8W3",
+            createdAt: "2026-11-28 12:00:00",
+            expiresAt: null,
+            maxUses: null,
+            usesCount: 0,
+            isRevoked: false,
+          },
+        ],
+      })
+
+      const result = await gateway.listOrganizationInvitations(5)
+      expect(result.ok).toBe(false)
+      if (!result.ok) {
+        expect(result.error.kind).toBe("unexpected_error")
+      }
     })
   })
 
@@ -218,62 +262,133 @@ describe("HttpOrganizationGateway", () => {
     })
   })
 
-  describe("inviteOrganizationMember", () => {
-    it("posts JSON-LD organization_members payload with organization and member IRIs", async () => {
-      const { apiFetch, gateway } = createMockDependencies()
-      apiFetch.mockResolvedValue({
-        id: 100,
-        organization: "/core-api/organizations/5",
-        member: { id: 12, email: "new@example.com", username: "New User" },
-        role: { value: "MEMBER" },
-        isBlocked: false,
-        joinedAt: "2026-10-05T00:00:00Z",
-      })
-
-      const result = await gateway.inviteOrganizationMember({
+  describe("createOrganizationInvitation, previewOrganizationInvitation, and acceptOrganizationInvitation", () => {
+    it("creates configurable invitations and previews/accepts by code", async () => {
+      const { apiClient, apiFetch, gateway } = createMockDependencies()
+      apiFetch.mockResolvedValueOnce({
+        id: 22,
         organizationId: 5,
-        userId: 12,
+        code: "K7M4P9Q2R8W3",
+        createdAt: "2026-11-28T12:00:00Z",
+        expiresAt: "2026-11-29T12:00:00Z",
+        maxUses: 10,
+        usesCount: 0,
+        isRevoked: false,
       })
 
-      expect(apiFetch).toHaveBeenCalledWith("/core-api/organization_members", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/ld+json",
-        },
-        body: {
-          organization: "/core-api/organizations/5",
-          member: "/core-api/users/12",
+      const created = await gateway.createOrganizationInvitation({
+        organizationId: 5,
+        expiresInHours: 24,
+        maxUses: 10,
+      })
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/core-api/organization_invitations",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/ld+json",
+          },
+          body: {
+            organizationId: 5,
+            expiresInHours: 24,
+            maxUses: 10,
+          },
+        }
+      )
+      expect(created.ok).toBe(true)
+
+      apiClient.get.mockResolvedValueOnce({
+        code: "K7M4P9Q2R8W3",
+        organizationId: 5,
+        organizationName: "Acme",
+        status: "valid",
+        alreadyMember: false,
+        isBlocked: false,
+        expiresAt: null,
+      })
+      const preview =
+        await gateway.previewOrganizationInvitation("K7M4P9Q2R8W3")
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/core-api/organization_invitations/preview/K7M4P9Q2R8W3"
+      )
+      expect(preview.ok).toBe(true)
+
+      apiFetch.mockResolvedValueOnce({
+        organizationId: 5,
+        organizationName: "Acme",
+        membershipId: 88,
+      })
+      const accepted = await gateway.acceptOrganizationInvitation({
+        code: "K7M4P9Q2R8W3",
+      })
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/core-api/organization_invitations/accept",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/ld+json",
+          },
+          body: {
+            code: "K7M4P9Q2R8W3",
+          },
+        }
+      )
+      expect(accepted).toEqual({
+        ok: true,
+        value: {
+          organizationId: 5,
+          organizationName: "Acme",
+          membershipId: 88,
         },
       })
-      expect(result.ok).toBe(true)
-      if (result.ok) {
-        expect(result.value.member.id).toBe(12)
-        expect(result.value.role).toBe("MEMBER")
-      }
     })
 
-    it("maps duplicate member 422 violation into member_already_exists", async () => {
-      const { apiFetch, gateway } = createMockDependencies()
-      apiFetch.mockRejectedValue(
-        createApiError(422, {
-          violations: [
-            {
-              propertyPath: "member",
-              message: "This user is already a member of this organization.",
-              code: SYMFONY_VIOLATION_CODES.UNIQUE_ENTITY_NOT_UNIQUE,
-            },
-          ],
-        })
+    it("maps 404, 429, and 422 invitation violation codes to domain errors", async () => {
+      const { apiClient, apiFetch, gateway } = createMockDependencies()
+
+      apiClient.get.mockRejectedValueOnce(createApiError(404, null, "Missing"))
+      const missingPreview =
+        await gateway.previewOrganizationInvitation("MISSING12345")
+      expect(missingPreview.ok).toBe(false)
+      if (!missingPreview.ok) {
+        expect(missingPreview.error.kind).toBe("invitation_not_found")
+      }
+
+      apiClient.get.mockRejectedValueOnce(
+        createApiError(429, null, "Slow down")
       )
+      const rateLimited =
+        await gateway.previewOrganizationInvitation("K7M4P9Q2R8W3")
+      expect(rateLimited.ok).toBe(false)
+      if (!rateLimited.ok) {
+        expect(rateLimited.error.kind).toBe("too_many_requests")
+      }
 
-      const result = await gateway.inviteOrganizationMember({
-        organizationId: 5,
-        userId: 12,
-      })
-
-      expect(result.ok).toBe(false)
-      if (!result.ok) {
-        expect(result.error.kind).toBe("member_already_exists")
+      for (const [violationCode, expectedKind] of [
+        ["INVITATION_EXPIRED", "invitation_expired"],
+        ["INVITATION_REVOKED", "invitation_revoked"],
+        ["INVITATION_MAX_USES_REACHED", "invitation_max_uses_reached"],
+        ["ALREADY_ORGANIZATION_MEMBER", "member_already_exists"],
+        ["MEMBER_BLOCKED", "member_blocked"],
+      ] as const) {
+        apiFetch.mockRejectedValueOnce(
+          createApiError(422, {
+            violations: [
+              {
+                propertyPath: "code",
+                message: "Cannot redeem invitation",
+                code: violationCode,
+              },
+            ],
+          })
+        )
+        const failed = await gateway.acceptOrganizationInvitation({
+          code: "K7M4P9Q2R8W3",
+        })
+        expect(failed.ok).toBe(false)
+        if (!failed.ok) {
+          expect(failed.error.kind).toBe(expectedKind)
+        }
       }
     })
   })

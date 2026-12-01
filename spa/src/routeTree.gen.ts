@@ -26,6 +26,7 @@ import { Route as AuthenticatedOrganizationsOrganizationIdIndexRouteImport } fro
 import { Route as AuthenticatedOrganizationsOrganizationIdMembersRouteImport } from './routes/_authenticated.organizations.$organizationId.members'
 import { Route as AuthenticatedOrganizationsOrganizationIdOverviewRouteImport } from './routes/_authenticated.organizations.$organizationId.overview'
 import { Route as AuthenticatedOrganizationsOrganizationIdSettingsRouteImport } from './routes/_authenticated.organizations.$organizationId.settings'
+import { Route as AuthenticatedOrganizationsJoinCodeRouteImport } from './routes/_authenticated.organizations.join.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -117,6 +118,12 @@ const AuthenticatedOrganizationsOrganizationIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
   } as any)
+const AuthenticatedOrganizationsJoinCodeRoute =
+  AuthenticatedOrganizationsJoinCodeRouteImport.update({
+    id: '/organizations/join/$code',
+    path: '/organizations/join/$code',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  '/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
   '/organizations/$organizationId/': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -150,6 +158,7 @@ export interface FileRoutesByTo {
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  '/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
   '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
 }
 export interface FileRoutesById {
@@ -170,6 +179,7 @@ export interface FileRoutesById {
   '/_authenticated/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/_authenticated/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/_authenticated/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  '/_authenticated/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
   '/_authenticated/organizations/$organizationId/': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/members'
     | '/organizations/$organizationId/overview'
     | '/organizations/$organizationId/settings'
+    | '/organizations/join/$code'
     | '/organizations/$organizationId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/members'
     | '/organizations/$organizationId/overview'
     | '/organizations/$organizationId/settings'
+    | '/organizations/join/$code'
     | '/organizations/$organizationId'
   id:
     | '__root__'
@@ -225,6 +237,7 @@ export interface FileRouteTypes {
     | '/_authenticated/organizations/$organizationId/members'
     | '/_authenticated/organizations/$organizationId/overview'
     | '/_authenticated/organizations/$organizationId/settings'
+    | '/_authenticated/organizations/join/$code'
     | '/_authenticated/organizations/$organizationId/'
   fileRoutesById: FileRoutesById
 }
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdSettingsRouteImport
       parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
     }
+    '/_authenticated/organizations/join/$code': {
+      id: '/_authenticated/organizations/join/$code'
+      path: '/organizations/join/$code'
+      fullPath: '/organizations/join/$code'
+      preLoaderRoute: typeof AuthenticatedOrganizationsJoinCodeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -391,12 +411,15 @@ const AuthenticatedOrganizationsOrganizationIdRouteWithChildren =
 interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationIdRoute: typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   AuthenticatedOrganizationsIndexRoute: typeof AuthenticatedOrganizationsIndexRoute
+  AuthenticatedOrganizationsJoinCodeRoute: typeof AuthenticatedOrganizationsJoinCodeRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrganizationsOrganizationIdRoute:
     AuthenticatedOrganizationsOrganizationIdRouteWithChildren,
   AuthenticatedOrganizationsIndexRoute: AuthenticatedOrganizationsIndexRoute,
+  AuthenticatedOrganizationsJoinCodeRoute:
+    AuthenticatedOrganizationsJoinCodeRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

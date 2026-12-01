@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
   createForbiddenOrganizationError,
+  createInvitationExpiredError,
+  createInvitationMaxUsesReachedError,
+  createInvitationNotFoundError,
+  createInvitationRevokedError,
   createMemberAlreadyExistsError,
+  createMemberBlockedError,
   createOrganizationNotFoundError,
   createOrganizationValidationError,
+  createTooManyRequestsOrganizationError,
   createUnexpectedOrganizationError,
   isOrganizationError,
 } from "./organization-error"
@@ -30,22 +36,45 @@ describe("OrganizationError", () => {
     expect(isOrganizationError(error)).toBe(true)
   })
 
-  it("creates frozen domain errors for forbidden, not_found, member_already_exists, and unexpected_error", () => {
+  it("creates frozen domain errors including invitation lifecycle and rate-limit errors", () => {
     const forbidden = createForbiddenOrganizationError()
     const notFound = createOrganizationNotFoundError()
     const duplicate = createMemberAlreadyExistsError()
+    const blocked = createMemberBlockedError()
+    const inviteNotFound = createInvitationNotFoundError()
+    const inviteExpired = createInvitationExpiredError()
+    const inviteRevoked = createInvitationRevokedError()
+    const inviteMaxUses = createInvitationMaxUsesReachedError()
+    const rateLimited = createTooManyRequestsOrganizationError()
     const unexpected = createUnexpectedOrganizationError("Network timeout")
 
     expect(forbidden.kind).toBe("forbidden")
     expect(notFound.kind).toBe("not_found")
     expect(duplicate.kind).toBe("member_already_exists")
+    expect(blocked.kind).toBe("member_blocked")
+    expect(inviteNotFound.kind).toBe("invitation_not_found")
+    expect(inviteExpired.kind).toBe("invitation_expired")
+    expect(inviteRevoked.kind).toBe("invitation_revoked")
+    expect(inviteMaxUses.kind).toBe("invitation_max_uses_reached")
+    expect(rateLimited.kind).toBe("too_many_requests")
     expect(unexpected.kind).toBe("unexpected_error")
     expect(unexpected.message).toBe("Network timeout")
 
-    expect(isOrganizationError(forbidden)).toBe(true)
-    expect(isOrganizationError(notFound)).toBe(true)
-    expect(isOrganizationError(duplicate)).toBe(true)
-    expect(isOrganizationError(unexpected)).toBe(true)
+    for (const errItem of [
+      forbidden,
+      notFound,
+      duplicate,
+      blocked,
+      inviteNotFound,
+      inviteExpired,
+      inviteRevoked,
+      inviteMaxUses,
+      rateLimited,
+      unexpected,
+    ]) {
+      expect(Object.isFrozen(errItem)).toBe(true)
+      expect(isOrganizationError(errItem)).toBe(true)
+    }
   })
 
   it("rejects non-organization error values in isOrganizationError", () => {

@@ -8,17 +8,19 @@ import {
 import { useMercureSubscription } from "@/shared/api"
 import type { Result } from "@/shared/result"
 import type {
+  AcceptOrganizationInvitationError,
   ArchiveOrganizationError,
   CreateOrganizationError,
-  InviteOrganizationMemberError,
+  CreateOrganizationInvitationError,
   OrganizationError,
+  PreviewOrganizationInvitationError,
   RemoveOrganizationMemberError,
+  RevokeOrganizationInvitationError,
   UpdateOrganizationError,
   UpdateOrganizationMemberRoleError,
 } from "../../domain/errors/organization-error"
 import {
   DEFAULT_ORGANIZATIONS_PAGE_SIZE,
-  type InvitableUser,
   type Organization,
   type OrganizationChatsOverview,
   type OrganizationMember,
@@ -26,29 +28,40 @@ import {
   type PaginatedOrganizations,
 } from "../../domain/models/organization"
 import type {
+  AcceptedOrganizationInvitation,
+  OrganizationInvitation,
+  OrganizationInvitationPreview,
+} from "../../domain/models/organization-invitation"
+import type {
+  AcceptOrganizationInvitationCommand,
   ArchiveOrganizationCommand,
   CreateOrganizationCommand,
-  InviteOrganizationMemberCommand,
+  CreateOrganizationInvitationCommand,
   RemoveOrganizationMemberCommand,
+  RevokeOrganizationInvitationCommand,
   UpdateOrganizationCommand,
   UpdateOrganizationMemberRoleCommand,
 } from "../../domain/ports/organization-gateway.port"
+import { extractAndNormalizeInvitationCode } from "../../domain/services/invitation-code"
 import { organizationKeys } from "../../application/organization-keys"
+import { acceptOrganizationInvitationUseCase } from "../../application/use-cases/accept-organization-invitation.use-case"
 import { archiveOrganizationUseCase } from "../../application/use-cases/archive-organization.use-case"
 import {
   bulkUpdateOrganizationMemberRolesUseCase,
   type BulkUpdateOrganizationMemberRolesCommand,
   type BulkUpdateOrganizationMemberRolesResult,
 } from "../../application/use-cases/bulk-update-organization-member-roles.use-case"
+import { createOrganizationInvitationUseCase } from "../../application/use-cases/create-organization-invitation.use-case"
 import { createOrganizationUseCase } from "../../application/use-cases/create-organization.use-case"
 import { getOrganizationUseCase } from "../../application/use-cases/get-organization.use-case"
-import { inviteOrganizationMemberUseCase } from "../../application/use-cases/invite-organization-member.use-case"
-import { listInvitableUsersUseCase } from "../../application/use-cases/list-invitable-users.use-case"
+import { listOrganizationInvitationsUseCase } from "../../application/use-cases/list-organization-invitations.use-case"
 import { listOrganizationMembersUseCase } from "../../application/use-cases/list-organization-members.use-case"
 import { listOrganizationRecentChatsUseCase } from "../../application/use-cases/list-organization-recent-chats.use-case"
 import { listOrganizationRecentProjectsUseCase } from "../../application/use-cases/list-organization-recent-projects.use-case"
 import { listOrganizationsUseCase } from "../../application/use-cases/list-organizations.use-case"
+import { previewOrganizationInvitationUseCase } from "../../application/use-cases/preview-organization-invitation.use-case"
 import { removeOrganizationMemberUseCase } from "../../application/use-cases/remove-organization-member.use-case"
+import { revokeOrganizationInvitationUseCase } from "../../application/use-cases/revoke-organization-invitation.use-case"
 import { updateOrganizationMemberRoleUseCase } from "../../application/use-cases/update-organization-member-role.use-case"
 import { updateOrganizationNameUseCase } from "../../application/use-cases/update-organization-name.use-case"
 
@@ -87,18 +100,53 @@ export function useOrganizationMembersQuery(
   })
 }
 
-export function useInvitableUsersQuery(
-  enabled: boolean
-): UseQueryResult<readonly InvitableUser[], OrganizationError> {
+export function useOrganizationInvitationsQuery(
+  organizationId: number,
+  enabled: boolean = true
+): UseQueryResult<readonly OrganizationInvitation[], OrganizationError> {
   return useQuery({
-    queryKey: organizationKeys.invitableUsers(),
+    queryKey: organizationKeys.invitations(organizationId),
     enabled,
     queryFn: async () => {
-      const result = await listInvitableUsersUseCase.execute()
+      const result =
+        await listOrganizationInvitationsUseCase.execute(organizationId)
       if (!result.ok) {
         throw result.error
       }
       return result.value
+    },
+  })
+}
+
+export function useOrganizationInvitationPreviewQuery(
+  rawCode: string,
+  enabled: boolean = true
+): UseQueryResult<
+  OrganizationInvitationPreview,
+  PreviewOrganizationInvitationError
+> {
+  const normalizedCode = extractAndNormalizeInvitationCode(rawCode)
+
+  return useQuery({
+    queryKey: organizationKeys.invitationPreview(normalizedCode),
+    enabled: enabled && normalizedCode.length > 0,
+    queryFn: async () => {
+      const result =
+        await previewOrganizationInvitationUseCase.execute(normalizedCode)
+      if (!result.ok) {
+        throw result.error
+      }
+      return result.value
+    },
+    retry: (failureCount, error) => {
+      if (
+        error.kind === "invitation_not_found" ||
+        error.kind === "too_many_requests" ||
+        error.kind === "forbidden"
+      ) {
+        return false
+      }
+      return failureCount < 1
     },
   })
 }
@@ -125,14 +173,36 @@ export function useArchiveOrganizationMutation(): UseMutationResult<
   })
 }
 
-export function useInviteOrganizationMemberMutation(): UseMutationResult<
-  Result<OrganizationMember, InviteOrganizationMemberError>,
+export function useCreateOrganizationInvitationMutation(): UseMutationResult<
+  Result<OrganizationInvitation, CreateOrganizationInvitationError>,
   unknown,
-  InviteOrganizationMemberCommand
+  CreateOrganizationInvitationCommand
 > {
   return useMutation({
-    mutationFn: (command: InviteOrganizationMemberCommand) =>
-      inviteOrganizationMemberUseCase.execute(command),
+    mutationFn: (command: CreateOrganizationInvitationCommand) =>
+      createOrganizationInvitationUseCase.execute(command),
+  })
+}
+
+export function useRevokeOrganizationInvitationMutation(): UseMutationResult<
+  Result<void, RevokeOrganizationInvitationError>,
+  unknown,
+  RevokeOrganizationInvitationCommand
+> {
+  return useMutation({
+    mutationFn: (command: RevokeOrganizationInvitationCommand) =>
+      revokeOrganizationInvitationUseCase.execute(command),
+  })
+}
+
+export function useAcceptOrganizationInvitationMutation(): UseMutationResult<
+  Result<AcceptedOrganizationInvitation, AcceptOrganizationInvitationError>,
+  unknown,
+  AcceptOrganizationInvitationCommand
+> {
+  return useMutation({
+    mutationFn: (command: AcceptOrganizationInvitationCommand) =>
+      acceptOrganizationInvitationUseCase.execute(command),
   })
 }
 

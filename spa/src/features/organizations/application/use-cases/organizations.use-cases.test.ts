@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
+import type { UtcIsoString } from "@/shared/datetime"
 import { err, ok } from "@/shared/result"
 import {
   createForbiddenOrganizationError,
@@ -9,16 +10,19 @@ import {
 import type { OrganizationGatewayPort } from "../../domain/ports/organization-gateway.port"
 import { organizationKeys } from "../organization-keys"
 import { ArchiveOrganizationUseCase } from "./archive-organization.use-case"
+import { AcceptOrganizationInvitationUseCase } from "./accept-organization-invitation.use-case"
 import { BulkUpdateOrganizationMemberRolesUseCase } from "./bulk-update-organization-member-roles.use-case"
+import { CreateOrganizationInvitationUseCase } from "./create-organization-invitation.use-case"
 import { CreateOrganizationUseCase } from "./create-organization.use-case"
 import { GetOrganizationUseCase } from "./get-organization.use-case"
-import { InviteOrganizationMemberUseCase } from "./invite-organization-member.use-case"
-import { ListInvitableUsersUseCase } from "./list-invitable-users.use-case"
+import { ListOrganizationInvitationsUseCase } from "./list-organization-invitations.use-case"
 import { ListOrganizationMembersUseCase } from "./list-organization-members.use-case"
 import { ListOrganizationRecentChatsUseCase } from "./list-organization-recent-chats.use-case"
 import { ListOrganizationRecentProjectsUseCase } from "./list-organization-recent-projects.use-case"
 import { ListOrganizationsUseCase } from "./list-organizations.use-case"
+import { PreviewOrganizationInvitationUseCase } from "./preview-organization-invitation.use-case"
 import { RemoveOrganizationMemberUseCase } from "./remove-organization-member.use-case"
+import { RevokeOrganizationInvitationUseCase } from "./revoke-organization-invitation.use-case"
 import { UpdateOrganizationMemberRoleUseCase } from "./update-organization-member-role.use-case"
 import { UpdateOrganizationNameUseCase } from "./update-organization-name.use-case"
 
@@ -29,11 +33,14 @@ function createMockGateway(): OrganizationGatewayPort {
     listOrganizationMembers: vi.fn(),
     listOrganizationRecentProjects: vi.fn(),
     listOrganizationRecentChats: vi.fn(),
-    listInvitableUsers: vi.fn(),
+    listOrganizationInvitations: vi.fn(),
     createOrganization: vi.fn(),
     updateOrganization: vi.fn(),
     archiveOrganization: vi.fn(),
-    inviteOrganizationMember: vi.fn(),
+    createOrganizationInvitation: vi.fn(),
+    revokeOrganizationInvitation: vi.fn(),
+    previewOrganizationInvitation: vi.fn(),
+    acceptOrganizationInvitation: vi.fn(),
     updateOrganizationMemberRole: vi.fn(),
     removeOrganizationMember: vi.fn(),
   }
@@ -76,18 +83,30 @@ describe("Organizations Use Cases", () => {
     })
   })
 
-  describe("ListInvitableUsersUseCase", () => {
-    it("delegates to gateway.listInvitableUsers", async () => {
+  describe("ListOrganizationInvitationsUseCase & RevokeOrganizationInvitationUseCase", () => {
+    it("lists active invitations and invalidates invitations query on revoke", async () => {
       const gateway = createMockGateway()
-      vi.mocked(gateway.listInvitableUsers).mockResolvedValue(
-        ok([{ id: 3, email: "u@example.com" }])
+      const queryClient = new QueryClient()
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+
+      vi.mocked(gateway.listOrganizationInvitations).mockResolvedValue(ok([]))
+      const listUseCase = new ListOrganizationInvitationsUseCase(gateway)
+      expect((await listUseCase.execute(5)).ok).toBe(true)
+      expect(gateway.listOrganizationInvitations).toHaveBeenCalledWith(5)
+
+      vi.mocked(gateway.revokeOrganizationInvitation).mockResolvedValue(ok())
+      const revokeUseCase = new RevokeOrganizationInvitationUseCase(
+        gateway,
+        queryClient
       )
-
-      const useCase = new ListInvitableUsersUseCase(gateway)
-      const result = await useCase.execute()
-
-      expect(gateway.listInvitableUsers).toHaveBeenCalledTimes(1)
-      expect(result.ok).toBe(true)
+      const revoked = await revokeUseCase.execute({
+        organizationId: 5,
+        invitationId: 14,
+      })
+      expect(revoked.ok).toBe(true)
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.invitations(5),
+      })
     })
   })
 
@@ -171,36 +190,95 @@ describe("Organizations Use Cases", () => {
     })
   })
 
-  describe("InviteOrganizationMemberUseCase", () => {
-    it("invites member and invalidates organization members cache on success", async () => {
+  describe("CreateOrganizationInvitationUseCase, PreviewOrganizationInvitationUseCase, and AcceptOrganizationInvitationUseCase", () => {
+    it("creates invitation and invalidates organization invitations cache", async () => {
       const gateway = createMockGateway()
       const queryClient = new QueryClient()
       const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
-      vi.mocked(gateway.inviteOrganizationMember).mockResolvedValue(
+
+      vi.mocked(gateway.createOrganizationInvitation).mockResolvedValue(
         ok({
-          id: 50,
+          id: 21,
           organizationId: 5,
-          member: { id: 12, email: "bob@example.com", username: "Bob" },
-          role: "MEMBER",
-          isBlocked: false,
-          joinedAt: "2026-10-05T00:00:00Z",
+          code: "K7M4P9Q2R8W3",
+          createdAt: "2026-11-28T12:00:00Z" as UtcIsoString,
+          expiresAt: null,
+          maxUses: 5,
+          usesCount: 0,
+          isRevoked: false,
         })
       )
 
-      const useCase = new InviteOrganizationMemberUseCase(gateway, queryClient)
-      const result = await useCase.execute({
+      const createUseCase = new CreateOrganizationInvitationUseCase(
+        gateway,
+        queryClient
+      )
+      const created = await createUseCase.execute({
         organizationId: 5,
-        userId: 12,
+        expiresInHours: null,
+        maxUses: 5,
       })
+      expect(created.ok).toBe(true)
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.invitations(5),
+      })
+    })
 
-      expect(gateway.inviteOrganizationMember).toHaveBeenCalledWith({
-        organizationId: 5,
-        userId: 12,
+    it("normalizes code in preview and accept use cases and invalidates organization caches on join", async () => {
+      const gateway = createMockGateway()
+      const queryClient = new QueryClient()
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+
+      vi.mocked(gateway.previewOrganizationInvitation).mockResolvedValue(
+        ok({
+          code: "K7M4P9Q2R8W3",
+          organizationId: 5,
+          organizationName: "Acme",
+          status: "valid",
+          alreadyMember: false,
+          isBlocked: false,
+          expiresAt: null,
+        })
+      )
+
+      const previewUseCase = new PreviewOrganizationInvitationUseCase(gateway)
+      const preview = await previewUseCase.execute("  k7m4-p9q2-r8w3 ")
+      expect(preview.ok).toBe(true)
+      expect(gateway.previewOrganizationInvitation).toHaveBeenCalledWith(
+        "K7M4P9Q2R8W3"
+      )
+
+      vi.mocked(gateway.acceptOrganizationInvitation).mockResolvedValue(
+        ok({
+          organizationId: 5,
+          organizationName: "Acme",
+          membershipId: 91,
+        })
+      )
+
+      const acceptUseCase = new AcceptOrganizationInvitationUseCase(
+        gateway,
+        queryClient
+      )
+      const accepted = await acceptUseCase.execute({
+        code: "https://localhost/spa/organizations/join/k7m4-p9q2-r8w3",
+      })
+      expect(accepted.ok).toBe(true)
+      expect(gateway.acceptOrganizationInvitation).toHaveBeenCalledWith({
+        code: "K7M4P9Q2R8W3",
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.lists(),
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.detail(5),
       })
       expect(invalidateSpy).toHaveBeenCalledWith({
         queryKey: organizationKeys.members(5),
       })
-      expect(result.ok).toBe(true)
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.invitationPreview("K7M4P9Q2R8W3"),
+      })
     })
   })
 
@@ -316,7 +394,7 @@ describe("Organizations Use Cases", () => {
           member: { id: 12, email: "bob@example.com", username: "Bob" },
           role: "ADMIN",
           isBlocked: false,
-          joinedAt: "2026-10-05T00:00:00Z",
+          joinedAt: "2026-10-05T00:00:00Z" as UtcIsoString,
         })
       )
 
@@ -355,7 +433,7 @@ describe("Organizations Use Cases", () => {
             member: { id: 1, email: "a@example.com" },
             role: "ADMIN",
             isBlocked: false,
-            joinedAt: "2026-10-05T00:00:00Z",
+            joinedAt: "2026-10-05T00:00:00Z" as UtcIsoString,
           })
         )
         .mockResolvedValueOnce(err(createOrganizationNotFoundError()))

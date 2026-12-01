@@ -1,15 +1,17 @@
 import type { Result } from "@/shared/result"
 import type {
+  AcceptOrganizationInvitationError,
   ArchiveOrganizationError,
   CreateOrganizationError,
-  InviteOrganizationMemberError,
+  CreateOrganizationInvitationError,
   OrganizationError,
+  PreviewOrganizationInvitationError,
   RemoveOrganizationMemberError,
+  RevokeOrganizationInvitationError,
   UpdateOrganizationError,
   UpdateOrganizationMemberRoleError,
 } from "../errors/organization-error"
 import type {
-  InvitableUser,
   Organization,
   OrganizationChatsOverview,
   OrganizationMember,
@@ -17,6 +19,11 @@ import type {
   OrganizationRoleValue,
   PaginatedOrganizations,
 } from "../models/organization"
+import type {
+  AcceptedOrganizationInvitation,
+  OrganizationInvitation,
+  OrganizationInvitationPreview,
+} from "../models/organization-invitation"
 
 export interface ListOrganizationsParams {
   readonly page: number
@@ -36,9 +43,19 @@ export interface ArchiveOrganizationCommand {
   readonly organizationId: number
 }
 
-export interface InviteOrganizationMemberCommand {
+export interface CreateOrganizationInvitationCommand {
   readonly organizationId: number
-  readonly userId: number
+  readonly expiresInHours: number | null
+  readonly maxUses: number | null
+}
+
+export interface RevokeOrganizationInvitationCommand {
+  readonly organizationId: number
+  readonly invitationId: number
+}
+
+export interface AcceptOrganizationInvitationCommand {
+  readonly code: string
 }
 
 export interface UpdateOrganizationMemberRoleCommand {
@@ -70,9 +87,9 @@ export interface OrganizationGatewayPort {
     organizationId: number,
     limit?: number
   ): Promise<Result<OrganizationChatsOverview, OrganizationError>>
-  listInvitableUsers(): Promise<
-    Result<readonly InvitableUser[], OrganizationError>
-  >
+  listOrganizationInvitations(
+    organizationId: number
+  ): Promise<Result<readonly OrganizationInvitation[], OrganizationError>>
   createOrganization(
     command: CreateOrganizationCommand
   ): Promise<Result<Organization, CreateOrganizationError>>
@@ -82,9 +99,22 @@ export interface OrganizationGatewayPort {
   archiveOrganization(
     command: ArchiveOrganizationCommand
   ): Promise<Result<void, ArchiveOrganizationError>>
-  inviteOrganizationMember(
-    command: InviteOrganizationMemberCommand
-  ): Promise<Result<OrganizationMember, InviteOrganizationMemberError>>
+  createOrganizationInvitation(
+    command: CreateOrganizationInvitationCommand
+  ): Promise<Result<OrganizationInvitation, CreateOrganizationInvitationError>>
+  revokeOrganizationInvitation(
+    command: RevokeOrganizationInvitationCommand
+  ): Promise<Result<void, RevokeOrganizationInvitationError>>
+  previewOrganizationInvitation(
+    code: string
+  ): Promise<
+    Result<OrganizationInvitationPreview, PreviewOrganizationInvitationError>
+  >
+  acceptOrganizationInvitation(
+    command: AcceptOrganizationInvitationCommand
+  ): Promise<
+    Result<AcceptedOrganizationInvitation, AcceptOrganizationInvitationError>
+  >
   updateOrganizationMemberRole(
     command: UpdateOrganizationMemberRoleCommand
   ): Promise<Result<OrganizationMember, UpdateOrganizationMemberRoleError>>

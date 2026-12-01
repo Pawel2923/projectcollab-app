@@ -31,17 +31,30 @@ interface MockMemberRecord {
   joinedAt: string
 }
 
-interface MockUserRecord {
+interface MockInvitationRecord {
   id: number
-  email: string
-  username?: string
+  organizationId: number
+  code: string
+  createdAt: string
+  expiresAt: string | null
+  maxUses: number | null
+  usesCount: number
+  isRevoked: boolean
 }
 
 interface SetupMocksOptions {
   authenticated?: boolean
   organizations?: MockOrganizationRecord[]
   membersByOrg?: Record<number, MockMemberRecord[]>
-  users?: MockUserRecord[]
+  invitationsByOrg?: Record<number, MockInvitationRecord[]>
+  previewableOrg?: {
+    code: string
+    organizationId: number
+    organizationName: string
+    status?: "valid" | "expired" | "revoked" | "max_uses_reached"
+    alreadyMember?: boolean
+    isBlocked?: boolean
+  }
   listOrganizationsFailCount?: number
 }
 
@@ -68,7 +81,7 @@ async function setupOrganizationsMocks(
           },
           role: "CREATOR",
           isBlocked: false,
-          joinedAt: "2026-10-01T10:00:00+00:00",
+          joinedAt: "2026-10-01T10:00:00Z",
         },
       ],
       2: [
@@ -83,7 +96,7 @@ async function setupOrganizationsMocks(
           },
           role: "MEMBER",
           isBlocked: false,
-          joinedAt: "2026-10-01T10:00:00+00:00",
+          joinedAt: "2026-10-01T10:00:00Z",
         },
         {
           id: 103,
@@ -96,26 +109,39 @@ async function setupOrganizationsMocks(
           },
           role: "CREATOR",
           isBlocked: false,
-          joinedAt: "2026-10-01T10:00:00+00:00",
+          joinedAt: "2026-10-01T10:00:00Z",
         },
       ],
     },
-    users = [
-      { id: 42, email: "john.doe@example.com", username: "John Doe" },
-      { id: 7, email: "owner@example.com", username: "Owner" },
-      { id: 99, email: "alice@example.com", username: "Alice Smith" },
-    ],
+    invitationsByOrg: initialInvitations = {},
+    previewableOrg = {
+      code: "K7M4P9Q2R8W3",
+      organizationId: 50,
+      organizationName: "External Labs",
+      status: "valid",
+      alreadyMember: false,
+      isBlocked: false,
+    },
     listOrganizationsFailCount = 0,
   } = options
 
   let organizations = [...initialOrgs]
   const membersByOrg: Record<number, MockMemberRecord[]> = { ...initialMembers }
+  const invitationsByOrg: Record<number, MockInvitationRecord[]> = {
+    ...initialInvitations,
+  }
   let nextOrgId = 100
   let nextMemberId = 500
+  let nextInvitationId = 700
   let listFailuresRemaining = listOrganizationsFailCount
 
   const createdPayloads: Array<{ name: string }> = []
-  const invitedPayloads: Array<{ organization: string; member: string }> = []
+  const createdInvitationPayloads: Array<{
+    organizationId: number
+    expiresInHours: number | null
+    maxUses: number | null
+  }> = []
+  const acceptedInvitationCodes: string[] = []
   const archivedRequests: Array<{
     url: string
     contentType: string | undefined
@@ -218,7 +244,7 @@ async function setupOrganizationsMocks(
         },
         role: "CREATOR",
         isBlocked: false,
-        joinedAt: "2026-10-05T10:00:00+00:00",
+        joinedAt: "2026-10-05T10:00:00Z",
       },
     ]
 
@@ -292,74 +318,141 @@ async function setupOrganizationsMocks(
     })
   })
 
-  await page.route("**/core-api/organization_members", async (route) => {
+  await page.route(/\/core-api\/organization_invitations\?/, async (route) => {
+    const requestUrl = new URL(route.request().url())
+    const orgId = Number.parseInt(
+      requestUrl.searchParams.get("organizationId") || "0",
+      10
+    )
+    const items = (invitationsByOrg[orgId] ?? []).filter(
+      (inv) => !inv.isRevoked
+    )
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/ld+json",
+      body: JSON.stringify({
+        member: items,
+        totalItems: items.length,
+      }),
+    })
+  })
+
+  await page.route(
+    "**/core-api/organization_invitations/preview/*",
+    async (route) => {
+      const url = route.request().url()
+      const code = url.split("/preview/")[1]?.toUpperCase() ?? ""
+
+      if (code !== previewableOrg.code) {
+        await route.fulfill({
+          status: 404,
+          contentType: "application/ld+json",
+          body: JSON.stringify({ message: "Invitation not found" }),
+        })
+        return
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          code: previewableOrg.code,
+          organizationId: previewableOrg.organizationId,
+          organizationName: previewableOrg.organizationName,
+          status: previewableOrg.status ?? "valid",
+          alreadyMember: previewableOrg.alreadyMember ?? false,
+          isBlocked: previewableOrg.isBlocked ?? false,
+          expiresAt: null,
+        }),
+      })
+    }
+  )
+
+  await page.route(
+    "**/core-api/organization_invitations/accept",
+    async (route) => {
+      const body = route.request().postDataJSON() as { code: string }
+      acceptedInvitationCodes.push(body.code)
+
+      organizations = [
+        ...organizations,
+        {
+          id: previewableOrg.organizationId,
+          name: previewableOrg.organizationName,
+        },
+      ]
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          organizationId: previewableOrg.organizationId,
+          organizationName: previewableOrg.organizationName,
+          membershipId: nextMemberId++,
+        }),
+      })
+    }
+  )
+
+  await page.route("**/core-api/organization_invitations/*", async (route) => {
+    if (route.request().method() === "DELETE") {
+      const match = route
+        .request()
+        .url()
+        .match(/\/organization_invitations\/(\d+)/)
+      const invId = match?.[1] ? Number.parseInt(match[1], 10) : 0
+      for (const orgId of Object.keys(invitationsByOrg)) {
+        const numOrgId = Number(orgId)
+        invitationsByOrg[numOrgId] = (invitationsByOrg[numOrgId] ?? []).map(
+          (inv) => (inv.id === invId ? { ...inv, isRevoked: true } : inv)
+        )
+      }
+      await route.fulfill({ status: 204 })
+      return
+    }
+    await route.continue()
+  })
+
+  await page.route("**/core-api/organization_invitations", async (route) => {
     if (route.request().method() !== "POST") {
       await route.continue()
       return
     }
 
     const body = route.request().postDataJSON() as {
-      organization: string
-      member: string
+      organizationId: number
+      expiresInHours: number | null
+      maxUses: number | null
     }
-    invitedPayloads.push(body)
+    createdInvitationPayloads.push(body)
 
-    const orgIdMatch = body.organization.match(/\/(\d+)$/)
-    const userIdMatch = body.member.match(/\/(\d+)$/)
-    const orgId = orgIdMatch?.[1] ? Number.parseInt(orgIdMatch[1], 10) : 0
-    const userId = userIdMatch?.[1] ? Number.parseInt(userIdMatch[1], 10) : 0
-    const invitedUser = users.find((u) => u.id === userId)
-
-    const newMember: MockMemberRecord = {
-      id: nextMemberId++,
-      organizationId: orgId,
-      member: {
-        "@id": `/core-api/users/${userId}`,
-        id: userId,
-        email: invitedUser?.email ?? "invited@example.com",
-        username: invitedUser?.username,
-      },
-      role: "MEMBER",
-      isBlocked: false,
-      joinedAt: "2026-10-06T10:00:00+00:00",
+    const created: MockInvitationRecord = {
+      id: nextInvitationId++,
+      organizationId: body.organizationId,
+      code: "W9R8Q2P9M4K7",
+      createdAt: "2026-11-28T12:00:00Z",
+      expiresAt: body.expiresInHours ? "2026-12-05T12:00:00Z" : null,
+      maxUses: body.maxUses,
+      usesCount: 0,
+      isRevoked: false,
     }
-
-    membersByOrg[orgId] = [...(membersByOrg[orgId] ?? []), newMember]
+    invitationsByOrg[body.organizationId] = [
+      created,
+      ...(invitationsByOrg[body.organizationId] ?? []),
+    ]
 
     await route.fulfill({
       status: 201,
       contentType: "application/ld+json",
-      body: JSON.stringify({
-        "@id": `/core-api/organization_members/${newMember.id}`,
-        id: newMember.id,
-        organization: `/core-api/organizations/${orgId}`,
-        member: newMember.member,
-        role: { value: "MEMBER" },
-        isBlocked: false,
-        joinedAt: newMember.joinedAt,
-      }),
-    })
-  })
-
-  await page.route(/\/core-api\/users\?/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/ld+json",
-      body: JSON.stringify({
-        member: users.map((u) => ({
-          "@id": `/core-api/users/${u.id}`,
-          id: u.id,
-          email: u.email,
-          username: u.username,
-        })),
-        totalItems: users.length,
-      }),
+      body: JSON.stringify(created),
     })
   })
 
   return {
     createdPayloads,
-    invitedPayloads,
+    createdInvitationPayloads,
+    acceptedInvitationCodes,
     archivedRequests,
   }
 }
@@ -438,7 +531,7 @@ test.describe("Organizations Page", () => {
           },
           role: "MEMBER",
           isBlocked: false,
-          joinedAt: "2026-10-01T10:00:00+00:00",
+          joinedAt: "2026-10-01T10:00:00Z",
         },
       ]
     }
@@ -511,29 +604,18 @@ test.describe("Organizations Page", () => {
 
     await page.keyboard.press("Escape")
 
-    // MEMBER organization menu shows only Invite
-    await page
-      .getByRole("button", { name: "Akcje dla organizacji Design Guild" })
-      .click()
-
+    // Regular MEMBER organization hides management actions menu completely
     await expect(
-      page.getByRole("menuitem", { name: "Zaproś członka" })
-    ).toBeVisible()
-    await expect(
-      page.getByRole("menuitem", { name: "Zarządzaj członkami" })
-    ).not.toBeVisible()
-    await expect(
-      page.getByRole("menuitem", { name: "Usuń organizację" })
-    ).not.toBeVisible()
+      page.getByRole("button", { name: "Akcje dla organizacji Design Guild" })
+    ).toHaveCount(0)
   })
 
-  test("invites a new member to an organization and updates member count", async ({
+  test("generates and revokes privacy-preserving invitation codes and joins via code preview", async ({
     page,
   }) => {
     const mocks = await setupOrganizationsMocks(page)
 
     await page.goto("./organizations")
-    await expect(page.getByText("1 członek")).toBeVisible()
 
     await page
       .getByRole("button", { name: "Akcje dla organizacji Acme Engineering" })
@@ -541,25 +623,39 @@ test.describe("Organizations Page", () => {
     await page.getByRole("menuitem", { name: "Zaproś członka" }).click()
 
     await expect(
-      page.getByRole("heading", { name: "Zaproś członka do organizacji" })
+      page.getByRole("heading", { name: "Zaproś członków do organizacji" })
     ).toBeVisible()
 
-    // Alice Smith is available; John Doe is already a member so excluded
-    await expect(
-      page.getByRole("button", { name: /Alice Smith/i })
-    ).toBeVisible()
-    await page.getByRole("button", { name: /Alice Smith/i }).click()
-    await page.getByRole("button", { name: "Zaproś", exact: true }).click()
-
-    await expect(
-      page.getByText("Alice Smith został dodany do organizacji.")
-    ).toBeVisible()
-    expect(mocks.invitedPayloads).toEqual([
+    await page.getByRole("button", { name: "Wygeneruj zaproszenie" }).click()
+    await expect(page.getByText("W9R8-Q2P9-M4K7").first()).toBeVisible()
+    expect(mocks.createdInvitationPayloads).toEqual([
       {
-        organization: "/core-api/organizations/1",
-        member: "/core-api/users/99",
+        organizationId: 1,
+        expiresInHours: 168,
+        maxUses: null,
       },
     ])
+
+    await page
+      .getByRole("button", { name: "Unieważnij zaproszenie W9R8-Q2P9-M4K7" })
+      .click()
+    await expect(
+      page.getByText(
+        "Brak aktywnych zaproszeń. Wygeneruj nowe powyżej, aby zaprosić członków."
+      )
+    ).toBeVisible()
+
+    await page.getByRole("button", { name: "Gotowe" }).click()
+
+    // Join external organization by entering hyphenated code on /organizations
+    await page.locator("#organization-invite-code").fill("k7m4-p9q2-r8w3")
+    await page.getByRole("button", { name: "Dalej" }).click()
+
+    await expect(page).toHaveURL(/\/spa\/organizations\/join\/K7M4P9Q2R8W3$/)
+    await expect(page.getByText("External Labs")).toBeVisible()
+    await page.getByRole("button", { name: "Dołącz do organizacji" }).click()
+
+    expect(mocks.acceptedInvitationCodes).toEqual(["K7M4P9Q2R8W3"])
   })
 
   test("archives an organization via delete confirmation dialog", async ({

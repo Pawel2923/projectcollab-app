@@ -43,6 +43,39 @@ export interface ApiOrganizationMemberDto {
   readonly joinedAt: string
 }
 
+export interface ApiOrganizationInvitationDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly organizationId: number
+  readonly code: string
+  readonly createdAt: string
+  readonly expiresAt?: string | null
+  readonly maxUses?: number | null
+  readonly usesCount: number
+  readonly isRevoked: boolean
+}
+
+export interface ApiOrganizationInvitationPreviewDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly code: string
+  readonly organizationId: number
+  readonly organizationName: string
+  readonly status: string
+  readonly alreadyMember: boolean
+  readonly isBlocked: boolean
+  readonly expiresAt?: string | null
+}
+
+export interface ApiAcceptedOrganizationInvitationDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly organizationId: number
+  readonly organizationName: string
+  readonly membershipId: number
+}
+
 export interface ApiOrganizationProjectDto {
   readonly "@id"?: string
   readonly "@type"?: string

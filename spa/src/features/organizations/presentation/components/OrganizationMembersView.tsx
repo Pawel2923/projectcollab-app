@@ -234,15 +234,6 @@ export function OrganizationMembersView({
         open={inviteOpen}
         onOpenChange={setInviteOpen}
         organizationId={organizationId}
-        existingMembers={members}
-        onInvited={(userDisplayName) => {
-          setFeedback({
-            variant: "success",
-            message: m.organizations_invite_success({
-              user: userDisplayName,
-            }),
-          })
-        }}
       />
 
       <RemoveOrganizationMemberDialog

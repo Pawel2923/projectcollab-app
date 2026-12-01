@@ -15,7 +15,6 @@ import { OrganizationCardMenu } from "./OrganizationCardMenu"
 
 export interface OrganizationCardProps {
   readonly organization: Organization
-  readonly onMemberInvited?: (userDisplayName: string) => void
   readonly onOrganizationDeleted?: () => void
 }
 
@@ -31,7 +30,6 @@ function formatMemberCount(count: number, isLoading: boolean): string {
 
 export function OrganizationCard({
   organization,
-  onMemberInvited,
   onOrganizationDeleted,
 }: OrganizationCardProps) {
   const membersQuery = useOrganizationMembersQuery(organization.id)
@@ -55,7 +53,6 @@ export function OrganizationCard({
             organizationId={organization.id}
             organizationName={organization.name}
             existingMembers={members}
-            onMemberInvited={onMemberInvited}
             onOrganizationDeleted={onOrganizationDeleted}
           />
         </CardAction>

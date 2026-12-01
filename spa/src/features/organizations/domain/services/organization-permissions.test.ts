@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { UtcIsoString } from "@/shared/datetime"
 import type { OrganizationMember } from "../models/organization"
 import {
   canChangeOrganizationMemberRole,
@@ -22,7 +23,7 @@ const buildMember = (
   },
   role: "MEMBER",
   isBlocked: false,
-  joinedAt: "2026-01-01T00:00:00Z",
+  joinedAt: "2026-01-01T00:00:00Z" as UtcIsoString,
   ...overrides,
 })
 

@@ -1,7 +1,6 @@
 // Domain public models & helpers
 export {
   DEFAULT_ORGANIZATIONS_PAGE_SIZE,
-  type InvitableUser,
   type Organization,
   type OrganizationChatSummary,
   type OrganizationChatsOverview,
@@ -13,6 +12,14 @@ export {
   type OrganizationRoleValue,
   type PaginatedOrganizations,
 } from "./domain/models/organization"
+export {
+  type AcceptedOrganizationInvitation,
+  type InvitationExpiryPreset,
+  type InvitationMaxUsesPreset,
+  type OrganizationInvitation,
+  type OrganizationInvitationPreview,
+  type OrganizationInvitationStatus,
+} from "./domain/models/organization-invitation"
 export {
   normalizeOrganizationsPage,
   calculateTotalPages,
@@ -26,6 +33,13 @@ export {
   getLegacyOrganizationChatsUrl,
   getLegacyChatUrl,
 } from "./domain/services/organization-filtering"
+export {
+  extractAndNormalizeInvitationCode,
+  formatInvitationCodeDisplay,
+  getOrganizationJoinPath,
+  buildOrganizationInvitationUrl,
+  isInvitationJoinable,
+} from "./domain/services/invitation-code"
 
 // Application query keys
 export { organizationKeys } from "./application/organization-keys"
@@ -35,6 +49,10 @@ export {
   OrganizationsView,
   type OrganizationsViewProps,
 } from "./presentation/components/OrganizationsView"
+export {
+  JoinOrganizationInvitationView,
+  type JoinOrganizationInvitationViewProps,
+} from "./presentation/components/JoinOrganizationInvitationView"
 export {
   OrganizationDetailsLayout,
   type OrganizationDetailsLayoutProps,
