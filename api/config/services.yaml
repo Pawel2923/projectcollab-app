@@ -37,6 +37,11 @@ services:
     decorates: 'api_platform.openapi.factory'
     arguments:
       - '@App\OpenApi\DocsFactory.inner'
+
+  App\Serializer\Iso8601UtcDateTimeNormalizer:
+    decorates: 'serializer.normalizer.datetime'
+    arguments:
+      - '@App\Serializer\Iso8601UtcDateTimeNormalizer.inner'
   
   # Issue filters
   issue.order_filter:
@@ -125,7 +130,6 @@ services:
     tags:
       - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccess }
     arguments:
-      $mercureSecret: '%env(MERCURE_JWT_SECRET)%'
       $cookieDomain: '%env(COOKIE_DOMAIN)%'
 
   App\Controller\LogoutController:

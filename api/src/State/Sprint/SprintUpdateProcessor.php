@@ -8,7 +8,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Sprint;
 use App\Exception\IncorrectProcessorDataException;
 use App\Service\SoftDelete\SprintSoftDeleteService;
-use DateTime;
+use App\Util\UtcDateTime;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -43,7 +43,7 @@ readonly class SprintUpdateProcessor implements ProcessorInterface
             $this->softDeleteService->softDelete($data);
         }
 
-        $data->setUpdatedAt(new DateTime());
+        $data->setUpdatedAt(UtcDateTime::now());
 
         /** @var Sprint $result */
         $result = $this->processor->process($data, $operation, $uriVariables, $context);

@@ -187,7 +187,7 @@ class GoogleCalendarService extends CalendarService
             }
 
             $issueEvent->setExternalEventId($result->getId())
-                ->setLastSyncedAt(new DateTimeImmutable());
+                ->setLastSyncedAt(\App\Util\UtcDateTime::now());
 
             $this->entityManager->persist($issueEvent);
         }
@@ -224,7 +224,7 @@ class GoogleCalendarService extends CalendarService
                 'timeZone' => 'UTC',
             ]),
             'end' => new Calendar\EventDateTime([
-                'date' => DateTime::createFromInterface($issue->getEndDate())->modify('+1 day')->format('Y-m-d'),
+                'date' => $issue->getEndDate()->modify('+1 day')->format('Y-m-d'),
                 'timeZone' => 'UTC',
             ]),
             'source' => [

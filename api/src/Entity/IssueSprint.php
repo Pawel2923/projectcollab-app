@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Post;
 use App\Repository\IssueSprintRepository;
 use App\State\Sprint\IssueSprintProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -100,7 +101,7 @@ class IssueSprint
     public function setAddedAt(): void
     {
         if ($this->addedAt === null) {
-            $this->addedAt = new DateTimeImmutable();
+            $this->addedAt = UtcDateTime::now();
         }
     }
 

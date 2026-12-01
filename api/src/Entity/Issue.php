@@ -12,6 +12,7 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\IssueRepository;
 use App\State\Issue\IssueCreateProcessor;
 use App\State\Issue\IssueUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -90,13 +91,19 @@ class Issue
     #[Assert\PositiveOrZero(message: 'Przepracowany czas musi być nieujemną liczbą minut.')]
     private ?int $loggedTime = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
-    private ?DateTimeInterface $endDate = null;
+    #[Assert\When(
+        expression: 'this.getStartDate() !== null and this.getEndDate() !== null',
+        constraints: [
+            new Assert\GreaterThanOrEqual(propertyPath: 'startDate', message: 'End date must be after start date'),
+        ],
+    )]
+    private ?DateTimeImmutable $endDate = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
-    private ?DateTimeInterface $startDate = null;
+    private ?DateTimeImmutable $startDate = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
@@ -106,9 +113,9 @@ class Issue
     #[Groups(['issue:read'])]
     private ?DateTimeImmutable $createdAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read'])]
-    private ?DateTimeInterface $updatedAt = null;
+    private ?DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(type: 'integer', enumType: PriorityEnum::class)]
     private ?PriorityEnum $priority = null;
@@ -269,26 +276,26 @@ class Issue
         return $this;
     }
 
-    public function getEndDate(): ?DateTimeInterface
+    public function getEndDate(): ?DateTimeImmutable
     {
         return $this->endDate;
     }
 
     public function setEndDate(?DateTimeInterface $endDate): static
     {
-        $this->endDate = $endDate;
+        $this->endDate = UtcDateTime::nullable($endDate);
 
         return $this;
     }
 
-    public function getStartDate(): ?DateTimeInterface
+    public function getStartDate(): ?DateTimeImmutable
     {
         return $this->startDate;
     }
 
     public function setStartDate(?DateTimeInterface $startDate): static
     {
-        $this->startDate = $startDate;
+        $this->startDate = UtcDateTime::nullable($startDate);
 
         return $this;
     }
@@ -314,25 +321,25 @@ class Issue
     public function setCreatedAt(): void
     {
         if ($this->createdAt === null) {
-            $this->createdAt = new DateTimeImmutable();
+            $this->createdAt = UtcDateTime::now();
         }
     }
 
-    public function setCreatedAtForFixtures(DateTimeImmutable $createdAt): static
+    public function setCreatedAtForFixtures(DateTimeInterface $createdAt): static
     {
-        $this->createdAt = $createdAt;
+        $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?DateTimeInterface
+    public function getUpdatedAt(): ?DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
     public function setUpdatedAt(?DateTimeInterface $updatedAt): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }
