@@ -5,7 +5,6 @@ namespace App\Entity;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
-use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
@@ -31,10 +30,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new GetCollection(
-            filters: ['user.search_filter']
+        new Get(
+            requirements: ['id' => '\\d+'],
+            security: "is_granted('ROLE_ADMIN') or object == user",
         ),
-        new Get(requirements: ['id' => '\\d+']),
         new Get(
             uriTemplate: '/users/me',
             provider: CurrentUserProvider::class,
@@ -43,9 +42,17 @@ use Symfony\Component\Validator\Constraints as Assert;
             validationContext: ['groups' => ['Default', 'user:create']],
             processor: UserCreateProcessor::class,
         ),
-        new Put(processor: UserPasswordProcessor::class),
-        new Patch(processor: UserPasswordProcessor::class),
-        new Delete(),
+        new Put(
+            security: "is_granted('ROLE_ADMIN') or object == user",
+            processor: UserPasswordProcessor::class,
+        ),
+        new Patch(
+            security: "is_granted('ROLE_ADMIN') or object == user",
+            processor: UserPasswordProcessor::class,
+        ),
+        new Delete(
+            security: "is_granted('ROLE_ADMIN')",
+        ),
     ],
     normalizationContext: ['groups' => ['user:read']],
     denormalizationContext: ['groups' => ['user:create', 'user:update']],
