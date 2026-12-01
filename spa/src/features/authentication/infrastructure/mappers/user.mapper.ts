@@ -1,3 +1,4 @@
+import { asOptionalUtcIsoString } from "@/shared/datetime"
 import type { User } from "../../domain/models/user"
 import type { ApiUserDto } from "../dto/user-api.dto"
 
@@ -8,7 +9,7 @@ export class UserMapper {
       email: dto.email,
       roles: Object.freeze([...dto.roles]),
       username: dto.username,
-      registeredAt: dto.registeredAt,
+      registeredAt: asOptionalUtcIsoString(dto.registeredAt),
       isVerified: dto.isVerified,
     }
   }

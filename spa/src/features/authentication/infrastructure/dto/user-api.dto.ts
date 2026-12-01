@@ -15,5 +15,5 @@ export interface ApiOAuthProvidersDto {
   readonly "@id"?: string
   readonly "@type"?: string
   readonly providers: readonly string[]
-  readonly lastSyncedAt?: string
+  readonly lastSyncedAt?: string | null
 }

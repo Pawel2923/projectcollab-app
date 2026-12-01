@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\CommentRepository;
 use App\State\Comment\CommentCreateProcessor;
 use App\State\CommentUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
@@ -57,9 +58,9 @@ class Comment
     #[Groups(['comment:read'])]
     private ?DateTimeImmutable $createdAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['comment:read'])]
-    private ?DateTimeInterface $updatedAt = null;
+    private ?DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column]
     #[Groups(['comment:read', 'comment:update'])]
@@ -100,25 +101,25 @@ class Comment
     public function setCreatedAt(): void
     {
         if ($this->createdAt === null) {
-            $this->createdAt = new DateTimeImmutable();
+            $this->createdAt = UtcDateTime::now();
         }
     }
 
-    public function setCreatedAtForFixtures(DateTimeImmutable $createdAt): static
+    public function setCreatedAtForFixtures(DateTimeInterface $createdAt): static
     {
-        $this->createdAt = $createdAt;
+        $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?DateTimeInterface
+    public function getUpdatedAt(): ?DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
     public function setUpdatedAt(?DateTimeInterface $updatedAt): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }

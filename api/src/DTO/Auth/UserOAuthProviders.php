@@ -6,6 +6,9 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\OpenApi\Model\Operation;
 use App\State\Auth\UserOAuthProvider;
+use App\Util\UtcDateTime;
+use DateTimeImmutable;
+use DateTimeInterface;
 
 #[ApiResource(
     operations: [
@@ -38,15 +41,15 @@ class UserOAuthProviders
         $this->providers = $providers;
     }
 
-    private ?string $lastSyncedAt = null;
+    private ?DateTimeImmutable $lastSyncedAt = null;
 
-    public function getLastSyncedAt(): ?string
+    public function getLastSyncedAt(): ?DateTimeImmutable
     {
         return $this->lastSyncedAt;
     }
 
-    public function setLastSyncedAt(?string $lastSyncedAt): void
+    public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): void
     {
-        $this->lastSyncedAt = $lastSyncedAt;
+        $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
     }
 }

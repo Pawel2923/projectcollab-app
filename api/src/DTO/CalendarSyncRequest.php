@@ -5,6 +5,8 @@ namespace App\DTO;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Post;
 use App\State\CalendarSyncProcessor;
+use App\Util\UtcDateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -33,7 +35,7 @@ class CalendarSyncRequest
 
     private ?string $message = null;
 
-    private ?DateTimeInterface $lastSyncedAt = null;
+    private ?DateTimeImmutable $lastSyncedAt = null;
 
     public function getProvider(): ?string
     {
@@ -71,14 +73,14 @@ class CalendarSyncRequest
         return $this;
     }
 
-    public function getLastSyncedAt(): ?DateTimeInterface
+    public function getLastSyncedAt(): ?DateTimeImmutable
     {
         return $this->lastSyncedAt;
     }
 
     public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): static
     {
-        $this->lastSyncedAt = $lastSyncedAt;
+        $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
 
         return $this;
     }

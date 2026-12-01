@@ -12,7 +12,7 @@ use App\Repository\IssueRepository;
 use App\Repository\UserOAuthRepository;
 use App\Service\Calendar\GoogleCalendarService;
 use App\Service\Calendar\MicrosoftCalendarService;
-use DateTime;
+use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use InvalidArgumentException;
@@ -76,7 +76,7 @@ readonly class CalendarSyncProcessor implements ProcessorInterface
 
         $userOAuth = $this->userOAuthRepository->findOneBy(['user' => $user, 'provider' => $data->getProvider()]);
 
-        $now = new DateTime();
+        $now = UtcDateTime::now();
         if ($userOAuth) {
             $userOAuth->setLastSyncedAt($now);
             $this->entityManager->persist($userOAuth);
