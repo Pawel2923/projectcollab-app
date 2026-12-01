@@ -6,6 +6,7 @@ import {
   Users,
 } from "lucide-react"
 import { m } from "@/paraglide/messages"
+import { parseUtcInstant, type UtcIsoString } from "@/shared/datetime"
 import { getAppLocale } from "@/shared/i18n"
 import {
   Button,
@@ -56,13 +57,13 @@ function formatChatType(type: OrganizationChatType): string {
   }
 }
 
-function formatRelativeTime(isoDate: string): string | null {
-  const timestamp = Date.parse(isoDate)
-  if (Number.isNaN(timestamp)) {
+function formatRelativeTime(isoDate: UtcIsoString): string | null {
+  const parsed = parseUtcInstant(isoDate)
+  if (parsed === null) {
     return null
   }
 
-  const diffSeconds = Math.round((timestamp - Date.now()) / 1000)
+  const diffSeconds = Math.round((parsed.getTime() - Date.now()) / 1000)
   const absSeconds = Math.abs(diffSeconds)
   const locale = getAppLocale()
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
@@ -142,10 +143,10 @@ function ChatSummaryCard({
         <CardDescription className="flex flex-wrap items-center gap-2">
           <MessageSquare className="size-3.5" aria-hidden="true" />
           <span>{formatChatType(chat.type)}</span>
-          {relativeTime && (
+          {relativeTime && chat.lastMessageAt && (
             <>
               <span aria-hidden="true">•</span>
-              <span>{relativeTime}</span>
+              <time dateTime={chat.lastMessageAt}>{relativeTime}</time>
             </>
           )}
         </CardDescription>

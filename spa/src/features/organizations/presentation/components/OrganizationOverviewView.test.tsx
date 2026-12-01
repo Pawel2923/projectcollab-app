@@ -50,6 +50,7 @@ describe("OrganizationOverviewView", () => {
           id: 201,
           name: "General",
           type: "general",
+          lastMessageAt: "2026-11-28T10:00:00Z",
         },
         {
           id: 202,
@@ -76,6 +77,7 @@ describe("OrganizationOverviewView", () => {
     expect(html).toContain('href="/organizations/7/chats"')
     expect(html).toContain(m.org_overview_chat_type_general())
     expect(html).toContain(m.org_overview_chat_type_group())
+    expect(html).toContain('dateTime="2026-11-28T10:00:00Z"')
   })
 
   it("renders empty states when there are no recent projects or chats", () => {
