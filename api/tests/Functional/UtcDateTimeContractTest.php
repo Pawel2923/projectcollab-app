@@ -6,8 +6,11 @@ namespace App\Tests\Functional;
 
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use App\DTO\Auth\UserOAuthProviders;
+use App\DTO\OrganizationInvitation\OrganizationInvitationPreviewOutput;
 use App\DTO\ReportGenerateInput;
 use App\Entity\Issue;
+use App\Entity\Organization;
+use App\Entity\OrganizationInvitation;
 use App\Entity\Sprint;
 use App\OpenApi\Entries\DateTimeExamples;
 use DateTimeImmutable;
@@ -143,6 +146,51 @@ final class UtcDateTimeContractTest extends KernelTestCase
         );
     }
 
+    public function testOrganizationInvitationAndPreviewEmitStrictUtcZStrings(): void
+    {
+        self::bootKernel();
+
+        /** @var SerializerInterface $serializer */
+        $serializer = self::getContainer()->get(SerializerInterface::class);
+
+        $organization = (new Organization())->setName('Acme');
+        $invitation = (new OrganizationInvitation())
+            ->setOrganization($organization)
+            ->setCode('K7M4P9Q2R8W3')
+            ->setCreatedAt(new DateTimeImmutable('2026-11-30T14:00:00+01:00'))
+            ->setExpiresAt(new DateTimeImmutable('2026-12-07T14:00:00+01:00'));
+
+        $idProperty = new \ReflectionProperty(OrganizationInvitation::class, 'id');
+        $idProperty->setValue($invitation, 99);
+
+        $serializedInvitation = json_decode(
+            $serializer->serialize($invitation, 'json', ['groups' => ['organizationInvitation:read']]),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        );
+        self::assertSame('2026-11-30T13:00:00Z', $serializedInvitation['createdAt']);
+        self::assertSame('2026-12-07T13:00:00Z', $serializedInvitation['expiresAt']);
+
+        $preview = new OrganizationInvitationPreviewOutput(
+            code: 'K7M4P9Q2R8W3',
+            organizationId: 1,
+            organizationName: 'Acme',
+            status: OrganizationInvitation::STATUS_VALID,
+            alreadyMember: false,
+            isBlocked: false,
+            expiresAt: new DateTimeImmutable('2026-12-07T14:00:00+01:00'),
+        );
+
+        $serializedPreview = json_decode(
+            $serializer->serialize($preview, 'json', ['groups' => ['organizationInvitation:preview']]),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        );
+        self::assertSame('2026-12-07T13:00:00Z', $serializedPreview['expiresAt']);
+    }
+
     public function testOpenApiSpecificationIncludesIso8601UtcExamplesOnDateTimeProperties(): void
     {
         self::bootKernel();
@@ -159,6 +207,8 @@ final class UtcDateTimeContractTest extends KernelTestCase
             'Sprint.jsonld-sprint.read' => ['startDate', 'endDate', 'createdAt', 'updatedAt'],
             'ReportGenerateInput' => ['dateFrom', 'dateTo'],
             'UserOAuthProviders.jsonld' => ['lastSyncedAt'],
+            'OrganizationInvitation.jsonld-organizationInvitation.read' => ['createdAt', 'expiresAt'],
+            'OrganizationInvitationPreview.jsonld-organizationInvitation.preview' => ['expiresAt'],
         ];
 
         foreach ($checkedSchemas as $schemaName => $dateFields) {

@@ -6,11 +6,13 @@ namespace App\Tests\Entity;
 
 use App\DTO\Auth\UserOAuthProviders;
 use App\DTO\CalendarSyncRequest;
+use App\DTO\OrganizationInvitation\OrganizationInvitationPreviewOutput;
 use App\DTO\ReportGenerateInput;
 use App\Entity\Comment;
 use App\Entity\Issue;
 use App\Entity\IssueCalendarEvent;
 use App\Entity\Message;
+use App\Entity\OrganizationInvitation;
 use App\Entity\Report;
 use App\Entity\ResetPasswordRequest;
 use App\Entity\Sprint;
@@ -103,5 +105,28 @@ final class EntityUtcDateTimeImmutabilityTest extends TestCase
         $syncRequest = new CalendarSyncRequest();
         $syncRequest->setLastSyncedAt($offsetInput);
         self::assertSame('2026-11-30T13:00:00Z', $syncRequest->getLastSyncedAt()?->format('Y-m-d\TH:i:s\Z'));
+
+        $invitation = new OrganizationInvitation();
+        $invitation->setCreatedAt($offsetInput);
+        $invitation->setExpiresAt(new DateTimeImmutable('2026-12-07T14:00:00+01:00'));
+        self::assertInstanceOf(DateTimeImmutable::class, $invitation->getCreatedAt());
+        self::assertSame('UTC', $invitation->getCreatedAt()->getTimezone()->getName());
+        self::assertSame('2026-11-30T13:00:00Z', $invitation->getCreatedAt()->format('Y-m-d\TH:i:s\Z'));
+        self::assertInstanceOf(DateTimeImmutable::class, $invitation->getExpiresAt());
+        self::assertSame('UTC', $invitation->getExpiresAt()->getTimezone()->getName());
+        self::assertSame('2026-12-07T13:00:00Z', $invitation->getExpiresAt()->format('Y-m-d\TH:i:s\Z'));
+
+        $previewOutput = new OrganizationInvitationPreviewOutput(
+            code: 'K7M4P9Q2R8W3',
+            organizationId: 1,
+            organizationName: 'Acme',
+            status: OrganizationInvitation::STATUS_VALID,
+            alreadyMember: false,
+            isBlocked: false,
+            expiresAt: $offsetInput,
+        );
+        self::assertInstanceOf(DateTimeImmutable::class, $previewOutput->expiresAt);
+        self::assertSame('UTC', $previewOutput->expiresAt->getTimezone()->getName());
+        self::assertSame('2026-11-30T13:00:00Z', $previewOutput->expiresAt->format('Y-m-d\TH:i:s\Z'));
     }
 }
