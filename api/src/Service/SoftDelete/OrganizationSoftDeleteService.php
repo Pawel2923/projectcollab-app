@@ -6,6 +6,7 @@ use App\Entity\Chat;
 use App\Entity\Issue;
 use App\Entity\Organization;
 use App\Entity\Project;
+use App\Repository\OrganizationInvitationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -14,7 +15,8 @@ use Doctrine\ORM\EntityManagerInterface;
 readonly class OrganizationSoftDeleteService implements SoftDeleteInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager
+        private EntityManagerInterface           $entityManager,
+        private OrganizationInvitationRepository $invitationRepository,
     )
     {
     }
@@ -27,6 +29,7 @@ readonly class OrganizationSoftDeleteService implements SoftDeleteInterface
         assert($entity instanceof Organization);
 
         $entity->setIsArchived(true);
+        $this->invitationRepository->revokeAllActiveForOrganization($entity);
 
         foreach ($entity->getProjects() as $project) {
             $this->softDeleteProject($project);
