@@ -1,12 +1,12 @@
 import * as React from "react"
 import { Loader2, Trash2 } from "lucide-react"
 import { m } from "@/paraglide/messages"
-import { getAppLocale } from "@/shared/i18n"
 import {
   AvatarFallback,
   Badge,
   Button,
   Checkbox,
+  FormattedDateTime,
   PrimitiveAvatar,
   Select,
   SelectContent,
@@ -56,17 +56,6 @@ function formatRoleLabel(role: OrganizationRoleValue | null): string {
     default:
       return m.org_members_role_member()
   }
-}
-
-function formatJoinedDate(isoDate: string): string {
-  const parsed = Date.parse(isoDate)
-  if (Number.isNaN(parsed)) {
-    return isoDate
-  }
-  return new Intl.DateTimeFormat(getAppLocale(), {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(parsed))
 }
 
 function formatSelectedCount(count: number): string {
@@ -350,7 +339,7 @@ export function OrganizationMembersTable({
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {formatJoinedDate(entry.joinedAt)}
+                  <FormattedDateTime value={entry.joinedAt} preset="dateTime" />
                 </TableCell>
                 <TableCell>
                   {canRemove && (

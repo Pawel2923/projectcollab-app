@@ -66,6 +66,8 @@ describe("OrganizationMembersView", () => {
     expect(html).toContain(m.org_members_role_creator())
     expect(html).toContain("Alice")
     expect(html).toContain("alice@example.com")
+    expect(html).toContain('dateTime="2026-10-01T10:00:00Z"')
+    expect(html).toContain('dateTime="2026-10-02T10:00:00Z"')
     expect(html).toContain(m.org_members_remove_aria_label({ member: "Alice" }))
     expect(html).not.toContain(
       m.org_members_remove_aria_label({ member: "Owner" })
