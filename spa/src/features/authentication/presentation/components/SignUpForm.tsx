@@ -89,7 +89,7 @@ export function applySignUpError(
 
 export function SignUpForm({
   className,
-  redirectUrl: _redirectUrl,
+  redirectUrl,
   error,
   signUpUseCaseInstance = defaultSignUpUseCase,
   onSignUpStart,
@@ -260,6 +260,7 @@ export function SignUpForm({
                 {m.auth_already_have_account()}{" "}
                 <Link
                   to="/signin"
+                  search={redirectUrl ? { redirectUrl } : undefined}
                   className="font-medium text-dark-primary underline underline-offset-4 transition-colors hover:text-primary hover:opacity-85 dark:text-primary dark:hover:text-primary/80"
                 >
                   {m.auth_sign_in_link()}
