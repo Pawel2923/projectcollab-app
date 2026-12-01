@@ -11,6 +11,7 @@ use App\Entity\Comment;
 use App\Entity\Issue;
 use App\Entity\Message;
 use App\Entity\Organization;
+use App\Entity\OrganizationMember;
 use App\Entity\Project;
 use App\Entity\Sprint;
 use App\Entity\User;
@@ -75,15 +76,42 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
         $userId = $user->getId();
 
         if ($resourceClass === Organization::class) {
-            $memberships = $this->roleCacheService->getUserMemberships($userId);
-            $organizationMemberships = $memberships['organizations'] ?? [];
-
-            $accessibleOrgIds = array_keys(array_filter($organizationMemberships, fn($m) => !$m['isBlocked']));
+            $accessibleOrgIds = $this->getAccessibleOrganizationIds($userId);
 
             if (empty($accessibleOrgIds)) {
                 $queryBuilder->andWhere("$rootAlias.id IS NULL");
             } else {
                 $queryBuilder->andWhere("$rootAlias.id IN (:accessibleOrgIds)")
+                    ->setParameter('accessibleOrgIds', $accessibleOrgIds);
+            }
+        }
+
+        if ($resourceClass === OrganizationMember::class) {
+            $accessibleOrgIds = $this->getAccessibleOrganizationIds($userId);
+
+            if (empty($accessibleOrgIds)) {
+                $queryBuilder->andWhere("$rootAlias.id IS NULL");
+            } else {
+                $queryBuilder->andWhere("IDENTITY($rootAlias.organization) IN (:accessibleOrgIds)")
+                    ->setParameter('accessibleOrgIds', $accessibleOrgIds);
+            }
+        }
+
+        if ($resourceClass === User::class) {
+            $accessibleOrgIds = $this->getAccessibleOrganizationIds($userId);
+
+            if (empty($accessibleOrgIds)) {
+                $queryBuilder->andWhere("$rootAlias.id = :currentUser")
+                    ->setParameter('currentUser', $userId);
+            } else {
+                $queryBuilder->andWhere(
+                    $queryBuilder->expr()->orX(
+                        "$rootAlias.id = :currentUser",
+                        "EXISTS (SELECT 1 FROM App\\Entity\\OrganizationMember om_user_ext WHERE om_user_ext.member = $rootAlias AND om_user_ext.isBlocked = :false AND IDENTITY(om_user_ext.organization) IN (:accessibleOrgIds))"
+                    )
+                )
+                    ->setParameter('currentUser', $userId)
+                    ->setParameter('false', false)
                     ->setParameter('accessibleOrgIds', $accessibleOrgIds);
             }
         }
@@ -184,8 +212,25 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
                 )
                 ->setParameter('currentUser', $userId)
                 ->setParameter('false', false)
-                ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                ->setParameter('orgAdminRole', 'ADMIN');
+                    ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
+                    ->setParameter('orgAdminRole', 'ADMIN');
         }
+    }
+
+    /**
+     * @return list<int>
+     * @throws InvalidArgumentException
+     */
+    private function getAccessibleOrganizationIds(int $userId): array
+    {
+        $memberships = $this->roleCacheService->getUserMemberships($userId);
+        $organizationMemberships = $memberships['organizations'] ?? [];
+
+        return array_values(
+            array_map(
+                'intval',
+                array_keys(array_filter($organizationMemberships, static fn(array $m): bool => !$m['isBlocked']))
+            )
+        );
     }
 }

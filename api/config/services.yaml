@@ -102,15 +102,6 @@ services:
         estimated: ~
         loggedTime: ~
     tags: ['api_platform.filter']
-  
-  # User filters
-  user.search_filter:
-    parent: 'api_platform.doctrine.orm.search_filter'
-    arguments:
-      $properties:
-        email: 'partial'
-        username: 'partial'
-    tags: ['api_platform.filter']
 
   # Microsoft Graph Client
   microsoft.graph.client:
