@@ -471,7 +471,7 @@ test.describe("Organization Details Page", () => {
     await expect(sidebar).toHaveAttribute("data-expanded", "true")
   })
 
-  test("hides Members and Settings from sidebar and redirects regular MEMBER to overview", async ({
+  test("shows read-only Members page and hides Settings from sidebar for regular MEMBER", async ({
     page,
     isMobile,
   }) => {
@@ -508,14 +508,31 @@ test.describe("Organization Details Page", () => {
 
     await page.goto("./organizations/1/members")
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/overview$/)
-    const orgNav = getOrgNav(page, isMobile)
+    await expect(page).toHaveURL(/\/spa\/organizations\/1\/members$/)
     await expect(
-      orgNav.getByRole("link", { name: "Członkowie" })
-    ).not.toBeVisible()
+      page.getByRole("heading", { name: "Członkowie" })
+    ).toBeVisible()
+    await expect(page.getByText("John Doe")).toBeVisible()
+    await expect(page.getByText("(Ty)")).toBeVisible()
+    await expect(page.getByText("Owner")).toBeVisible()
+
+    // No invite button, checkboxes, role selects, or remove buttons
+    await expect(
+      page.getByRole("button", { name: "Zaproś członka" })
+    ).toHaveCount(0)
+    await expect(page.getByRole("checkbox")).toHaveCount(0)
+    await expect(page.getByRole("combobox")).toHaveCount(0)
+    await expect(page.getByRole("button", { name: /^Usuń / })).toHaveCount(0)
+
+    const orgNav = getOrgNav(page, isMobile)
+    await expect(orgNav.getByRole("link", { name: "Członkowie" })).toBeVisible()
     await expect(
       orgNav.getByRole("link", { name: "Ustawienia" })
     ).not.toBeVisible()
+
+    // Settings still redirects regular MEMBER to overview
+    await page.goto("./organizations/1/settings")
+    await expect(page).toHaveURL(/\/spa\/organizations\/1\/overview$/)
   })
 
   test("manages organization members: updates role, bulk updates roles, invites, and removes a member", async ({

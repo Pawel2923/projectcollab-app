@@ -1,5 +1,4 @@
 import * as React from "react"
-import { useNavigate } from "@tanstack/react-router"
 import {
   AlertCircle,
   CheckCircle2Icon,
@@ -45,7 +44,6 @@ export function OrganizationMembersView({
   organizationId,
 }: OrganizationMembersViewProps) {
   const userContext = useUserContext()
-  const navigate = useNavigate()
   const membersQuery = useOrganizationMembersQuery(organizationId)
   const updateRoleMutation = useUpdateOrganizationMemberRoleMutation()
   const bulkUpdateMutation = useBulkUpdateOrganizationMemberRolesMutation()
@@ -59,19 +57,8 @@ export function OrganizationMembersView({
     () => membersQuery.data ?? [],
     [membersQuery.data]
   )
-  const isMembersLoaded = membersQuery.isSuccess
   const currentUser = userContext?.user
   const canManage = canManageOrganization(members, currentUser)
-
-  React.useEffect(() => {
-    if (isMembersLoaded && currentUser && !canManage) {
-      void navigate({
-        to: "/organizations/$organizationId/overview",
-        params: { organizationId: String(organizationId) },
-        replace: true,
-      })
-    }
-  }, [canManage, currentUser, isMembersLoaded, navigate, organizationId])
 
   const handleRoleChange = async (
     memberId: number,
@@ -143,20 +130,18 @@ export function OrganizationMembersView({
     }
   }
 
-  if (isMembersLoaded && currentUser && !canManage) {
-    return null
-  }
-
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 md:p-6">
       <PageHeader
         title={m.org_members_title()}
         description={m.org_members_description()}
         actions={
-          <Button type="button" onClick={() => setInviteOpen(true)}>
-            <UserPlus className="size-4" aria-hidden="true" />
-            <span>{m.org_members_invite_button()}</span>
-          </Button>
+          canManage ? (
+            <Button type="button" onClick={() => setInviteOpen(true)}>
+              <UserPlus className="size-4" aria-hidden="true" />
+              <span>{m.org_members_invite_button()}</span>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -224,35 +209,40 @@ export function OrganizationMembersView({
         <OrganizationMembersTable
           members={members}
           currentUserId={currentUser?.id}
-          onRoleChange={handleRoleChange}
-          onBulkRoleChange={handleBulkRoleChange}
-          onRequestRemoveMember={setMemberToRemove}
+          readOnly={!canManage}
+          onRoleChange={canManage ? handleRoleChange : undefined}
+          onBulkRoleChange={canManage ? handleBulkRoleChange : undefined}
+          onRequestRemoveMember={canManage ? setMemberToRemove : undefined}
         />
       )}
 
-      <InviteOrganizationMemberDialog
-        open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        organizationId={organizationId}
-      />
+      {canManage && (
+        <>
+          <InviteOrganizationMemberDialog
+            open={inviteOpen}
+            onOpenChange={setInviteOpen}
+            organizationId={organizationId}
+          />
 
-      <RemoveOrganizationMemberDialog
-        organizationId={organizationId}
-        member={memberToRemove}
-        onOpenChange={(open) => {
-          if (!open) {
-            setMemberToRemove(null)
-          }
-        }}
-        onRemoved={(memberDisplayName) => {
-          setFeedback({
-            variant: "success",
-            message: m.org_members_remove_success({
-              member: memberDisplayName,
-            }),
-          })
-        }}
-      />
+          <RemoveOrganizationMemberDialog
+            organizationId={organizationId}
+            member={memberToRemove}
+            onOpenChange={(open) => {
+              if (!open) {
+                setMemberToRemove(null)
+              }
+            }}
+            onRemoved={(memberDisplayName) => {
+              setFeedback({
+                variant: "success",
+                message: m.org_members_remove_success({
+                  member: memberDisplayName,
+                }),
+              })
+            }}
+          />
+        </>
+      )}
     </div>
   )
 }
