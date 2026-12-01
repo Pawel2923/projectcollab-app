@@ -19,6 +19,7 @@ export interface AuthGuardOptions {
 
 export interface GuestGuardOptions {
   queryClient: QueryClient
+  redirectUrl?: string
   fetchUser?: () => Promise<User | null>
 }
 
@@ -59,6 +60,7 @@ export async function requireAuth({
 
 export async function requireGuest({
   queryClient,
+  redirectUrl,
   fetchUser = fetchCurrentUser,
 }: GuestGuardOptions): Promise<void> {
   let user: User | null
@@ -75,7 +77,7 @@ export async function requireGuest({
 
   if (user) {
     throw redirect({
-      to: "/organizations",
+      to: getPostLoginRedirect(redirectUrl),
     })
   }
 }

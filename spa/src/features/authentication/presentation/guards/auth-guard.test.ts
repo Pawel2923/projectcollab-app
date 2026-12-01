@@ -223,5 +223,23 @@ describe("Auth Guards", () => {
         expect(redirectError.options.to).toBe("/organizations")
       }
     })
+
+    it("throws a redirect to validated redirectUrl when user is already authenticated", async () => {
+      mockQueryClient.ensureQueryData.mockResolvedValueOnce(dummyUser)
+
+      try {
+        await requireGuest({
+          queryClient: mockQueryClient as unknown as QueryClient,
+          redirectUrl: "/organizations/join/K7M4P9Q2R8W3",
+        })
+        expect.fail("Should have thrown a redirect")
+      } catch (error) {
+        expect(isRedirect(error)).toBe(true)
+        const redirectError = error as { options: { to: string } }
+        expect(redirectError.options.to).toBe(
+          "/organizations/join/K7M4P9Q2R8W3"
+        )
+      }
+    })
   })
 })
