@@ -1,3 +1,5 @@
+import type { UtcIsoString } from "@/shared/datetime"
+
 export const DEFAULT_ORGANIZATIONS_PAGE_SIZE = 12
 
 export type OrganizationRoleValue = "CREATOR" | "ADMIN" | "MEMBER"
@@ -20,13 +22,7 @@ export interface OrganizationMember {
   readonly role: OrganizationRoleValue | null
   readonly isBlocked: boolean
   readonly invitedBy?: OrganizationMemberUser
-  readonly joinedAt: string
-}
-
-export interface InvitableUser {
-  readonly id: number
-  readonly email: string
-  readonly username?: string
+  readonly joinedAt: UtcIsoString
 }
 
 export interface PaginatedOrganizations {
@@ -53,7 +49,7 @@ export interface OrganizationChatSummary {
   readonly id: number
   readonly name: string
   readonly type: OrganizationChatType
-  readonly lastMessageAt?: string
+  readonly lastMessageAt?: UtcIsoString
 }
 
 export interface OrganizationChatsOverview {

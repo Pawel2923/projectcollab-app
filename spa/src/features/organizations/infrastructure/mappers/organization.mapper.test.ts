@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import type {
+  ApiAcceptedOrganizationInvitationDto,
   ApiHydraCollectionDto,
   ApiOrganizationChatDto,
   ApiOrganizationDto,
+  ApiOrganizationInvitationDto,
+  ApiOrganizationInvitationPreviewDto,
   ApiOrganizationMemberDto,
   ApiOrganizationProjectDto,
-  ApiOrganizationUserSummaryDto,
 } from "../dto/organization-api.dto"
 import { OrganizationMapper } from "./organization.mapper"
 
@@ -101,7 +103,7 @@ describe("OrganizationMapper", () => {
         email: "owner@example.com",
         username: "Owner",
       },
-      joinedAt: "2026-10-01T12:00:00+00:00",
+      joinedAt: "2026-10-01T12:00:00.000Z",
     })
   })
 
@@ -122,19 +124,117 @@ describe("OrganizationMapper", () => {
     expect(mapped.invitedBy).toBeUndefined()
   })
 
-  it("maps ApiOrganizationUserSummaryDto to InvitableUser", () => {
-    const dto: ApiOrganizationUserSummaryDto = {
-      "@id": "/core-api/users/99",
-      id: 99,
-      email: "guest@example.com",
-      username: null,
+  it("maps ApiOrganizationInvitationDto, preview DTO, and accepted DTO to frozen domain objects", () => {
+    const inviteDto: ApiOrganizationInvitationDto = {
+      "@id": "/core-api/organization_invitations/14",
+      id: 14,
+      organizationId: 9,
+      code: "K7M4P9Q2R8W3",
+      createdAt: "2026-11-28T12:00:00Z",
+      expiresAt: "2026-11-29T14:00:00+02:00",
+      maxUses: 5,
+      usesCount: 1,
+      isRevoked: false,
     }
 
-    expect(OrganizationMapper.toInvitableUser(dto)).toEqual({
-      id: 99,
-      email: "guest@example.com",
-      username: undefined,
+    const mappedInvite = OrganizationMapper.toOrganizationInvitation(inviteDto)
+    expect(mappedInvite).toEqual({
+      id: 14,
+      organizationId: 9,
+      code: "K7M4P9Q2R8W3",
+      createdAt: "2026-11-28T12:00:00Z",
+      expiresAt: "2026-11-29T12:00:00.000Z",
+      maxUses: 5,
+      usesCount: 1,
+      isRevoked: false,
     })
+    expect(Object.isFrozen(mappedInvite)).toBe(true)
+
+    const previewDto: ApiOrganizationInvitationPreviewDto = {
+      code: "K7M4P9Q2R8W3",
+      organizationId: 9,
+      organizationName: "Acme",
+      status: "valid",
+      alreadyMember: false,
+      isBlocked: false,
+      expiresAt: "2026-11-29T14:00:00+02:00",
+    }
+    const mappedPreview =
+      OrganizationMapper.toOrganizationInvitationPreview(previewDto)
+    expect(mappedPreview).toEqual({
+      code: "K7M4P9Q2R8W3",
+      organizationId: 9,
+      organizationName: "Acme",
+      status: "valid",
+      alreadyMember: false,
+      isBlocked: false,
+      expiresAt: "2026-11-29T12:00:00.000Z",
+    })
+    expect(Object.isFrozen(mappedPreview)).toBe(true)
+
+    const acceptedDto: ApiAcceptedOrganizationInvitationDto = {
+      organizationId: 9,
+      organizationName: "Acme",
+      membershipId: 77,
+    }
+    expect(
+      OrganizationMapper.toAcceptedOrganizationInvitation(acceptedDto)
+    ).toEqual({
+      organizationId: 9,
+      organizationName: "Acme",
+      membershipId: 77,
+    })
+  })
+
+  it("rejects naive or malformed timestamps on invitations and members", () => {
+    expect(() =>
+      OrganizationMapper.toOrganizationInvitation({
+        id: 15,
+        organizationId: 9,
+        code: "K7M4P9Q2R8W3",
+        createdAt: "2026-11-28T12:00:00",
+        expiresAt: null,
+        maxUses: null,
+        usesCount: 0,
+        isRevoked: false,
+      })
+    ).toThrow(/createdAt/i)
+
+    expect(() =>
+      OrganizationMapper.toOrganizationInvitation({
+        id: 16,
+        organizationId: 9,
+        code: "K7M4P9Q2R8W3",
+        createdAt: "2026-11-28T12:00:00Z",
+        expiresAt: "2026-11-29 12:00:00",
+        maxUses: null,
+        usesCount: 0,
+        isRevoked: false,
+      })
+    ).toThrow(/expiresAt/i)
+
+    expect(() =>
+      OrganizationMapper.toOrganizationInvitationPreview({
+        code: "K7M4P9Q2R8W3",
+        organizationId: 9,
+        organizationName: "Acme",
+        status: "valid",
+        alreadyMember: false,
+        isBlocked: false,
+        expiresAt: "not-a-timestamp",
+      })
+    ).toThrow(/expiresAt/i)
+
+    expect(() =>
+      OrganizationMapper.toOrganizationMember({
+        id: 57,
+        organization: "/core-api/organizations/9",
+        member: { id: 8, email: "x@example.com" },
+        role: { value: "MEMBER" },
+        isBlocked: false,
+        joinedAt: "2026-10-01 12:00:00",
+      })
+    ).toThrow(/joinedAt/i)
   })
 
   it("maps ApiOrganizationProjectDto collection to OrganizationProjectsOverview with member counts", () => {
@@ -188,6 +288,7 @@ describe("OrganizationMapper", () => {
           id: 12,
           name: "Legacy Unknown",
           type: "custom_unknown",
+          lastMessageAt: "not-a-timestamp",
         },
       ],
       totalItems: 3,

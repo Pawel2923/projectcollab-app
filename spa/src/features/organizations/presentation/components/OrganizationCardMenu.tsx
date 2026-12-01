@@ -20,7 +20,6 @@ export interface OrganizationCardMenuProps {
   readonly organizationId: number
   readonly organizationName: string
   readonly existingMembers: readonly OrganizationMember[]
-  readonly onMemberInvited?: (userDisplayName: string) => void
   readonly onOrganizationDeleted?: () => void
 }
 
@@ -28,7 +27,6 @@ export function OrganizationCardMenu({
   organizationId,
   organizationName,
   existingMembers,
-  onMemberInvited,
   onOrganizationDeleted,
 }: OrganizationCardMenuProps) {
   const userContext = useUserContext()
@@ -36,6 +34,10 @@ export function OrganizationCardMenu({
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
 
   const canManage = canManageOrganization(existingMembers, userContext?.user)
+
+  if (!canManage) {
+    return null
+  }
 
   return (
     <>
@@ -60,29 +62,25 @@ export function OrganizationCardMenu({
               <UserPlus className="h-4 w-4" />
               <span>{m.organizations_menu_invite_member()}</span>
             </DropdownMenuItem>
-            {canManage && (
-              <>
-                <DropdownMenuItem
-                  render={
-                    <Link
-                      to="/organizations/$organizationId/members"
-                      params={{ organizationId: String(organizationId) }}
-                    />
-                  }
-                >
-                  <Users className="h-4 w-4" />
-                  <span>{m.organizations_menu_manage_members()}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  className="text-destructive! focus:text-destructive!"
-                  onClick={() => setDeleteDialogOpen(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span>{m.organizations_menu_delete()}</span>
-                </DropdownMenuItem>
-              </>
-            )}
+            <DropdownMenuItem
+              render={
+                <Link
+                  to="/organizations/$organizationId/members"
+                  params={{ organizationId: String(organizationId) }}
+                />
+              }
+            >
+              <Users className="h-4 w-4" />
+              <span>{m.organizations_menu_manage_members()}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              className="text-destructive! focus:text-destructive!"
+              onClick={() => setDeleteDialogOpen(true)}
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>{m.organizations_menu_delete()}</span>
+            </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -91,18 +89,14 @@ export function OrganizationCardMenu({
         open={inviteDialogOpen}
         onOpenChange={setInviteDialogOpen}
         organizationId={organizationId}
-        existingMembers={existingMembers}
-        onInvited={onMemberInvited}
       />
 
-      {canManage && (
-        <DeleteOrganizationDialog
-          organizationId={organizationId}
-          open={deleteDialogOpen}
-          onOpenChange={setDeleteDialogOpen}
-          onDeleted={onOrganizationDeleted}
-        />
-      )}
+      <DeleteOrganizationDialog
+        organizationId={organizationId}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onDeleted={onOrganizationDeleted}
+      />
     </>
   )
 }

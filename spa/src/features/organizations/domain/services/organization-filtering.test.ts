@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type {
-  InvitableUser,
-  Organization,
-  OrganizationMember,
-} from "../models/organization"
+import type { Organization } from "../models/organization"
 import {
   calculateTotalPages,
-  filterAvailableUsersForInvite,
   filterOrganizationsByName,
   generateOrganizationAcronym,
   getLegacyChatUrl,
@@ -39,42 +34,6 @@ describe("filterOrganizationsByName", () => {
       { id: 1, name: "Acme Engineering" },
       { id: 3, name: "Acme Marketing" },
     ])
-  })
-})
-
-describe("filterAvailableUsersForInvite", () => {
-  const users: readonly InvitableUser[] = [
-    { id: 1, email: "alice@example.com", username: "Alice" },
-    { id: 2, email: "bob@example.com", username: "Bob Builder" },
-    { id: 3, email: "charlie@example.com" },
-  ]
-
-  const existingMembers: readonly OrganizationMember[] = [
-    {
-      id: 10,
-      organizationId: 5,
-      member: { id: 1, email: "alice@example.com", username: "Alice" },
-      role: "CREATOR",
-      isBlocked: false,
-      joinedAt: "2026-01-01T00:00:00Z",
-    },
-  ]
-
-  it("excludes existing organization members", () => {
-    expect(filterAvailableUsersForInvite(users, existingMembers, "")).toEqual([
-      { id: 2, email: "bob@example.com", username: "Bob Builder" },
-      { id: 3, email: "charlie@example.com" },
-    ])
-  })
-
-  it("filters remaining users by username or email case-insensitively", () => {
-    expect(
-      filterAvailableUsersForInvite(users, existingMembers, "builder")
-    ).toEqual([{ id: 2, email: "bob@example.com", username: "Bob Builder" }])
-
-    expect(
-      filterAvailableUsersForInvite(users, existingMembers, "CHARLIE@")
-    ).toEqual([{ id: 3, email: "charlie@example.com" }])
   })
 })
 

@@ -1,21 +1,22 @@
 import type { Result } from "@/shared/result"
 import type { OrganizationError } from "../../domain/errors/organization-error"
-import type { InvitableUser } from "../../domain/models/organization"
+import type { OrganizationInvitation } from "../../domain/models/organization-invitation"
 import type { OrganizationGatewayPort } from "../../domain/ports/organization-gateway.port"
 import { organizationGateway as defaultOrganizationGateway } from "../../infrastructure/adapters/http-organization-gateway"
 
-export class ListInvitableUsersUseCase {
+export class ListOrganizationInvitationsUseCase {
   private readonly gateway: OrganizationGatewayPort
 
   constructor(gateway: OrganizationGatewayPort = defaultOrganizationGateway) {
     this.gateway = gateway
   }
 
-  public async execute(): Promise<
-    Result<readonly InvitableUser[], OrganizationError>
-  > {
-    return this.gateway.listInvitableUsers()
+  public async execute(
+    organizationId: number
+  ): Promise<Result<readonly OrganizationInvitation[], OrganizationError>> {
+    return this.gateway.listOrganizationInvitations(organizationId)
   }
 }
 
-export const listInvitableUsersUseCase = new ListInvitableUsersUseCase()
+export const listOrganizationInvitationsUseCase =
+  new ListOrganizationInvitationsUseCase()

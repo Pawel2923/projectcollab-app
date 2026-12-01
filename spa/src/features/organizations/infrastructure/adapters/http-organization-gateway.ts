@@ -1,5 +1,4 @@
 import {
-  SYMFONY_VIOLATION_CODES,
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
   isApiError,
@@ -7,20 +6,28 @@ import {
 import { err, ok, type Result } from "@/shared/result"
 import {
   createForbiddenOrganizationError,
+  createInvitationExpiredError,
+  createInvitationMaxUsesReachedError,
+  createInvitationNotFoundError,
+  createInvitationRevokedError,
   createMemberAlreadyExistsError,
+  createMemberBlockedError,
   createOrganizationNotFoundError,
   createOrganizationValidationError,
+  createTooManyRequestsOrganizationError,
   createUnexpectedOrganizationError,
+  type AcceptOrganizationInvitationError,
   type ArchiveOrganizationError,
   type CreateOrganizationError,
-  type InviteOrganizationMemberError,
+  type CreateOrganizationInvitationError,
   type OrganizationError,
+  type PreviewOrganizationInvitationError,
   type RemoveOrganizationMemberError,
+  type RevokeOrganizationInvitationError,
   type UpdateOrganizationError,
   type UpdateOrganizationMemberRoleError,
 } from "../../domain/errors/organization-error"
 import type {
-  InvitableUser,
   Organization,
   OrganizationChatsOverview,
   OrganizationMember,
@@ -29,23 +36,32 @@ import type {
   PaginatedOrganizations,
 } from "../../domain/models/organization"
 import type {
+  AcceptedOrganizationInvitation,
+  OrganizationInvitation,
+  OrganizationInvitationPreview,
+} from "../../domain/models/organization-invitation"
+import type {
+  AcceptOrganizationInvitationCommand,
   ArchiveOrganizationCommand,
   CreateOrganizationCommand,
-  InviteOrganizationMemberCommand,
+  CreateOrganizationInvitationCommand,
   ListOrganizationsParams,
   OrganizationGatewayPort,
   RemoveOrganizationMemberCommand,
+  RevokeOrganizationInvitationCommand,
   UpdateOrganizationCommand,
   UpdateOrganizationMemberRoleCommand,
 } from "../../domain/ports/organization-gateway.port"
 import type {
+  ApiAcceptedOrganizationInvitationDto,
   ApiHydraCollectionDto,
   ApiOrganizationChatDto,
   ApiOrganizationDto,
+  ApiOrganizationInvitationDto,
+  ApiOrganizationInvitationPreviewDto,
   ApiOrganizationMemberDto,
   ApiOrganizationProjectDto,
   ApiOrganizationRoleDto,
-  ApiOrganizationUserSummaryDto,
 } from "../dto/organization-api.dto"
 import { OrganizationMapper } from "../mappers/organization.mapper"
 
@@ -68,6 +84,9 @@ function mapCommonApiError(
     if (error.status === 422) {
       return createOrganizationValidationError(error.violations, error.message)
     }
+    if (error.status === 429) {
+      return createTooManyRequestsOrganizationError(error.message)
+    }
     return createUnexpectedOrganizationError(error.message)
   }
 
@@ -78,23 +97,32 @@ function mapCommonApiError(
   return createUnexpectedOrganizationError(fallbackMessage)
 }
 
-function isDuplicateMemberViolation(error: {
+function mapAcceptInvitationViolationError(error: {
   readonly message: string
   readonly violations: readonly {
     readonly propertyPath: string
     readonly message: string
     readonly code?: string
   }[]
-}): boolean {
-  const hasViolation = error.violations.some(
-    (violation) =>
-      violation.propertyPath === "member" &&
-      (violation.code === SYMFONY_VIOLATION_CODES.UNIQUE_ENTITY_NOT_UNIQUE ||
-        /already a member|already exists|już członkiem/i.test(
-          violation.message
-        ))
-  )
-  return hasViolation || /already a member|już członkiem/i.test(error.message)
+}): AcceptOrganizationInvitationError {
+  for (const violation of error.violations) {
+    switch (violation.code) {
+      case "INVITATION_EXPIRED":
+        return createInvitationExpiredError(violation.message)
+      case "INVITATION_REVOKED":
+        return createInvitationRevokedError(violation.message)
+      case "INVITATION_MAX_USES_REACHED":
+        return createInvitationMaxUsesReachedError(violation.message)
+      case "ALREADY_ORGANIZATION_MEMBER":
+        return createMemberAlreadyExistsError(violation.message)
+      case "MEMBER_BLOCKED":
+        return createMemberBlockedError(violation.message)
+      default:
+        break
+    }
+  }
+
+  return createOrganizationValidationError(error.violations, error.message)
 }
 
 export class HttpOrganizationGateway implements OrganizationGatewayPort {
@@ -194,16 +222,18 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
     }
   }
 
-  public async listInvitableUsers(): Promise<
-    Result<readonly InvitableUser[], OrganizationError>
-  > {
+  public async listOrganizationInvitations(
+    organizationId: number
+  ): Promise<Result<readonly OrganizationInvitation[], OrganizationError>> {
     try {
       const response = await this.client.get<
-        ApiHydraCollectionDto<ApiOrganizationUserSummaryDto>
-      >("/core-api/users?pagination=false")
-      return ok(OrganizationMapper.toInvitableUsers(response))
+        ApiHydraCollectionDto<ApiOrganizationInvitationDto>
+      >(`/core-api/organization_invitations?organizationId=${organizationId}`)
+      return ok(OrganizationMapper.toOrganizationInvitations(response))
     } catch (error: unknown) {
-      return err(mapCommonApiError(error, "Failed to load users"))
+      return err(
+        mapCommonApiError(error, "Failed to load organization invitations")
+      )
     }
   }
 
@@ -277,30 +307,30 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
     }
   }
 
-  public async inviteOrganizationMember(
-    command: InviteOrganizationMemberCommand
-  ): Promise<Result<OrganizationMember, InviteOrganizationMemberError>> {
+  public async createOrganizationInvitation(
+    command: CreateOrganizationInvitationCommand
+  ): Promise<
+    Result<OrganizationInvitation, CreateOrganizationInvitationError>
+  > {
     try {
-      const response = await this.fetcher<ApiOrganizationMemberDto>(
-        "/core-api/organization_members",
+      const response = await this.fetcher<ApiOrganizationInvitationDto>(
+        "/core-api/organization_invitations",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/ld+json",
           },
           body: {
-            organization: `/core-api/organizations/${command.organizationId}`,
-            member: `/core-api/users/${command.userId}`,
+            organizationId: command.organizationId,
+            expiresInHours: command.expiresInHours,
+            maxUses: command.maxUses,
           },
         }
       )
-      return ok(OrganizationMapper.toOrganizationMember(response))
+      return ok(OrganizationMapper.toOrganizationInvitation(response))
     } catch (error: unknown) {
       if (isApiError(error)) {
         if (error.status === 422) {
-          if (isDuplicateMemberViolation(error)) {
-            return err(createMemberAlreadyExistsError(error.message))
-          }
           return err(
             createOrganizationValidationError(error.violations, error.message)
           )
@@ -317,7 +347,114 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
         createUnexpectedOrganizationError(
           error instanceof Error
             ? error.message
-            : "Failed to invite organization member"
+            : "Failed to create organization invitation"
+        )
+      )
+    }
+  }
+
+  public async revokeOrganizationInvitation(
+    command: RevokeOrganizationInvitationCommand
+  ): Promise<Result<void, RevokeOrganizationInvitationError>> {
+    try {
+      await this.client.delete(
+        `/core-api/organization_invitations/${command.invitationId}`
+      )
+      return ok()
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        if (error.status === 404) {
+          return err(createOrganizationNotFoundError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to revoke organization invitation"
+        )
+      )
+    }
+  }
+
+  public async previewOrganizationInvitation(
+    code: string
+  ): Promise<
+    Result<OrganizationInvitationPreview, PreviewOrganizationInvitationError>
+  > {
+    try {
+      const response =
+        await this.client.get<ApiOrganizationInvitationPreviewDto>(
+          `/core-api/organization_invitations/preview/${encodeURIComponent(code)}`
+        )
+      return ok(OrganizationMapper.toOrganizationInvitationPreview(response))
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 404) {
+          return err(createInvitationNotFoundError(error.message))
+        }
+        if (error.status === 429) {
+          return err(createTooManyRequestsOrganizationError(error.message))
+        }
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to preview organization invitation"
+        )
+      )
+    }
+  }
+
+  public async acceptOrganizationInvitation(
+    command: AcceptOrganizationInvitationCommand
+  ): Promise<
+    Result<AcceptedOrganizationInvitation, AcceptOrganizationInvitationError>
+  > {
+    try {
+      const response = await this.fetcher<ApiAcceptedOrganizationInvitationDto>(
+        "/core-api/organization_invitations/accept",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/ld+json",
+          },
+          body: {
+            code: command.code,
+          },
+        }
+      )
+      return ok(OrganizationMapper.toAcceptedOrganizationInvitation(response))
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 422) {
+          return err(mapAcceptInvitationViolationError(error))
+        }
+        if (error.status === 404) {
+          return err(createInvitationNotFoundError(error.message))
+        }
+        if (error.status === 429) {
+          return err(createTooManyRequestsOrganizationError(error.message))
+        }
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to accept organization invitation"
         )
       )
     }

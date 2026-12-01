@@ -1,5 +1,9 @@
+import {
+  asOptionalUtcIsoString,
+  toUtcIsoString,
+  type UtcIsoString,
+} from "@/shared/datetime"
 import type {
-  InvitableUser,
   Organization,
   OrganizationChatSummary,
   OrganizationChatsOverview,
@@ -12,9 +16,18 @@ import type {
   PaginatedOrganizations,
 } from "../../domain/models/organization"
 import type {
+  AcceptedOrganizationInvitation,
+  OrganizationInvitation,
+  OrganizationInvitationPreview,
+  OrganizationInvitationStatus,
+} from "../../domain/models/organization-invitation"
+import type {
+  ApiAcceptedOrganizationInvitationDto,
   ApiHydraCollectionDto,
   ApiOrganizationChatDto,
   ApiOrganizationDto,
+  ApiOrganizationInvitationDto,
+  ApiOrganizationInvitationPreviewDto,
   ApiOrganizationMemberDto,
   ApiOrganizationProjectDto,
   ApiOrganizationUserSummaryDto,
@@ -32,11 +45,31 @@ const VALID_CHAT_TYPES: ReadonlySet<string> = new Set<OrganizationChatType>([
   "group",
 ])
 
+const VALID_INVITATION_STATUSES: ReadonlySet<string> =
+  new Set<OrganizationInvitationStatus>([
+    "valid",
+    "expired",
+    "revoked",
+    "max_uses_reached",
+  ])
+
 function normalizeChatType(rawType?: string): OrganizationChatType {
   if (typeof rawType === "string" && VALID_CHAT_TYPES.has(rawType)) {
     return rawType as OrganizationChatType
   }
   return "general"
+}
+
+function normalizeInvitationStatus(
+  rawStatus?: string
+): OrganizationInvitationStatus {
+  if (
+    typeof rawStatus === "string" &&
+    VALID_INVITATION_STATUSES.has(rawStatus)
+  ) {
+    return rawStatus as OrganizationInvitationStatus
+  }
+  return "expired"
 }
 
 function extractCollectionItems<T>(
@@ -109,6 +142,28 @@ function mapMemberUser(
   })
 }
 
+function requireUtcIsoString(raw: string, fieldName: string): UtcIsoString {
+  const normalized = toUtcIsoString(raw)
+  if (!normalized.ok) {
+    throw new Error(
+      `Invalid UTC ISO-8601 timestamp for "${fieldName}": ${normalized.error.message}`
+    )
+  }
+
+  return normalized.value
+}
+
+function nullableUtcIsoString(
+  raw: string | null | undefined,
+  fieldName: string
+): UtcIsoString | null {
+  if (raw === null || raw === undefined || raw.trim() === "") {
+    return null
+  }
+
+  return requireUtcIsoString(raw, fieldName)
+}
+
 export class OrganizationMapper {
   public static toOrganization(dto: ApiOrganizationDto): Organization {
     return Object.freeze({
@@ -145,7 +200,7 @@ export class OrganizationMapper {
       role: normalizeRoleValue(dto.role),
       isBlocked: Boolean(dto.isBlocked),
       invitedBy: dto.invitedBy ? mapMemberUser(dto.invitedBy) : undefined,
-      joinedAt: dto.joinedAt,
+      joinedAt: requireUtcIsoString(dto.joinedAt, "joinedAt"),
     })
   }
 
@@ -159,24 +214,53 @@ export class OrganizationMapper {
     )
   }
 
-  public static toInvitableUser(
-    dto: ApiOrganizationUserSummaryDto
-  ): InvitableUser {
+  public static toOrganizationInvitation(
+    dto: ApiOrganizationInvitationDto
+  ): OrganizationInvitation {
     return Object.freeze({
       id: dto.id,
-      email: dto.email,
-      username: dto.username ?? undefined,
+      organizationId: dto.organizationId,
+      code: dto.code,
+      createdAt: requireUtcIsoString(dto.createdAt, "createdAt"),
+      expiresAt: nullableUtcIsoString(dto.expiresAt, "expiresAt"),
+      maxUses: typeof dto.maxUses === "number" ? dto.maxUses : null,
+      usesCount: dto.usesCount,
+      isRevoked: Boolean(dto.isRevoked),
     })
   }
 
-  public static toInvitableUsers(
-    dto: ApiHydraCollectionDto<ApiOrganizationUserSummaryDto>
-  ): readonly InvitableUser[] {
+  public static toOrganizationInvitations(
+    dto: ApiHydraCollectionDto<ApiOrganizationInvitationDto>
+  ): readonly OrganizationInvitation[] {
     return Object.freeze(
       extractCollectionItems(dto).map((item) =>
-        OrganizationMapper.toInvitableUser(item)
+        OrganizationMapper.toOrganizationInvitation(item)
       )
     )
+  }
+
+  public static toOrganizationInvitationPreview(
+    dto: ApiOrganizationInvitationPreviewDto
+  ): OrganizationInvitationPreview {
+    return Object.freeze({
+      code: dto.code,
+      organizationId: dto.organizationId,
+      organizationName: dto.organizationName,
+      status: normalizeInvitationStatus(dto.status),
+      alreadyMember: Boolean(dto.alreadyMember),
+      isBlocked: Boolean(dto.isBlocked),
+      expiresAt: nullableUtcIsoString(dto.expiresAt, "expiresAt"),
+    })
+  }
+
+  public static toAcceptedOrganizationInvitation(
+    dto: ApiAcceptedOrganizationInvitationDto
+  ): AcceptedOrganizationInvitation {
+    return Object.freeze({
+      organizationId: dto.organizationId,
+      organizationName: dto.organizationName,
+      membershipId: dto.membershipId,
+    })
   }
 
   public static toOrganizationProjectSummary(
@@ -213,7 +297,7 @@ export class OrganizationMapper {
       id: dto.id,
       name: dto.name,
       type: normalizeChatType(dto.type),
-      lastMessageAt: dto.lastMessageAt ?? undefined,
+      lastMessageAt: asOptionalUtcIsoString(dto.lastMessageAt),
     })
   }
 

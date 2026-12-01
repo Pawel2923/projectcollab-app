@@ -7,6 +7,7 @@ import { organizationKeys } from "../../application/organization-keys"
 import { OrganizationsView } from "./OrganizationsView"
 
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
   Link: ({
     children,
     to,
@@ -100,6 +101,7 @@ describe("OrganizationsView", () => {
     expect(html).toContain("Beta Labs")
     expect(html).toContain(m.organizations_member_count_other({ count: "2" }))
     expect(html).toContain(m.organizations_create_title())
+    expect(html).toContain(m.organizations_join_card_title())
     expect(html).toContain(
       m.organizations_pagination_page_of({ page: "1", totalPages: "2" })
     )

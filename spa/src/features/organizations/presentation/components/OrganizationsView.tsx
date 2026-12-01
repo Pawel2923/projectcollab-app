@@ -19,6 +19,7 @@ import {
   useOrganizationsRealtimeSync,
 } from "../hooks/use-organizations"
 import { CreateOrganizationForm } from "./CreateOrganizationForm"
+import { JoinOrganizationByCodeForm } from "./JoinOrganizationByCodeForm"
 import { OrganizationCard } from "./OrganizationCard"
 import { OrganizationsErrorState } from "./OrganizationsErrorState"
 
@@ -67,10 +68,6 @@ export function OrganizationsView({
   const totalPages = calculateTotalPages(totalItems, itemsPerPage)
   const showPagination =
     totalItems > itemsPerPage && searchQuery.trim().length === 0
-
-  const handleMemberInvited = (userDisplayName: string) => {
-    setStatusMessage(m.organizations_invite_success({ user: userDisplayName }))
-  }
 
   const handleOrganizationDeleted = () => {
     setStatusMessage(m.organizations_delete_success())
@@ -132,7 +129,6 @@ export function OrganizationsView({
                   <OrganizationCard
                     key={organization.id}
                     organization={organization}
-                    onMemberInvited={handleMemberInvited}
                     onOrganizationDeleted={handleOrganizationDeleted}
                   />
                 ))}
@@ -191,8 +187,9 @@ export function OrganizationsView({
           )}
         </div>
 
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <CreateOrganizationForm />
+          <JoinOrganizationByCodeForm />
         </div>
       </div>
     </div>

@@ -13,5 +13,8 @@ export const organizationKeys = {
     ["organizations", "recent-projects", organizationId] as const,
   recentChats: (organizationId: number) =>
     ["organizations", "recent-chats", organizationId] as const,
-  invitableUsers: () => ["organizations", "invitable-users"] as const,
+  invitations: (organizationId: number) =>
+    ["organizations", "invitations", organizationId] as const,
+  invitationPreview: (code: string) =>
+    ["organizations", "invitation-preview", code] as const,
 }
