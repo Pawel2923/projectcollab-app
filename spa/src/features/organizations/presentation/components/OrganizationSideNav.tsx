@@ -149,35 +149,31 @@ export function OrganizationSideNav({
             <FolderKanban className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.org_nav_projects()}</span>
           </a>
+          <Link
+            to="/organizations/$organizationId/members"
+            params={{ organizationId: orgIdParam }}
+            className={mobileNavItemBase}
+            activeProps={{
+              className: mobileNavItemActive,
+              "aria-current": "page",
+            }}
+          >
+            <Users className="size-4" aria-hidden="true" />
+            <span className="whitespace-nowrap">{m.org_nav_members()}</span>
+          </Link>
           {canManage && (
-            <>
-              <Link
-                to="/organizations/$organizationId/members"
-                params={{ organizationId: orgIdParam }}
-                className={mobileNavItemBase}
-                activeProps={{
-                  className: mobileNavItemActive,
-                  "aria-current": "page",
-                }}
-              >
-                <Users className="size-4" aria-hidden="true" />
-                <span className="whitespace-nowrap">{m.org_nav_members()}</span>
-              </Link>
-              <Link
-                to="/organizations/$organizationId/settings"
-                params={{ organizationId: orgIdParam }}
-                className={mobileNavItemBase}
-                activeProps={{
-                  className: mobileNavItemActive,
-                  "aria-current": "page",
-                }}
-              >
-                <Settings className="size-4" aria-hidden="true" />
-                <span className="whitespace-nowrap">
-                  {m.org_nav_settings()}
-                </span>
-              </Link>
-            </>
+            <Link
+              to="/organizations/$organizationId/settings"
+              params={{ organizationId: orgIdParam }}
+              className={mobileNavItemBase}
+              activeProps={{
+                className: mobileNavItemActive,
+                "aria-current": "page",
+              }}
+            >
+              <Settings className="size-4" aria-hidden="true" />
+              <span className="whitespace-nowrap">{m.org_nav_settings()}</span>
+            </Link>
           )}
         </div>
       </nav>
@@ -297,55 +293,52 @@ export function OrganizationSideNav({
               </a>
             )}
 
-            {canManage && (
-              <>
-                {renderDesktopItem(
-                  "members",
-                  m.org_nav_members(),
-                  <Link
-                    to="/organizations/$organizationId/members"
-                    params={{ organizationId: orgIdParam }}
-                    className={cn(
-                      spaNavItemBase,
-                      !isExpanded && "justify-center px-0"
-                    )}
-                    activeProps={{
-                      className: spaNavItemActive,
-                      "aria-current": "page",
-                    }}
-                    aria-label={!isExpanded ? m.org_nav_members() : undefined}
-                  >
-                    <Users className="size-4 shrink-0" aria-hidden="true" />
-                    {isExpanded && (
-                      <span className="truncate">{m.org_nav_members()}</span>
-                    )}
-                  </Link>
+            {renderDesktopItem(
+              "members",
+              m.org_nav_members(),
+              <Link
+                to="/organizations/$organizationId/members"
+                params={{ organizationId: orgIdParam }}
+                className={cn(
+                  spaNavItemBase,
+                  !isExpanded && "justify-center px-0"
                 )}
-
-                {renderDesktopItem(
-                  "settings",
-                  m.org_nav_settings(),
-                  <Link
-                    to="/organizations/$organizationId/settings"
-                    params={{ organizationId: orgIdParam }}
-                    className={cn(
-                      spaNavItemBase,
-                      !isExpanded && "justify-center px-0"
-                    )}
-                    activeProps={{
-                      className: spaNavItemActive,
-                      "aria-current": "page",
-                    }}
-                    aria-label={!isExpanded ? m.org_nav_settings() : undefined}
-                  >
-                    <Settings className="size-4 shrink-0" aria-hidden="true" />
-                    {isExpanded && (
-                      <span className="truncate">{m.org_nav_settings()}</span>
-                    )}
-                  </Link>
+                activeProps={{
+                  className: spaNavItemActive,
+                  "aria-current": "page",
+                }}
+                aria-label={!isExpanded ? m.org_nav_members() : undefined}
+              >
+                <Users className="size-4 shrink-0" aria-hidden="true" />
+                {isExpanded && (
+                  <span className="truncate">{m.org_nav_members()}</span>
                 )}
-              </>
+              </Link>
             )}
+
+            {canManage &&
+              renderDesktopItem(
+                "settings",
+                m.org_nav_settings(),
+                <Link
+                  to="/organizations/$organizationId/settings"
+                  params={{ organizationId: orgIdParam }}
+                  className={cn(
+                    spaNavItemBase,
+                    !isExpanded && "justify-center px-0"
+                  )}
+                  activeProps={{
+                    className: spaNavItemActive,
+                    "aria-current": "page",
+                  }}
+                  aria-label={!isExpanded ? m.org_nav_settings() : undefined}
+                >
+                  <Settings className="size-4 shrink-0" aria-hidden="true" />
+                  {isExpanded && (
+                    <span className="truncate">{m.org_nav_settings()}</span>
+                  )}
+                </Link>
+              )}
           </div>
         </aside>
       </TooltipProvider>

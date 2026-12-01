@@ -116,12 +116,42 @@ describe("organization member management rules", () => {
     expect(getAssignableOrganizationRoles()).toEqual(["ADMIN", "MEMBER"])
   })
 
-  it("allows changing role only for non-CREATOR members", () => {
+  it("allows changing role only for non-CREATOR members other than the current user", () => {
     expect(
-      canChangeOrganizationMemberRole(buildMember({ role: "CREATOR" }))
+      canChangeOrganizationMemberRole(buildMember({ role: "CREATOR" }), 99)
     ).toBe(false)
     expect(
-      canChangeOrganizationMemberRole(buildMember({ role: "ADMIN" }))
+      canChangeOrganizationMemberRole(
+        buildMember({ role: "ADMIN", member: { id: 42, email: "self@b.com" } }),
+        42
+      )
+    ).toBe(false)
+    expect(
+      canChangeOrganizationMemberRole(
+        buildMember({
+          role: "MEMBER",
+          member: { id: 42, email: "self@b.com" },
+        }),
+        42
+      )
+    ).toBe(false)
+    expect(
+      canChangeOrganizationMemberRole(
+        buildMember({
+          role: "ADMIN",
+          member: { id: 99, email: "other@b.com" },
+        }),
+        42
+      )
+    ).toBe(true)
+    expect(
+      canChangeOrganizationMemberRole(
+        buildMember({
+          role: "MEMBER",
+          member: { id: 99, email: "other@b.com" },
+        }),
+        42
+      )
     ).toBe(true)
     expect(
       canChangeOrganizationMemberRole(buildMember({ role: "MEMBER" }))
@@ -161,15 +191,35 @@ describe("organization member management rules", () => {
     ).toBe(true)
   })
 
-  it("filters selectable members for bulk updates by excluding CREATOR", () => {
+  it("filters selectable members for bulk updates by excluding CREATOR and the current user", () => {
     const members = [
-      buildMember({ id: 1, role: "CREATOR" }),
-      buildMember({ id: 2, role: "ADMIN" }),
-      buildMember({ id: 3, role: "MEMBER" }),
+      buildMember({
+        id: 1,
+        role: "CREATOR",
+        member: { id: 10, email: "creator@example.com" },
+      }),
+      buildMember({
+        id: 2,
+        role: "ADMIN",
+        member: { id: 42, email: "self@example.com" },
+      }),
+      buildMember({
+        id: 3,
+        role: "MEMBER",
+        member: { id: 99, email: "other@example.com" },
+      }),
+      buildMember({
+        id: 4,
+        role: "ADMIN",
+        member: { id: 100, email: "other-admin@example.com" },
+      }),
     ]
 
     expect(
+      getSelectableOrganizationMembers(members, 42).map((entry) => entry.id)
+    ).toEqual([3, 4])
+    expect(
       getSelectableOrganizationMembers(members).map((entry) => entry.id)
-    ).toEqual([2, 3])
+    ).toEqual([2, 3, 4])
   })
 })

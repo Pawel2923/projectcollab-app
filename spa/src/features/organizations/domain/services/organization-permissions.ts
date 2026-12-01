@@ -67,9 +67,16 @@ export function getAssignableOrganizationRoles(): readonly OrganizationRoleValue
 }
 
 export function canChangeOrganizationMemberRole(
-  member: OrganizationMember
+  member: OrganizationMember,
+  currentUserId?: number
 ): boolean {
-  return member.role !== "CREATOR"
+  if (member.role === "CREATOR") {
+    return false
+  }
+  if (currentUserId !== undefined && member.member.id === currentUserId) {
+    return false
+  }
+  return true
 }
 
 export function canRemoveOrganizationMember(
@@ -86,7 +93,10 @@ export function canRemoveOrganizationMember(
 }
 
 export function getSelectableOrganizationMembers(
-  members: readonly OrganizationMember[]
+  members: readonly OrganizationMember[],
+  currentUserId?: number
 ): readonly OrganizationMember[] {
-  return members.filter(canChangeOrganizationMemberRole)
+  return members.filter((member) =>
+    canChangeOrganizationMemberRole(member, currentUserId)
+  )
 }

@@ -35,15 +35,16 @@ import {
 export interface OrganizationMembersTableProps {
   readonly members: readonly OrganizationMember[]
   readonly currentUserId?: number
-  readonly onRoleChange: (
+  readonly readOnly?: boolean
+  readonly onRoleChange?: (
     memberId: number,
     newRole: OrganizationRoleValue
   ) => Promise<void>
-  readonly onBulkRoleChange: (
+  readonly onBulkRoleChange?: (
     memberIds: readonly number[],
     newRole: OrganizationRoleValue
   ) => Promise<void>
-  readonly onRequestRemoveMember: (member: OrganizationMember) => void
+  readonly onRequestRemoveMember?: (member: OrganizationMember) => void
 }
 
 function formatRoleLabel(role: OrganizationRoleValue | null): string {
@@ -68,6 +69,7 @@ function formatSelectedCount(count: number): string {
 export function OrganizationMembersTable({
   members,
   currentUserId,
+  readOnly = false,
   onRoleChange,
   onBulkRoleChange,
   onRequestRemoveMember,
@@ -84,8 +86,9 @@ export function OrganizationMembersTable({
 
   const assignableRoles = getAssignableOrganizationRoles()
   const selectableMembers = React.useMemo(
-    () => getSelectableOrganizationMembers(members),
-    [members]
+    () =>
+      readOnly ? [] : getSelectableOrganizationMembers(members, currentUserId),
+    [currentUserId, members, readOnly]
   )
 
   // Derive active selections against current selectable members without an effect
@@ -128,6 +131,9 @@ export function OrganizationMembersTable({
     memberId: number,
     newRole: OrganizationRoleValue
   ) => {
+    if (readOnly || !onRoleChange) {
+      return
+    }
     setUpdatingIds((prev) => new Set(prev).add(memberId))
     try {
       await onRoleChange(memberId, newRole)
@@ -141,7 +147,12 @@ export function OrganizationMembersTable({
   }
 
   const handleBulkUpdate = async () => {
-    if (!bulkRole || effectiveSelectedIds.size === 0) {
+    if (
+      readOnly ||
+      !onBulkRoleChange ||
+      !bulkRole ||
+      effectiveSelectedIds.size === 0
+    ) {
       return
     }
 
@@ -172,7 +183,7 @@ export function OrganizationMembersTable({
 
   return (
     <div className="space-y-4">
-      {effectiveSelectedIds.size > 0 && (
+      {!readOnly && effectiveSelectedIds.size > 0 && (
         <div
           role="region"
           aria-label={formatSelectedCount(effectiveSelectedIds.size)}
@@ -228,23 +239,29 @@ export function OrganizationMembersTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-12">
-              <Checkbox
-                checked={allSelectableSelected}
-                onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
-                disabled={selectableMembers.length === 0}
-                aria-label={m.org_members_table_select_all_aria_label()}
-              />
-            </TableHead>
+            {!readOnly && (
+              <TableHead className="w-12">
+                <Checkbox
+                  checked={allSelectableSelected}
+                  onCheckedChange={(checked) =>
+                    handleSelectAll(Boolean(checked))
+                  }
+                  disabled={selectableMembers.length === 0}
+                  aria-label={m.org_members_table_select_all_aria_label()}
+                />
+              </TableHead>
+            )}
             <TableHead>{m.org_members_table_col_member()}</TableHead>
             <TableHead>{m.org_members_table_col_email()}</TableHead>
             <TableHead>{m.org_members_table_col_role()}</TableHead>
             <TableHead>{m.org_members_table_col_joined()}</TableHead>
-            <TableHead className="w-14">
-              <span className="sr-only">
-                {m.org_members_table_col_actions()}
-              </span>
-            </TableHead>
+            {!readOnly && (
+              <TableHead className="w-14">
+                <span className="sr-only">
+                  {m.org_members_table_col_actions()}
+                </span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -252,8 +269,10 @@ export function OrganizationMembersTable({
             const displayName = entry.member.username || entry.member.email
             const isCurrentUser =
               currentUserId !== undefined && entry.member.id === currentUserId
-            const canEditRole = canChangeOrganizationMemberRole(entry)
-            const canRemove = canRemoveOrganizationMember(entry, currentUserId)
+            const canEditRole =
+              !readOnly && canChangeOrganizationMemberRole(entry, currentUserId)
+            const canRemove =
+              !readOnly && canRemoveOrganizationMember(entry, currentUserId)
             const isUpdating = updatingIds.has(entry.id)
             const initials =
               generateOrganizationAcronym(displayName) ||
@@ -263,23 +282,29 @@ export function OrganizationMembersTable({
               <TableRow
                 key={entry.id}
                 data-state={
-                  effectiveSelectedIds.has(entry.id) ? "selected" : undefined
+                  !readOnly && effectiveSelectedIds.has(entry.id)
+                    ? "selected"
+                    : undefined
                 }
               >
-                <TableCell>
-                  {canEditRole ? (
-                    <Checkbox
-                      checked={effectiveSelectedIds.has(entry.id)}
-                      onCheckedChange={(checked) =>
-                        handleSelectMember(entry.id, Boolean(checked))
-                      }
-                      disabled={isUpdating}
-                      aria-label={m.org_members_table_select_member_aria_label({
-                        member: displayName,
-                      })}
-                    />
-                  ) : null}
-                </TableCell>
+                {!readOnly && (
+                  <TableCell>
+                    {canEditRole ? (
+                      <Checkbox
+                        checked={effectiveSelectedIds.has(entry.id)}
+                        onCheckedChange={(checked) =>
+                          handleSelectMember(entry.id, Boolean(checked))
+                        }
+                        disabled={isUpdating}
+                        aria-label={m.org_members_table_select_member_aria_label(
+                          {
+                            member: displayName,
+                          }
+                        )}
+                      />
+                    ) : null}
+                  </TableCell>
+                )}
                 <TableCell>
                   <div className="flex items-center gap-2.5">
                     <PrimitiveAvatar size="sm">
@@ -341,23 +366,25 @@ export function OrganizationMembersTable({
                 <TableCell className="text-muted-foreground">
                   <FormattedDateTime value={entry.joinedAt} preset="dateTime" />
                 </TableCell>
-                <TableCell>
-                  {canRemove && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => onRequestRemoveMember(entry)}
-                      disabled={isUpdating}
-                      aria-label={m.org_members_remove_aria_label({
-                        member: displayName,
-                      })}
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </Button>
-                  )}
-                </TableCell>
+                {!readOnly && (
+                  <TableCell>
+                    {canRemove && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => onRequestRemoveMember?.(entry)}
+                        disabled={isUpdating}
+                        aria-label={m.org_members_remove_aria_label({
+                          member: displayName,
+                        })}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             )
           })}
