@@ -121,6 +121,7 @@ export {
 } from "./presentation/context/UserContext"
 export { getUserGreeting } from "./presentation/user-greeting"
 export { Avatar, type AvatarProps } from "./presentation/components/Avatar"
+export { AuthenticatedLayout } from "./presentation/components/AuthenticatedLayout"
 export {
   UserSettings,
   type UserSettingsProps,
