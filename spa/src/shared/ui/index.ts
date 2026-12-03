@@ -62,7 +62,51 @@ export {
 export { Label } from "./label"
 export { BackButton, type BackButtonProps } from "./back-button"
 export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "./dialog"
+export {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog"
+export { PageHeader, type PageHeaderProps } from "./page-header"
+export { AppHeader, type AppHeaderProps } from "./app-header"
+export {
   ThemeSegmentedToggle,
   ThemeToggle,
   type ThemeToggleProps,
 } from "./theme-toggle"
+export { Checkbox } from "./checkbox"
+export {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./select"
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./table"
+export { Badge, badgeVariants } from "./badge"

@@ -1,5 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router"
-import { requireAuth } from "@/features/authentication"
+import { createFileRoute } from "@tanstack/react-router"
+import { AuthenticatedLayout, requireAuth } from "@/features/authentication"
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ context, location }) => {
@@ -10,7 +10,3 @@ export const Route = createFileRoute("/_authenticated")({
   },
   component: AuthenticatedLayout,
 })
-
-function AuthenticatedLayout() {
-  return <Outlet />
-}

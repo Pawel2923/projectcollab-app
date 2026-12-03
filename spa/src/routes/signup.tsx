@@ -14,8 +14,11 @@ export const Route = createFileRoute("/signup")({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     error: typeof search.error === "string" ? search.error : undefined,
   }),
-  beforeLoad: async ({ context }) => {
-    await requireGuest({ queryClient: context.queryClient })
+  beforeLoad: async ({ context, search }) => {
+    await requireGuest({
+      queryClient: context.queryClient,
+      redirectUrl: search.redirectUrl ?? search.redirect,
+    })
   },
   component: SignUpRouteComponent,
 })

@@ -8,3 +8,7 @@ framework:
       policy: 'fixed_window'
       limit: 1
       interval: '1 hour'
+    organization_invitation_lookup:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '1 minute'

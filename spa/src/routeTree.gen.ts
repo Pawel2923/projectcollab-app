@@ -15,12 +15,18 @@ import { Route as LogoutRouteImport } from './routes/logout'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
-import { Route as AuthenticatedOrganizationsRouteImport } from './routes/_authenticated.organizations'
 import { Route as PolicyIndexRouteImport } from './routes/policy.index'
 import { Route as PolicyPrivacyRouteImport } from './routes/policy.privacy'
 import { Route as PolicyTermsRouteImport } from './routes/policy.terms'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email.index'
 import { Route as VerifyEmailVerifyRouteImport } from './routes/verify-email.verify'
+import { Route as AuthenticatedOrganizationsIndexRouteImport } from './routes/_authenticated.organizations.index'
+import { Route as AuthenticatedOrganizationsOrganizationIdRouteImport } from './routes/_authenticated.organizations.$organizationId'
+import { Route as AuthenticatedOrganizationsOrganizationIdIndexRouteImport } from './routes/_authenticated.organizations.$organizationId.index'
+import { Route as AuthenticatedOrganizationsOrganizationIdMembersRouteImport } from './routes/_authenticated.organizations.$organizationId.members'
+import { Route as AuthenticatedOrganizationsOrganizationIdOverviewRouteImport } from './routes/_authenticated.organizations.$organizationId.overview'
+import { Route as AuthenticatedOrganizationsOrganizationIdSettingsRouteImport } from './routes/_authenticated.organizations.$organizationId.settings'
+import { Route as AuthenticatedOrganizationsJoinCodeRouteImport } from './routes/_authenticated.organizations.join.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -51,12 +57,6 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedOrganizationsRoute =
-  AuthenticatedOrganizationsRouteImport.update({
-    id: '/organizations',
-    path: '/organizations',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 const PolicyIndexRoute = PolicyIndexRouteImport.update({
   id: '/policy/',
   path: '/policy/',
@@ -82,6 +82,48 @@ const VerifyEmailVerifyRoute = VerifyEmailVerifyRouteImport.update({
   path: '/verify',
   getParentRoute: () => VerifyEmailRoute,
 } as any)
+const AuthenticatedOrganizationsIndexRoute =
+  AuthenticatedOrganizationsIndexRouteImport.update({
+    id: '/organizations/',
+    path: '/organizations/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationIdRoute =
+  AuthenticatedOrganizationsOrganizationIdRouteImport.update({
+    id: '/organizations/$organizationId',
+    path: '/organizations/$organizationId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationIdIndexRoute =
+  AuthenticatedOrganizationsOrganizationIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationIdMembersRoute =
+  AuthenticatedOrganizationsOrganizationIdMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationIdOverviewRoute =
+  AuthenticatedOrganizationsOrganizationIdOverviewRouteImport.update({
+    id: '/overview',
+    path: '/overview',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationIdSettingsRoute =
+  AuthenticatedOrganizationsOrganizationIdSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
+  } as any)
+const AuthenticatedOrganizationsJoinCodeRoute =
+  AuthenticatedOrganizationsJoinCodeRouteImport.update({
+    id: '/organizations/join/$code',
+    path: '/organizations/join/$code',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,24 +131,35 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
-  '/organizations': typeof AuthenticatedOrganizationsRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/verify-email/verify': typeof VerifyEmailVerifyRoute
   '/policy/': typeof PolicyIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
+  '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
+  '/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
+  '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
+  '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  '/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
+  '/organizations/$organizationId/': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/logout': typeof LogoutRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
-  '/organizations': typeof AuthenticatedOrganizationsRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/verify-email/verify': typeof VerifyEmailVerifyRoute
   '/policy': typeof PolicyIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
+  '/organizations': typeof AuthenticatedOrganizationsIndexRoute
+  '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
+  '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
+  '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  '/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
+  '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,12 +169,18 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
-  '/_authenticated/organizations': typeof AuthenticatedOrganizationsRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/verify-email/verify': typeof VerifyEmailVerifyRoute
   '/policy/': typeof PolicyIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
+  '/_authenticated/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
+  '/_authenticated/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/_authenticated/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
+  '/_authenticated/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
+  '/_authenticated/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  '/_authenticated/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
+  '/_authenticated/organizations/$organizationId/': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,24 +190,35 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/verify-email'
-    | '/organizations'
     | '/policy/privacy'
     | '/policy/terms'
     | '/verify-email/verify'
     | '/policy/'
     | '/verify-email/'
+    | '/organizations/$organizationId'
+    | '/organizations/'
+    | '/organizations/$organizationId/members'
+    | '/organizations/$organizationId/overview'
+    | '/organizations/$organizationId/settings'
+    | '/organizations/join/$code'
+    | '/organizations/$organizationId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/logout'
     | '/signin'
     | '/signup'
-    | '/organizations'
     | '/policy/privacy'
     | '/policy/terms'
     | '/verify-email/verify'
     | '/policy'
     | '/verify-email'
+    | '/organizations'
+    | '/organizations/$organizationId/members'
+    | '/organizations/$organizationId/overview'
+    | '/organizations/$organizationId/settings'
+    | '/organizations/join/$code'
+    | '/organizations/$organizationId'
   id:
     | '__root__'
     | '/'
@@ -157,12 +227,18 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/verify-email'
-    | '/_authenticated/organizations'
     | '/policy/privacy'
     | '/policy/terms'
     | '/verify-email/verify'
     | '/policy/'
     | '/verify-email/'
+    | '/_authenticated/organizations/$organizationId'
+    | '/_authenticated/organizations/'
+    | '/_authenticated/organizations/$organizationId/members'
+    | '/_authenticated/organizations/$organizationId/overview'
+    | '/_authenticated/organizations/$organizationId/settings'
+    | '/_authenticated/organizations/join/$code'
+    | '/_authenticated/organizations/$organizationId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,13 +297,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/organizations': {
-      id: '/_authenticated/organizations'
-      path: '/organizations'
-      fullPath: '/organizations'
-      preLoaderRoute: typeof AuthenticatedOrganizationsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/policy/': {
       id: '/policy/'
       path: '/policy'
@@ -263,15 +332,94 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailVerifyRouteImport
       parentRoute: typeof VerifyEmailRoute
     }
+    '/_authenticated/organizations/': {
+      id: '/_authenticated/organizations/'
+      path: '/organizations'
+      fullPath: '/organizations/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationId': {
+      id: '/_authenticated/organizations/$organizationId'
+      path: '/organizations/$organizationId'
+      fullPath: '/organizations/$organizationId'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationId/': {
+      id: '/_authenticated/organizations/$organizationId/'
+      path: '/'
+      fullPath: '/organizations/$organizationId/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdIndexRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
+    }
+    '/_authenticated/organizations/$organizationId/members': {
+      id: '/_authenticated/organizations/$organizationId/members'
+      path: '/members'
+      fullPath: '/organizations/$organizationId/members'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdMembersRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
+    }
+    '/_authenticated/organizations/$organizationId/overview': {
+      id: '/_authenticated/organizations/$organizationId/overview'
+      path: '/overview'
+      fullPath: '/organizations/$organizationId/overview'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdOverviewRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
+    }
+    '/_authenticated/organizations/$organizationId/settings': {
+      id: '/_authenticated/organizations/$organizationId/settings'
+      path: '/settings'
+      fullPath: '/organizations/$organizationId/settings'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdSettingsRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
+    }
+    '/_authenticated/organizations/join/$code': {
+      id: '/_authenticated/organizations/join/$code'
+      path: '/organizations/join/$code'
+      fullPath: '/organizations/join/$code'
+      preLoaderRoute: typeof AuthenticatedOrganizationsJoinCodeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedOrganizationsOrganizationIdRouteChildren {
+  AuthenticatedOrganizationsOrganizationIdMembersRoute: typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
+  AuthenticatedOrganizationsOrganizationIdOverviewRoute: typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
+  AuthenticatedOrganizationsOrganizationIdSettingsRoute: typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
+  AuthenticatedOrganizationsOrganizationIdIndexRoute: typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
+}
+
+const AuthenticatedOrganizationsOrganizationIdRouteChildren: AuthenticatedOrganizationsOrganizationIdRouteChildren =
+  {
+    AuthenticatedOrganizationsOrganizationIdMembersRoute:
+      AuthenticatedOrganizationsOrganizationIdMembersRoute,
+    AuthenticatedOrganizationsOrganizationIdOverviewRoute:
+      AuthenticatedOrganizationsOrganizationIdOverviewRoute,
+    AuthenticatedOrganizationsOrganizationIdSettingsRoute:
+      AuthenticatedOrganizationsOrganizationIdSettingsRoute,
+    AuthenticatedOrganizationsOrganizationIdIndexRoute:
+      AuthenticatedOrganizationsOrganizationIdIndexRoute,
+  }
+
+const AuthenticatedOrganizationsOrganizationIdRouteWithChildren =
+  AuthenticatedOrganizationsOrganizationIdRoute._addFileChildren(
+    AuthenticatedOrganizationsOrganizationIdRouteChildren,
+  )
+
 interface AuthenticatedRouteChildren {
-  AuthenticatedOrganizationsRoute: typeof AuthenticatedOrganizationsRoute
+  AuthenticatedOrganizationsOrganizationIdRoute: typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
+  AuthenticatedOrganizationsIndexRoute: typeof AuthenticatedOrganizationsIndexRoute
+  AuthenticatedOrganizationsJoinCodeRoute: typeof AuthenticatedOrganizationsJoinCodeRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedOrganizationsRoute: AuthenticatedOrganizationsRoute,
+  AuthenticatedOrganizationsOrganizationIdRoute:
+    AuthenticatedOrganizationsOrganizationIdRouteWithChildren,
+  AuthenticatedOrganizationsIndexRoute: AuthenticatedOrganizationsIndexRoute,
+  AuthenticatedOrganizationsJoinCodeRoute:
+    AuthenticatedOrganizationsJoinCodeRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
