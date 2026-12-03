@@ -78,14 +78,16 @@ export function OrganizationSideNav({
   const legacyProjectsUrl = getLegacyOrganizationProjectsUrl(organizationId)
 
   const spaNavItemBase =
-    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-foreground hover:bg-muted"
-  const spaNavItemActive =
-    "bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20"
+    "flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+  const spaNavItemInactive =
+    "border-transparent text-muted-foreground hover:text-foreground"
+  const spaNavItemActive = "border-primary bg-background text-foreground"
 
   const mobileNavItemBase =
-    "flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-  const mobileNavItemActive =
-    "border-primary bg-primary/10 text-primary hover:bg-primary/15"
+    "flex shrink-0 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+  const mobileNavItemInactive =
+    "border-border text-muted-foreground hover:text-foreground"
+  const mobileNavItemActive = "border-primary text-foreground"
 
   const renderDesktopItem = (
     key: string,
@@ -141,11 +143,17 @@ export function OrganizationSideNav({
               className: mobileNavItemActive,
               "aria-current": "page",
             }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
+            }}
           >
             <Building2 className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.org_nav_overview()}</span>
           </Link>
-          <a href={legacyProjectsUrl} className={mobileNavItemBase}>
+          <a
+            href={legacyProjectsUrl}
+            className={cn(mobileNavItemBase, mobileNavItemInactive)}
+          >
             <FolderKanban className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.org_nav_projects()}</span>
           </a>
@@ -156,6 +164,9 @@ export function OrganizationSideNav({
             activeProps={{
               className: mobileNavItemActive,
               "aria-current": "page",
+            }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
             }}
           >
             <Users className="size-4" aria-hidden="true" />
@@ -169,6 +180,9 @@ export function OrganizationSideNav({
               activeProps={{
                 className: mobileNavItemActive,
                 "aria-current": "page",
+              }}
+              inactiveProps={{
+                className: mobileNavItemInactive,
               }}
             >
               <Settings className="size-4" aria-hidden="true" />
@@ -266,6 +280,9 @@ export function OrganizationSideNav({
                   className: spaNavItemActive,
                   "aria-current": "page",
                 }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
                 aria-label={!isExpanded ? m.org_nav_overview() : undefined}
               >
                 <Building2 className="size-4 shrink-0" aria-hidden="true" />
@@ -282,6 +299,7 @@ export function OrganizationSideNav({
                 href={legacyProjectsUrl}
                 className={cn(
                   spaNavItemBase,
+                  spaNavItemInactive,
                   !isExpanded && "justify-center px-0"
                 )}
                 aria-label={!isExpanded ? m.org_nav_projects() : undefined}
@@ -307,6 +325,9 @@ export function OrganizationSideNav({
                   className: spaNavItemActive,
                   "aria-current": "page",
                 }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
                 aria-label={!isExpanded ? m.org_nav_members() : undefined}
               >
                 <Users className="size-4 shrink-0" aria-hidden="true" />
@@ -330,6 +351,9 @@ export function OrganizationSideNav({
                   activeProps={{
                     className: spaNavItemActive,
                     "aria-current": "page",
+                  }}
+                  inactiveProps={{
+                    className: spaNavItemInactive,
                   }}
                   aria-label={!isExpanded ? m.org_nav_settings() : undefined}
                 >

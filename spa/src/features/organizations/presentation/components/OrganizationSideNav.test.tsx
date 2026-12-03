@@ -10,12 +10,14 @@ vi.mock("@tanstack/react-router", () => ({
     to,
     params,
     activeProps: _activeProps,
+    inactiveProps: _inactiveProps,
     ...props
   }: {
     children?: React.ReactNode
     to: string
     params?: Record<string, string>
     activeProps?: Record<string, unknown>
+    inactiveProps?: Record<string, unknown>
     [key: string]: unknown
   }) => {
     const resolvedHref = params
