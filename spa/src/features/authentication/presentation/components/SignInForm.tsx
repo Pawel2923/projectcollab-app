@@ -226,6 +226,7 @@ export function SignInForm({
                 {m.auth_no_account()}{" "}
                 <Link
                   to="/signup"
+                  search={redirectUrl ? { redirectUrl } : undefined}
                   className="font-medium text-dark-primary underline underline-offset-4 transition-colors hover:text-primary hover:opacity-85 dark:text-primary dark:hover:text-primary/80"
                 >
                   {m.auth_sign_up_link()}
