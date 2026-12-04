@@ -23,6 +23,7 @@ import { Route as VerifyEmailVerifyRouteImport } from './routes/verify-email.ver
 import { Route as AuthenticatedOrganizationsIndexRouteImport } from './routes/_authenticated.organizations.index'
 import { Route as AuthenticatedOrganizationsOrganizationIdRouteImport } from './routes/_authenticated.organizations.$organizationId'
 import { Route as AuthenticatedOrganizationsOrganizationIdIndexRouteImport } from './routes/_authenticated.organizations.$organizationId.index'
+import { Route as AuthenticatedOrganizationsOrganizationIdChatsRouteImport } from './routes/_authenticated.organizations.$organizationId.chats'
 import { Route as AuthenticatedOrganizationsOrganizationIdMembersRouteImport } from './routes/_authenticated.organizations.$organizationId.members'
 import { Route as AuthenticatedOrganizationsOrganizationIdOverviewRouteImport } from './routes/_authenticated.organizations.$organizationId.overview'
 import { Route as AuthenticatedOrganizationsOrganizationIdSettingsRouteImport } from './routes/_authenticated.organizations.$organizationId.settings'
@@ -100,6 +101,12 @@ const AuthenticatedOrganizationsOrganizationIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
   } as any)
+const AuthenticatedOrganizationsOrganizationIdChatsRoute =
+  AuthenticatedOrganizationsOrganizationIdChatsRouteImport.update({
+    id: '/chats',
+    path: '/chats',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdRoute,
+  } as any)
 const AuthenticatedOrganizationsOrganizationIdMembersRoute =
   AuthenticatedOrganizationsOrganizationIdMembersRouteImport.update({
     id: '/members',
@@ -138,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   '/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
@@ -155,6 +163,7 @@ export interface FileRoutesByTo {
   '/policy': typeof PolicyIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
   '/organizations': typeof AuthenticatedOrganizationsIndexRoute
+  '/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
@@ -176,6 +185,7 @@ export interface FileRoutesById {
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/_authenticated/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   '/_authenticated/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/_authenticated/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
   '/_authenticated/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/_authenticated/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/_authenticated/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/verify-email/'
     | '/organizations/$organizationId'
     | '/organizations/'
+    | '/organizations/$organizationId/chats'
     | '/organizations/$organizationId/members'
     | '/organizations/$organizationId/overview'
     | '/organizations/$organizationId/settings'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/policy'
     | '/verify-email'
     | '/organizations'
+    | '/organizations/$organizationId/chats'
     | '/organizations/$organizationId/members'
     | '/organizations/$organizationId/overview'
     | '/organizations/$organizationId/settings'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
     | '/verify-email/'
     | '/_authenticated/organizations/$organizationId'
     | '/_authenticated/organizations/'
+    | '/_authenticated/organizations/$organizationId/chats'
     | '/_authenticated/organizations/$organizationId/members'
     | '/_authenticated/organizations/$organizationId/overview'
     | '/_authenticated/organizations/$organizationId/settings'
@@ -353,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdIndexRouteImport
       parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
     }
+    '/_authenticated/organizations/$organizationId/chats': {
+      id: '/_authenticated/organizations/$organizationId/chats'
+      path: '/chats'
+      fullPath: '/organizations/$organizationId/chats'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdRoute
+    }
     '/_authenticated/organizations/$organizationId/members': {
       id: '/_authenticated/organizations/$organizationId/members'
       path: '/members'
@@ -385,6 +405,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedOrganizationsOrganizationIdRouteChildren {
+  AuthenticatedOrganizationsOrganizationIdChatsRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
   AuthenticatedOrganizationsOrganizationIdMembersRoute: typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   AuthenticatedOrganizationsOrganizationIdOverviewRoute: typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   AuthenticatedOrganizationsOrganizationIdSettingsRoute: typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
@@ -393,6 +414,8 @@ interface AuthenticatedOrganizationsOrganizationIdRouteChildren {
 
 const AuthenticatedOrganizationsOrganizationIdRouteChildren: AuthenticatedOrganizationsOrganizationIdRouteChildren =
   {
+    AuthenticatedOrganizationsOrganizationIdChatsRoute:
+      AuthenticatedOrganizationsOrganizationIdChatsRoute,
     AuthenticatedOrganizationsOrganizationIdMembersRoute:
       AuthenticatedOrganizationsOrganizationIdMembersRoute,
     AuthenticatedOrganizationsOrganizationIdOverviewRoute:

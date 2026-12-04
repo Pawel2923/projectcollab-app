@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import {
   Activity,
   ArrowRight,
@@ -24,7 +25,6 @@ import type {
 } from "../../domain/models/organization"
 import {
   getLegacyChatUrl,
-  getLegacyOrganizationChatsUrl,
   getLegacyOrganizationProjectsUrl,
   getLegacyProjectSummaryUrl,
 } from "../../domain/services/organization-filtering"
@@ -133,11 +133,20 @@ function ChatSummaryCard({
 
   return (
     <Card className="relative transition-colors hover:bg-hover">
-      <a
-        aria-label={m.org_overview_chat_open_aria_label({ name: chat.name })}
-        className="absolute inset-0 z-10 rounded-xl"
-        href={getLegacyChatUrl(organizationId, chat.id)}
-      />
+      {chat.type === "general" ? (
+        <Link
+          aria-label={m.org_overview_chat_open_aria_label({ name: chat.name })}
+          className="absolute inset-0 z-10 rounded-xl"
+          to="/organizations/$organizationId/chats"
+          params={{ organizationId: String(organizationId) }}
+        />
+      ) : (
+        <a
+          aria-label={m.org_overview_chat_open_aria_label({ name: chat.name })}
+          className="absolute inset-0 z-10 rounded-xl"
+          href={getLegacyChatUrl(organizationId, chat.id)}
+        />
+      )}
       <CardHeader className="pointer-events-none relative">
         <CardTitle className="text-base">{chat.name}</CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-2">
@@ -329,7 +338,12 @@ export function OrganizationOverviewView({
           <Button
             variant="ghost"
             size="sm"
-            render={<a href={getLegacyOrganizationChatsUrl(organizationId)} />}
+            render={
+              <Link
+                to="/organizations/$organizationId/chats"
+                params={{ organizationId: String(organizationId) }}
+              />
+            }
           >
             <span>{m.org_overview_view_all()}</span>
             <ArrowRight className="size-4" aria-hidden="true" />
