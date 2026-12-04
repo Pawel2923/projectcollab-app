@@ -8,11 +8,15 @@ import { GetOrganizationGeneralChatUseCase } from "./get-organization-general-ch
 function createMockGateway(): ChatGatewayPort {
   return {
     listUserOrganizationChats: vi.fn(),
+    getChat: vi.fn(),
+    createChat: vi.fn(),
+    inviteMember: vi.fn(),
     listMessages: vi.fn(),
     countMessages: vi.fn(),
     probeOlderMessages: vi.fn(),
     getMessageByIri: vi.fn(),
     sendMessage: vi.fn(),
+    editMessage: vi.fn(),
     deleteMessage: vi.fn(),
   }
 }
@@ -23,6 +27,7 @@ function makeChat(overrides: Partial<Chat>): Chat {
     iri: "/core-api/chats/1",
     name: "General",
     type: "general",
+    organizationId: 5,
     organizationIri: "/core-api/organizations/5",
     chatMembers: [],
     ...overrides,

@@ -20,6 +20,16 @@ export interface ChatNotFoundError {
   readonly message: string
 }
 
+export interface ChatNameConflictError {
+  readonly kind: "chat_name_conflict"
+  readonly message: string
+}
+
+export interface ChatMemberAlreadyExistsError {
+  readonly kind: "member_already_in_chat"
+  readonly message: string
+}
+
 export interface TooManyRequestsChatError {
   readonly kind: "too_many_requests"
   readonly message: string
@@ -29,6 +39,28 @@ export interface UnexpectedChatError {
   readonly kind: "unexpected_error"
   readonly message: string
 }
+
+export type GetChatError =
+  | ForbiddenChatError
+  | ChatNotFoundError
+  | TooManyRequestsChatError
+  | UnexpectedChatError
+
+export type CreateChatError =
+  | ChatValidationError
+  | ChatNameConflictError
+  | ForbiddenChatError
+  | ChatNotFoundError
+  | TooManyRequestsChatError
+  | UnexpectedChatError
+
+export type InviteChatMemberError =
+  | ChatValidationError
+  | ChatMemberAlreadyExistsError
+  | ForbiddenChatError
+  | ChatNotFoundError
+  | TooManyRequestsChatError
+  | UnexpectedChatError
 
 export type GetChatMessageError =
   | ForbiddenChatError
@@ -43,6 +75,13 @@ export type SendChatMessageError =
   | TooManyRequestsChatError
   | UnexpectedChatError
 
+export type EditChatMessageError =
+  | ChatValidationError
+  | ForbiddenChatError
+  | ChatNotFoundError
+  | TooManyRequestsChatError
+  | UnexpectedChatError
+
 export type DeleteChatMessageError =
   | ForbiddenChatError
   | ChatNotFoundError
@@ -51,6 +90,8 @@ export type DeleteChatMessageError =
 
 export type ChatError =
   | ChatValidationError
+  | ChatNameConflictError
+  | ChatMemberAlreadyExistsError
   | ForbiddenChatError
   | ChatNotFoundError
   | TooManyRequestsChatError
@@ -60,6 +101,8 @@ export type ChatErrorKind = ChatError["kind"]
 
 const CHAT_ERROR_KINDS: ReadonlySet<string> = new Set<ChatErrorKind>([
   "validation_error",
+  "chat_name_conflict",
+  "member_already_in_chat",
   "forbidden",
   "not_found",
   "too_many_requests",
@@ -108,6 +151,24 @@ export function createChatNotFoundError(
 ): ChatNotFoundError {
   return Object.freeze({
     kind: "not_found",
+    message,
+  })
+}
+
+export function createChatNameConflictError(
+  message: string = "Chat with this name already exists"
+): ChatNameConflictError {
+  return Object.freeze({
+    kind: "chat_name_conflict",
+    message,
+  })
+}
+
+export function createChatMemberAlreadyExistsError(
+  message: string = "User is already a member of this chat"
+): ChatMemberAlreadyExistsError {
+  return Object.freeze({
+    kind: "member_already_in_chat",
     message,
   })
 }

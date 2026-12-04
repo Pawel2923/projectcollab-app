@@ -4,10 +4,12 @@ import type { ChatMessage } from "../models/chat"
 import {
   calculateRemainingOlderMessages,
   canDeleteMessage,
+  canEditMessage,
   canReplyToMessage,
   collectUnresolvedParentIris,
   getLocalCalendarDayBounds,
   getStartOfLocalDayIso,
+  isMessageEdited,
   isOwnMessage,
   isSameSenderGroup,
   orderMessagesChronologically,
@@ -199,6 +201,34 @@ describe("chat-messages domain service", () => {
       expect(canDeleteMessage(own, 42)).toBe(true)
       expect(canDeleteMessage(ownDeleted, 42)).toBe(false)
       expect(canDeleteMessage(other, 42)).toBe(false)
+    })
+
+    it("allows editing only own non-deleted messages and detects edited status excluding deleted messages", () => {
+      const own = makeMessage({
+        sender: { id: 42, email: "me@example.com", username: "Me" },
+        updatedAt: null,
+      })
+      const ownEdited = makeMessage({
+        sender: { id: 42, email: "me@example.com", username: "Me" },
+        updatedAt: "2026-12-03T10:05:00Z" as UtcIsoString,
+      })
+      const ownDeleted = makeMessage({
+        sender: { id: 42, email: "me@example.com", username: "Me" },
+        updatedAt: "2026-12-03T10:06:00Z" as UtcIsoString,
+        isDeleted: true,
+      })
+      const other = makeMessage({
+        sender: { id: 99, email: "other@example.com", username: "Other" },
+      })
+
+      expect(canEditMessage(own, 42)).toBe(true)
+      expect(canEditMessage(ownEdited, 42)).toBe(true)
+      expect(canEditMessage(ownDeleted, 42)).toBe(false)
+      expect(canEditMessage(other, 42)).toBe(false)
+
+      expect(isMessageEdited(own)).toBe(false)
+      expect(isMessageEdited(ownEdited)).toBe(true)
+      expect(isMessageEdited(ownDeleted)).toBe(false)
     })
   })
 

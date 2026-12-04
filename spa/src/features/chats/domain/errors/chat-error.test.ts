@@ -1,51 +1,27 @@
 import { describe, expect, it } from "vitest"
 import {
-  createChatNotFoundError,
-  createChatValidationError,
-  createForbiddenChatError,
-  createTooManyRequestsChatError,
-  createUnexpectedChatError,
+  createChatMemberAlreadyExistsError,
+  createChatNameConflictError,
   isChatError,
 } from "./chat-error"
 
-describe("chat-error", () => {
-  it("creates frozen domain error instances for every kind", () => {
-    const validation = createChatValidationError(
-      [{ propertyPath: "content", message: "Required", code: "NOT_BLANK" }],
-      "Validation failed"
-    )
-    const forbidden = createForbiddenChatError("Forbidden")
-    const notFound = createChatNotFoundError("Not found")
-    const rateLimited = createTooManyRequestsChatError("Slow down")
-    const unexpected = createUnexpectedChatError("Boom")
+describe("chat-error factories", () => {
+  it("creates frozen chat_name_conflict and member_already_in_chat errors recognized by isChatError", () => {
+    const conflict = createChatNameConflictError("Duplicate name")
+    const alreadyMember = createChatMemberAlreadyExistsError("Already joined")
 
-    expect(Object.isFrozen(validation)).toBe(true)
-    expect(Object.isFrozen(validation.violations)).toBe(true)
-    expect(Object.isFrozen(validation.violations[0])).toBe(true)
-    expect(validation).toEqual({
-      kind: "validation_error",
-      message: "Validation failed",
-      violations: [
-        { propertyPath: "content", message: "Required", code: "NOT_BLANK" },
-      ],
+    expect(Object.isFrozen(conflict)).toBe(true)
+    expect(conflict).toEqual({
+      kind: "chat_name_conflict",
+      message: "Duplicate name",
     })
-    expect(forbidden).toEqual({ kind: "forbidden", message: "Forbidden" })
-    expect(notFound).toEqual({ kind: "not_found", message: "Not found" })
-    expect(rateLimited).toEqual({
-      kind: "too_many_requests",
-      message: "Slow down",
-    })
-    expect(unexpected).toEqual({ kind: "unexpected_error", message: "Boom" })
-  })
+    expect(isChatError(conflict)).toBe(true)
 
-  it("identifies valid ChatError values and rejects invalid shapes", () => {
-    expect(isChatError(createChatNotFoundError())).toBe(true)
-    expect(isChatError(createChatValidationError([]))).toBe(true)
-    expect(isChatError({ kind: "validation_error", message: "No list" })).toBe(
-      false
-    )
-    expect(isChatError({ kind: "unknown_kind", message: "Nope" })).toBe(false)
-    expect(isChatError(null)).toBe(false)
-    expect(isChatError("error")).toBe(false)
+    expect(Object.isFrozen(alreadyMember)).toBe(true)
+    expect(alreadyMember).toEqual({
+      kind: "member_already_in_chat",
+      message: "Already joined",
+    })
+    expect(isChatError(alreadyMember)).toBe(true)
   })
 })

@@ -45,6 +45,7 @@ describe("ChatMapper", () => {
       iri: "/core-api/chats/12",
       name: "General",
       type: "general",
+      organizationId: 4,
       organizationIri: "/core-api/organizations/4",
       chatMembers: [
         {
@@ -166,5 +167,52 @@ describe("ChatMapper", () => {
     expect(deleted?.id).toBe(42)
     expect(deleted?.isDeleted).toBe(true)
     expect(deleted?.updatedAt).toBe("2026-12-04T07:05:00Z")
+  })
+
+  it("handles unexpanded IRI strings in chatMembers and detects expansion state", () => {
+    const unexpandedDto: ApiChatDto = {
+      "@id": "/core-api/chats/33",
+      id: 33,
+      name: "New Group",
+      type: "group",
+      organization: "/core-api/organizations/9",
+      chatMembers: ["/.well-known/genid/1", "/.well-known/genid/2"],
+    }
+
+    expect(ChatMapper.hasExpandedChatMembers(unexpandedDto)).toBe(false)
+    const mapped = ChatMapper.toChat(unexpandedDto)
+    expect(mapped.id).toBe(33)
+    expect(mapped.organizationId).toBe(9)
+    expect(mapped.chatMembers).toEqual([])
+  })
+
+  it("maps valid Mercure Chat payloads and ignores invalid frames", () => {
+    const valid = ChatMapper.tryMapRealtimeChat({
+      "@id": "/core-api/chats/44",
+      "@type": "Chat",
+      id: 44,
+      name: "__dm__:7:42",
+      type: "direct",
+      organization: "/core-api/organizations/3",
+      chatMembers: [
+        {
+          id: 5,
+          member: { id: 7, email: "bob@example.com", username: "Bob" },
+          role: { value: "MEMBER" },
+          joinedAt: "2026-12-04T07:00:00Z",
+        },
+      ],
+    })
+
+    expect(valid).not.toBeNull()
+    expect(valid?.id).toBe(44)
+    expect(valid?.organizationId).toBe(3)
+    expect(valid?.type).toBe("direct")
+    expect(valid?.chatMembers).toHaveLength(1)
+
+    expect(ChatMapper.tryMapRealtimeChat(null)).toBeNull()
+    expect(
+      ChatMapper.tryMapRealtimeChat({ "@type": "Message", id: 1 })
+    ).toBeNull()
   })
 })

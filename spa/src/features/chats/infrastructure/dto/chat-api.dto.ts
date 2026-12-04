@@ -26,13 +26,17 @@ export interface ApiChatMemberDto {
   readonly joinedAt: string
 }
 
+export type ApiChatOrganizationRefDto =
+  string | { readonly "@id"?: string; readonly id?: number }
+
 export interface ApiChatDto {
   readonly "@id"?: string
+  readonly "@type"?: string
   readonly id: number
   readonly name: string
   readonly type?: string
-  readonly organization?: string
-  readonly chatMembers?: readonly ApiChatMemberDto[]
+  readonly organization?: ApiChatOrganizationRefDto
+  readonly chatMembers?: readonly (ApiChatMemberDto | string)[]
 }
 
 export interface ApiChatMessageSenderDto {

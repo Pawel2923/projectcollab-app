@@ -53,7 +53,7 @@ describe("HttpChatGateway", () => {
     })
 
     expect(mockClient.get).toHaveBeenCalledWith(
-      "/core-api/chats?organizationId=2&chatMembers.member=9"
+      "/core-api/chats?organizationId=2&chatMembers.member=9&pagination=false"
     )
     expect(result.ok).toBe(true)
     if (result.ok) {
@@ -227,5 +227,175 @@ describe("HttpChatGateway", () => {
 
     expect(validation.ok).toBe(false)
     if (!validation.ok) expect(validation.error.kind).toBe("validation_error")
+  })
+
+  it("fetches a single chat by id", async () => {
+    const mockClient = createMockApiClient()
+    mockClient.get.mockResolvedValue({
+      "@id": "/core-api/chats/12",
+      id: 12,
+      name: "Core Devs",
+      type: "group",
+      organization: "/core-api/organizations/2",
+      chatMembers: [],
+    })
+
+    const gateway = new HttpChatGateway({ apiClient: mockClient })
+    const result = await gateway.getChat(12)
+
+    expect(mockClient.get).toHaveBeenCalledWith("/core-api/chats/12")
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.id).toBe(12)
+      expect(result.value.organizationId).toBe(2)
+    }
+  })
+
+  it("creates a chat with JSON-LD payload and follows up with GET when POST returns unexpanded chatMembers IRIs", async () => {
+    const mockClient = createMockApiClient()
+    mockClient.post.mockResolvedValue({
+      "@id": "/core-api/chats/77",
+      id: 77,
+      name: "Design Sync",
+      type: "group",
+      organization: "/core-api/organizations/2",
+      chatMembers: ["/.well-known/genid/1"],
+    })
+    mockClient.get.mockResolvedValue({
+      "@id": "/core-api/chats/77",
+      id: 77,
+      name: "Design Sync",
+      type: "group",
+      organization: "/core-api/organizations/2",
+      chatMembers: [
+        {
+          id: 501,
+          member: { id: 1, email: "me@example.com", username: "Me" },
+          role: { value: "CREATOR" },
+          joinedAt: "2026-12-04T07:00:00Z",
+        },
+      ],
+    })
+
+    const gateway = new HttpChatGateway({ apiClient: mockClient })
+    const result = await gateway.createChat({
+      organizationId: 2,
+      type: "group",
+      name: "Design Sync",
+      memberEmails: ["bob@example.com"],
+    })
+
+    expect(mockClient.post).toHaveBeenCalledWith(
+      "/core-api/chats",
+      {
+        organization: "/core-api/organizations/2",
+        type: "group",
+        name: "Design Sync",
+        members: ["bob@example.com"],
+      },
+      {
+        headers: {
+          "Content-Type": "application/ld+json",
+          Accept: "application/ld+json",
+        },
+      }
+    )
+    expect(mockClient.get).toHaveBeenCalledWith("/core-api/chats/77")
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.chatMembers).toHaveLength(1)
+      expect(result.value.chatMembers[0]?.role).toBe("CREATOR")
+    }
+  })
+
+  it("translates duplicate chat name errors into chat_name_conflict", async () => {
+    const mockClient = createMockApiClient()
+    mockClient.post.mockRejectedValue(
+      createApiError(
+        500,
+        null,
+        "SQLSTATE[23505]: Unique violation: UNIQ_CHAT_NAME_ORG"
+      )
+    )
+
+    const gateway = new HttpChatGateway({ apiClient: mockClient })
+    const result = await gateway.createChat({
+      organizationId: 2,
+      type: "group",
+      name: "General",
+      memberEmails: ["bob@example.com"],
+    })
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.kind).toBe("chat_name_conflict")
+    }
+  })
+
+  it("invites a chat member and maps already-a-member 400 errors", async () => {
+    const mockClient = createMockApiClient()
+    mockClient.post
+      .mockResolvedValueOnce({ id: 99 })
+      .mockRejectedValueOnce(
+        createApiError(400, null, "User is already a member of this chat.")
+      )
+
+    const gateway = new HttpChatGateway({ apiClient: mockClient })
+    const okResult = await gateway.inviteMember({
+      chatIri: "/core-api/chats/12",
+      memberUserIri: "/core-api/users/8",
+    })
+    const duplicateResult = await gateway.inviteMember({
+      chatIri: "/core-api/chats/12",
+      memberUserIri: "/core-api/users/8",
+    })
+
+    expect(mockClient.post).toHaveBeenNthCalledWith(
+      1,
+      "/core-api/chat_members",
+      { chat: "/core-api/chats/12", member: "/core-api/users/8" },
+      {
+        headers: {
+          "Content-Type": "application/ld+json",
+          Accept: "application/ld+json",
+        },
+      }
+    )
+    expect(okResult).toEqual({ ok: true, value: undefined })
+    expect(duplicateResult.ok).toBe(false)
+    if (!duplicateResult.ok) {
+      expect(duplicateResult.error.kind).toBe("member_already_in_chat")
+    }
+  })
+
+  it("edits a message with merge-patch+json headers", async () => {
+    const mockClient = createMockApiClient()
+    mockClient.patch.mockResolvedValue({
+      ...sampleMessageDto,
+      content: "Edited hello",
+      updatedAt: "2026-12-03T10:10:00Z",
+    })
+
+    const gateway = new HttpChatGateway({ apiClient: mockClient })
+    const result = await gateway.editMessage({
+      messageId: 10,
+      content: "Edited hello",
+    })
+
+    expect(mockClient.patch).toHaveBeenCalledWith(
+      "/core-api/messages/10",
+      { content: "Edited hello" },
+      {
+        headers: {
+          "Content-Type": "application/merge-patch+json",
+          Accept: "application/ld+json",
+        },
+      }
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.content).toBe("Edited hello")
+      expect(result.value.updatedAt).toBe("2026-12-03T10:10:00Z")
+    }
   })
 })
