@@ -6,6 +6,14 @@ import { m } from "@/paraglide/messages"
 import { organizationKeys } from "../../application/organization-keys"
 import { OrganizationOverviewView } from "./OrganizationOverviewView"
 
+vi.mock("@/features/authentication", () => ({
+  useUserContext: () => ({
+    user: { id: 42, email: "owner@example.com", username: "Owner" },
+    isLoading: false,
+    refetchUser: vi.fn(),
+  }),
+}))
+
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
     children,
@@ -44,7 +52,7 @@ function createSeededQueryClient() {
 }
 
 describe("OrganizationOverviewView", () => {
-  it("renders stat cards, recent projects, and recent chats with SPA links for general chat and legacy links for non-general chats", () => {
+  it("renders stat cards, recent projects, and recent chats with SPA links for all chat types and resolved direct chat names", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(organizationKeys.recentProjects(7), {
       items: [
@@ -84,8 +92,17 @@ describe("OrganizationOverviewView", () => {
           name: "Release Squad",
           type: "group",
         },
+        {
+          id: 203,
+          name: "__dm__:42:43",
+          type: "direct",
+          participants: [
+            { id: 42, email: "owner@example.com", username: "Owner" },
+            { id: 43, email: "member@example.com", username: "Member" },
+          ],
+        },
       ],
-      totalItems: 2,
+      totalItems: 3,
     })
 
     const html = renderToString(
@@ -100,15 +117,21 @@ describe("OrganizationOverviewView", () => {
     expect(html).toContain('href="/organizations/7/projects"')
     expect(html).toContain("General")
     expect(html).toContain("Release Squad")
-    // Both "View all" chats and the General chat card use SPA router links to /organizations/7/chats
-    expect(
-      html.match(/data-spa-link="true" href="\/organizations\/7\/chats"/g)
-    ).toHaveLength(2)
-    // Non-general chats still navigate to legacy /organizations/7/chats/{chatId}
-    expect(html).toContain('href="/organizations/7/chats/202"')
-    expect(html).not.toContain('href="/organizations/7/chats/201"')
+    expect(html).toContain("Member")
+    expect(html).not.toContain("__dm__:42:43")
+    expect(html).toContain('data-spa-link="true" href="/organizations/7/chats"')
+    expect(html).toContain(
+      'data-spa-link="true" href="/organizations/7/chats/201"'
+    )
+    expect(html).toContain(
+      'data-spa-link="true" href="/organizations/7/chats/202"'
+    )
+    expect(html).toContain(
+      'data-spa-link="true" href="/organizations/7/chats/203"'
+    )
     expect(html).toContain(m.org_overview_chat_type_general())
     expect(html).toContain(m.org_overview_chat_type_group())
+    expect(html).toContain(m.org_overview_chat_type_direct())
     expect(html).toContain('dateTime="2026-11-28T10:00:00Z"')
   })
 

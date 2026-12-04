@@ -84,6 +84,10 @@ export interface ApiOrganizationProjectDto {
   readonly projectMembers?: readonly unknown[]
 }
 
+export interface ApiOrganizationChatMemberDto {
+  readonly member?: ApiOrganizationUserSummaryDto | null
+}
+
 export interface ApiOrganizationChatDto {
   readonly "@id"?: string
   readonly "@type"?: string
@@ -91,4 +95,5 @@ export interface ApiOrganizationChatDto {
   readonly name: string
   readonly type?: string
   readonly lastMessageAt?: string | null
+  readonly chatMembers?: readonly (ApiOrganizationChatMemberDto | string)[]
 }

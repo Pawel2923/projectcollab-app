@@ -28,6 +28,8 @@ import { Route as AuthenticatedOrganizationsOrganizationIdMembersRouteImport } f
 import { Route as AuthenticatedOrganizationsOrganizationIdOverviewRouteImport } from './routes/_authenticated.organizations.$organizationId.overview'
 import { Route as AuthenticatedOrganizationsOrganizationIdSettingsRouteImport } from './routes/_authenticated.organizations.$organizationId.settings'
 import { Route as AuthenticatedOrganizationsJoinCodeRouteImport } from './routes/_authenticated.organizations.join.$code'
+import { Route as AuthenticatedOrganizationsOrganizationIdChatsIndexRouteImport } from './routes/_authenticated.organizations.$organizationId.chats.index'
+import { Route as AuthenticatedOrganizationsOrganizationIdChatsChatIdRouteImport } from './routes/_authenticated.organizations.$organizationId.chats.$chatId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -131,6 +133,18 @@ const AuthenticatedOrganizationsJoinCodeRoute =
     path: '/organizations/join/$code',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOrganizationsOrganizationIdChatsIndexRoute =
+  AuthenticatedOrganizationsOrganizationIdChatsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdChatsRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute =
+  AuthenticatedOrganizationsOrganizationIdChatsChatIdRouteImport.update({
+    id: '/$chatId',
+    path: '/$chatId',
+    getParentRoute: () => AuthenticatedOrganizationsOrganizationIdChatsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -145,12 +159,14 @@ export interface FileRoutesByFullPath {
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   '/organizations/': typeof AuthenticatedOrganizationsIndexRoute
-  '/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
+  '/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRouteWithChildren
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
   '/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
   '/organizations/$organizationId/': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
+  '/organizations/$organizationId/chats/$chatId': typeof AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute
+  '/organizations/$organizationId/chats/': typeof AuthenticatedOrganizationsOrganizationIdChatsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -163,12 +179,13 @@ export interface FileRoutesByTo {
   '/policy': typeof PolicyIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
   '/organizations': typeof AuthenticatedOrganizationsIndexRoute
-  '/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
   '/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
   '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
+  '/organizations/$organizationId/chats/$chatId': typeof AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute
+  '/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -185,12 +202,14 @@ export interface FileRoutesById {
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/_authenticated/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   '/_authenticated/organizations/': typeof AuthenticatedOrganizationsIndexRoute
-  '/_authenticated/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
+  '/_authenticated/organizations/$organizationId/chats': typeof AuthenticatedOrganizationsOrganizationIdChatsRouteWithChildren
   '/_authenticated/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   '/_authenticated/organizations/$organizationId/overview': typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   '/_authenticated/organizations/$organizationId/settings': typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
   '/_authenticated/organizations/join/$code': typeof AuthenticatedOrganizationsJoinCodeRoute
   '/_authenticated/organizations/$organizationId/': typeof AuthenticatedOrganizationsOrganizationIdIndexRoute
+  '/_authenticated/organizations/$organizationId/chats/$chatId': typeof AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute
+  '/_authenticated/organizations/$organizationId/chats/': typeof AuthenticatedOrganizationsOrganizationIdChatsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -213,6 +232,8 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/settings'
     | '/organizations/join/$code'
     | '/organizations/$organizationId/'
+    | '/organizations/$organizationId/chats/$chatId'
+    | '/organizations/$organizationId/chats/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -225,12 +246,13 @@ export interface FileRouteTypes {
     | '/policy'
     | '/verify-email'
     | '/organizations'
-    | '/organizations/$organizationId/chats'
     | '/organizations/$organizationId/members'
     | '/organizations/$organizationId/overview'
     | '/organizations/$organizationId/settings'
     | '/organizations/join/$code'
     | '/organizations/$organizationId'
+    | '/organizations/$organizationId/chats/$chatId'
+    | '/organizations/$organizationId/chats'
   id:
     | '__root__'
     | '/'
@@ -252,6 +274,8 @@ export interface FileRouteTypes {
     | '/_authenticated/organizations/$organizationId/settings'
     | '/_authenticated/organizations/join/$code'
     | '/_authenticated/organizations/$organizationId/'
+    | '/_authenticated/organizations/$organizationId/chats/$chatId'
+    | '/_authenticated/organizations/$organizationId/chats/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -401,11 +425,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsJoinCodeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationId/chats/': {
+      id: '/_authenticated/organizations/$organizationId/chats/'
+      path: '/'
+      fullPath: '/organizations/$organizationId/chats/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsIndexRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
+    }
+    '/_authenticated/organizations/$organizationId/chats/$chatId': {
+      id: '/_authenticated/organizations/$organizationId/chats/$chatId'
+      path: '/$chatId'
+      fullPath: '/organizations/$organizationId/chats/$chatId'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsChatIdRouteImport
+      parentRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
+    }
   }
 }
 
+interface AuthenticatedOrganizationsOrganizationIdChatsRouteChildren {
+  AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute
+  AuthenticatedOrganizationsOrganizationIdChatsIndexRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsIndexRoute
+}
+
+const AuthenticatedOrganizationsOrganizationIdChatsRouteChildren: AuthenticatedOrganizationsOrganizationIdChatsRouteChildren =
+  {
+    AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute:
+      AuthenticatedOrganizationsOrganizationIdChatsChatIdRoute,
+    AuthenticatedOrganizationsOrganizationIdChatsIndexRoute:
+      AuthenticatedOrganizationsOrganizationIdChatsIndexRoute,
+  }
+
+const AuthenticatedOrganizationsOrganizationIdChatsRouteWithChildren =
+  AuthenticatedOrganizationsOrganizationIdChatsRoute._addFileChildren(
+    AuthenticatedOrganizationsOrganizationIdChatsRouteChildren,
+  )
+
 interface AuthenticatedOrganizationsOrganizationIdRouteChildren {
-  AuthenticatedOrganizationsOrganizationIdChatsRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsRoute
+  AuthenticatedOrganizationsOrganizationIdChatsRoute: typeof AuthenticatedOrganizationsOrganizationIdChatsRouteWithChildren
   AuthenticatedOrganizationsOrganizationIdMembersRoute: typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
   AuthenticatedOrganizationsOrganizationIdOverviewRoute: typeof AuthenticatedOrganizationsOrganizationIdOverviewRoute
   AuthenticatedOrganizationsOrganizationIdSettingsRoute: typeof AuthenticatedOrganizationsOrganizationIdSettingsRoute
@@ -415,7 +471,7 @@ interface AuthenticatedOrganizationsOrganizationIdRouteChildren {
 const AuthenticatedOrganizationsOrganizationIdRouteChildren: AuthenticatedOrganizationsOrganizationIdRouteChildren =
   {
     AuthenticatedOrganizationsOrganizationIdChatsRoute:
-      AuthenticatedOrganizationsOrganizationIdChatsRoute,
+      AuthenticatedOrganizationsOrganizationIdChatsRouteWithChildren,
     AuthenticatedOrganizationsOrganizationIdMembersRoute:
       AuthenticatedOrganizationsOrganizationIdMembersRoute,
     AuthenticatedOrganizationsOrganizationIdOverviewRoute:
