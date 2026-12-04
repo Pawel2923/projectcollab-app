@@ -44,6 +44,9 @@ export {
 // Application query keys
 export { organizationKeys } from "./application/organization-keys"
 
+// Presentation hooks (public cross-context contract)
+export { useOrganizationMembersQuery } from "./presentation/hooks/use-organizations"
+
 // Presentation
 export {
   OrganizationsView,

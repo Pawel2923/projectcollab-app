@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { GeneralChatView } from "@/features/chats"
+import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { OrganizationChatsLayout } from "@/features/chats"
 import {
   OrganizationDetailErrorState,
   parseOrganizationId,
@@ -8,10 +8,10 @@ import {
 export const Route = createFileRoute(
   "/_authenticated/organizations/$organizationId/chats"
 )({
-  component: OrganizationChatsRoute,
+  component: OrganizationChatsRouteLayout,
 })
 
-function OrganizationChatsRoute() {
+function OrganizationChatsRouteLayout() {
   const { organizationId } = Route.useParams()
   const parsedId = parseOrganizationId(organizationId)
 
@@ -19,5 +19,9 @@ function OrganizationChatsRoute() {
     return <OrganizationDetailErrorState kind="not_found" />
   }
 
-  return <GeneralChatView organizationId={parsedId} />
+  return (
+    <OrganizationChatsLayout organizationId={parsedId}>
+      <Outlet />
+    </OrganizationChatsLayout>
+  )
 }
