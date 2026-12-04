@@ -130,6 +130,7 @@ describe("ChatMapper", () => {
       updatedAt: null,
       isDeleted: false,
       parentIri: "/core-api/messages/50",
+      systemMessage: null,
     })
 
     expect(ChatMapper.tryMapRealtimeMessage(null)).toBeNull()
@@ -214,5 +215,75 @@ describe("ChatMapper", () => {
     expect(
       ChatMapper.tryMapRealtimeChat({ "@type": "Message", id: 1 })
     ).toBeNull()
+  })
+
+  it("falls back to senderUser when sender ChatMember was removed from the chat", () => {
+    const messageFromRemovedMember: ApiChatMessageDto = {
+      "@id": "/core-api/messages/90",
+      id: 90,
+      content: "Historical message",
+      chat: "/core-api/chats/22",
+      sender: null,
+      senderUser: {
+        id: 7,
+        email: "bob@example.com",
+        username: "Bob Builder",
+      },
+      createdAt: "2026-12-04T11:00:00Z",
+      updatedAt: null,
+      isDeleted: false,
+      parent: null,
+    }
+
+    const mapped = ChatMapper.toChatMessage(messageFromRemovedMember)
+    expect(mapped.sender).toEqual({
+      id: 7,
+      email: "bob@example.com",
+      username: "Bob Builder",
+    })
+  })
+
+  it("maps structured systemType and systemPayload into systemMessage metadata", () => {
+    const joinedDto: ApiChatMessageDto = {
+      "@id": "/core-api/messages/95",
+      id: 95,
+      content: "@Carol Danvers joined the chat",
+      chat: "/core-api/chats/22",
+      sender: null,
+      systemType: "member_joined",
+      systemPayload: {
+        userId: 8,
+        username: "Carol Danvers",
+        email: "carol@example.com",
+      },
+      createdAt: "2026-12-04T12:00:00Z",
+      updatedAt: null,
+      isDeleted: false,
+      parent: null,
+    }
+
+    const removedEmailOnlyDto: ApiChatMessageDto = {
+      ...joinedDto,
+      "@id": "/core-api/messages/96",
+      id: 96,
+      content: "@bob@example.com was removed from the chat",
+      systemType: "member_removed",
+      systemPayload: {
+        userId: 7,
+        username: null,
+        email: "bob@example.com",
+      },
+    }
+
+    expect(ChatMapper.toChatMessage(joinedDto).systemMessage).toEqual({
+      kind: "member_joined",
+      targetDisplayName: "Carol Danvers",
+    })
+    expect(ChatMapper.toChatMessage(removedEmailOnlyDto).systemMessage).toEqual(
+      {
+        kind: "member_removed",
+        targetDisplayName: "bob@example.com",
+      }
+    )
   })
 })

@@ -47,12 +47,21 @@ export interface ApiChatMessageSenderDto {
 export type ApiChatMessageParentDto =
   string | { readonly "@id"?: string | null } | null
 
+export interface ApiChatSystemPayloadDto {
+  readonly userId?: number | null
+  readonly username?: string | null
+  readonly email?: string | null
+}
+
 export interface ApiChatMessageDto {
   readonly "@id"?: string
   readonly id: number
   readonly content: string
   readonly chat: string
   readonly sender?: string | ApiChatMessageSenderDto | null
+  readonly senderUser?: ApiChatUserDto | null
+  readonly systemType?: string | null
+  readonly systemPayload?: ApiChatSystemPayloadDto | null
   readonly createdAt: string
   readonly updatedAt?: string | null
   readonly isDeleted?: boolean

@@ -7,6 +7,7 @@ import type {
   GetChatError,
   GetChatMessageError,
   InviteChatMemberError,
+  RemoveChatMemberError,
   SendChatMessageError,
 } from "../errors/chat-error"
 import type { Chat, ChatMessage, OlderMessagesProbe } from "../models/chat"
@@ -26,6 +27,10 @@ export interface CreateChatGatewayCommand {
 export interface InviteChatMemberCommand {
   readonly chatIri: string
   readonly memberUserIri: string
+}
+
+export interface RemoveChatMemberCommand {
+  readonly chatMemberId: number
 }
 
 export interface ListChatMessagesWindowParams {
@@ -68,6 +73,10 @@ export interface ChatGatewayPort {
   inviteMember(
     command: InviteChatMemberCommand
   ): Promise<Result<void, InviteChatMemberError>>
+
+  removeMember(
+    command: RemoveChatMemberCommand
+  ): Promise<Result<void, RemoveChatMemberError>>
 
   listMessages(
     params: ListChatMessagesWindowParams

@@ -94,6 +94,10 @@ export function getLocalCalendarDayBounds(
   })
 }
 
+export function isSystemMessage(message: ChatMessage): boolean {
+  return message.systemMessage !== null && message.systemMessage !== undefined
+}
+
 export function isOwnMessage(
   message: ChatMessage,
   currentUserId: number
@@ -102,21 +106,33 @@ export function isOwnMessage(
 }
 
 export function canReplyToMessage(message: ChatMessage): boolean {
-  return !message.isDeleted && message.parentIri === null
+  return (
+    !message.isDeleted &&
+    !isSystemMessage(message) &&
+    message.parentIri === null
+  )
 }
 
 export function canDeleteMessage(
   message: ChatMessage,
   currentUserId: number
 ): boolean {
-  return !message.isDeleted && isOwnMessage(message, currentUserId)
+  return (
+    !message.isDeleted &&
+    !isSystemMessage(message) &&
+    isOwnMessage(message, currentUserId)
+  )
 }
 
 export function canEditMessage(
   message: ChatMessage,
   currentUserId: number
 ): boolean {
-  return !message.isDeleted && isOwnMessage(message, currentUserId)
+  return (
+    !message.isDeleted &&
+    !isSystemMessage(message) &&
+    isOwnMessage(message, currentUserId)
+  )
 }
 
 export function isMessageEdited(message: ChatMessage): boolean {
@@ -153,6 +169,10 @@ export function isSameSenderGroup(
   previous: ChatMessage | undefined
 ): boolean {
   if (!previous || shouldShowDateSeparator(current, previous)) {
+    return false
+  }
+
+  if (isSystemMessage(current) || isSystemMessage(previous)) {
     return false
   }
 

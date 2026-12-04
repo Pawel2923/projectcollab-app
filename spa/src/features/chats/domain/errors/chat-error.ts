@@ -62,6 +62,13 @@ export type InviteChatMemberError =
   | TooManyRequestsChatError
   | UnexpectedChatError
 
+export type RemoveChatMemberError =
+  | ChatValidationError
+  | ForbiddenChatError
+  | ChatNotFoundError
+  | TooManyRequestsChatError
+  | UnexpectedChatError
+
 export type GetChatMessageError =
   | ForbiddenChatError
   | ChatNotFoundError

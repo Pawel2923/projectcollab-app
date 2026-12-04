@@ -46,6 +46,13 @@ export interface CreateDirectChatOutcome {
   readonly wasCreated: boolean
 }
 
+export type ChatSystemMessageKind = "member_joined" | "member_removed"
+
+export interface ChatSystemMessageMetadata {
+  readonly kind: ChatSystemMessageKind
+  readonly targetDisplayName: string
+}
+
 export interface ChatMessage {
   readonly id: number
   readonly iri: string
@@ -56,6 +63,7 @@ export interface ChatMessage {
   readonly updatedAt: UtcIsoString | null
   readonly isDeleted: boolean
   readonly parentIri: string | null
+  readonly systemMessage?: ChatSystemMessageMetadata | null
 }
 
 export interface OlderMessagesProbe {

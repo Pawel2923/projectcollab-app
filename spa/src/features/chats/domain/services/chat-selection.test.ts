@@ -6,6 +6,7 @@ import {
   findExistingDirectChat,
   findGeneralChat,
   parseChatId,
+  removeOrganizationChat,
   selectDefaultChat,
   upsertOrganizationChat,
 } from "./chat-selection"
@@ -121,6 +122,18 @@ describe("chat-selection domain service", () => {
         c1,
         c2Updated,
       ])
+    })
+  })
+
+  describe("removeOrganizationChat", () => {
+    it("removes the matching chat by id without mutating the original list", () => {
+      const c1 = makeChat({ id: 1, name: "General" })
+      const c2 = makeChat({ id: 2, name: "Core", type: "group" })
+      const original = [c1, c2]
+
+      expect(removeOrganizationChat(original, 2)).toEqual([c1])
+      expect(removeOrganizationChat(original, 999)).toEqual([c1, c2])
+      expect(original).toHaveLength(2)
     })
   })
 })
