@@ -2,6 +2,8 @@ import * as React from "react"
 import { Loader2 } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
+import type { Result } from "@/shared/result"
+import type { EditChatMessageError } from "../../domain/errors/chat-error"
 import type { ChatMessage } from "../../domain/models/chat"
 import {
   isOwnMessage,
@@ -23,6 +25,13 @@ export interface MessageListProps {
   readonly loadOlderErrorMessage?: string | null
   readonly onLoadOlder?: () => void
   readonly onReply?: (message: ChatMessage) => void
+  readonly editingMessageId?: number | null
+  readonly onStartEdit?: (message: ChatMessage) => void
+  readonly onCancelEdit?: () => void
+  readonly onSaveEdit?: (
+    messageId: number,
+    content: string
+  ) => Promise<Result<ChatMessage, EditChatMessageError>>
   readonly onDeleteMessage?: (messageId: number) => void
   readonly onScrollToMessage?: (messageId: number) => void
   readonly highlightedMessageId?: number | null
@@ -37,6 +46,10 @@ export function MessageList({
   loadOlderErrorMessage,
   onLoadOlder,
   onReply,
+  editingMessageId = null,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
   onDeleteMessage,
   onScrollToMessage,
   highlightedMessageId = null,
@@ -167,7 +180,11 @@ export function MessageList({
                 showAvatar={showAvatar}
                 showHeader={showHeader}
                 parentMessage={parentMessage}
+                isEditing={editingMessageId === message.id}
                 onReply={onReply}
+                onStartEdit={onStartEdit}
+                onCancelEdit={onCancelEdit}
+                onSaveEdit={onSaveEdit}
                 onDeleteMessage={onDeleteMessage}
                 onScrollToMessage={onScrollToMessage}
                 isHighlighted={highlightedMessageId === message.id}

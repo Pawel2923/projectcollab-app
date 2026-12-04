@@ -10,12 +10,14 @@ import { useMercureSubscription } from "@/shared/api"
 import type { Result } from "@/shared/result"
 import { chatKeys } from "../../application/chat-keys"
 import { deleteChatMessageUseCase } from "../../application/use-cases/delete-chat-message.use-case"
+import { editChatMessageUseCase } from "../../application/use-cases/edit-chat-message.use-case"
 import { getChatMessageUseCase } from "../../application/use-cases/get-chat-message.use-case"
 import { listChatMessagesUseCase } from "../../application/use-cases/list-chat-messages.use-case"
 import { sendChatMessageUseCase } from "../../application/use-cases/send-chat-message.use-case"
 import type {
   ChatError,
   DeleteChatMessageError,
+  EditChatMessageError,
   SendChatMessageError,
 } from "../../domain/errors/chat-error"
 import type {
@@ -24,6 +26,7 @@ import type {
 } from "../../domain/models/chat"
 import type {
   DeleteChatMessageCommand,
+  EditChatMessageCommand,
   SendChatMessageCommand,
 } from "../../domain/ports/chat-gateway.port"
 import {
@@ -72,6 +75,11 @@ export interface ChatMessagesController {
     Result<ChatMessage, SendChatMessageError>,
     never,
     SendChatMessageCommand
+  >
+  readonly editMessageMutation: UseMutationResult<
+    Result<ChatMessage, EditChatMessageError>,
+    never,
+    EditChatMessageCommand
   >
   readonly deleteMessageMutation: UseMutationResult<
     Result<ChatMessage, DeleteChatMessageError>,
@@ -264,6 +272,19 @@ export function useChatMessagesController(
     },
   })
 
+  const editMessageMutation = useMutation<
+    Result<ChatMessage, EditChatMessageError>,
+    never,
+    EditChatMessageCommand
+  >({
+    mutationFn: (command) => editChatMessageUseCase.execute(command),
+    onSuccess: (result) => {
+      if (result.ok) {
+        applyUpsertMessage(result.value)
+      }
+    },
+  })
+
   const deleteMessageMutation = useMutation<
     Result<ChatMessage, DeleteChatMessageError>,
     never,
@@ -290,6 +311,7 @@ export function useChatMessagesController(
     loadOlderMessages,
     parentMessagesByIri,
     sendMessageMutation,
+    editMessageMutation,
     deleteMessageMutation,
   }
 }
