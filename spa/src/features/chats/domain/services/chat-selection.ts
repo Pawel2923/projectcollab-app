@@ -71,3 +71,13 @@ export function upsertOrganizationChat(
 
   return chats.map((chat, index) => (index === existingIndex ? incoming : chat))
 }
+
+export function removeOrganizationChat(
+  chats: readonly Chat[],
+  chatId: number
+): readonly Chat[] {
+  if (!chats.some((chat) => chat.id === chatId)) {
+    return [...chats]
+  }
+  return chats.filter((chat) => chat.id !== chatId)
+}

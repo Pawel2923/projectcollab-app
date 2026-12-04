@@ -8,6 +8,8 @@ import type {
   ChatMember,
   ChatMessage,
   ChatRoleValue,
+  ChatSystemMessageKind,
+  ChatSystemMessageMetadata,
   ChatType,
   ChatUserSummary,
 } from "../../domain/models/chat"
@@ -33,6 +35,9 @@ const VALID_CHAT_ROLES: ReadonlySet<string> = new Set<ChatRoleValue>([
   "MODERATOR",
   "MEMBER",
 ])
+
+const VALID_SYSTEM_MESSAGE_KINDS: ReadonlySet<string> =
+  new Set<ChatSystemMessageKind>(["member_joined", "member_removed"])
 
 function extractCollectionItems<T>(
   dto: ApiHydraCollectionDto<T>
@@ -99,7 +104,8 @@ function normalizeParentIri(parent?: ApiChatMessageParentDto): string | null {
 }
 
 function mapMessageSender(
-  sender: ApiChatMessageDto["sender"]
+  sender: ApiChatMessageDto["sender"],
+  senderUser?: ApiChatMessageDto["senderUser"]
 ): ChatUserSummary | null {
   if (
     sender !== null &&
@@ -110,7 +116,46 @@ function mapMessageSender(
   ) {
     return mapUserSummary(sender.member)
   }
+  if (
+    senderUser !== null &&
+    senderUser !== undefined &&
+    typeof senderUser === "object" &&
+    typeof senderUser.id === "number" &&
+    typeof senderUser.email === "string"
+  ) {
+    return mapUserSummary(senderUser)
+  }
   return null
+}
+
+function mapSystemMessage(
+  dto: ApiChatMessageDto
+): ChatSystemMessageMetadata | null {
+  if (
+    typeof dto.systemType !== "string" ||
+    !VALID_SYSTEM_MESSAGE_KINDS.has(dto.systemType)
+  ) {
+    return null
+  }
+
+  const username =
+    typeof dto.systemPayload?.username === "string"
+      ? dto.systemPayload.username.trim()
+      : ""
+  const email =
+    typeof dto.systemPayload?.email === "string"
+      ? dto.systemPayload.email.trim()
+      : ""
+  const targetDisplayName = username || email
+
+  if (!targetDisplayName) {
+    return null
+  }
+
+  return Object.freeze({
+    kind: dto.systemType as ChatSystemMessageKind,
+    targetDisplayName,
+  })
 }
 
 function isExpandedChatMemberDto(
@@ -219,11 +264,12 @@ export class ChatMapper {
       iri: dto["@id"] ?? `/core-api/messages/${dto.id}`,
       chatIri: dto.chat,
       content: dto.content,
-      sender: mapMessageSender(dto.sender),
+      sender: mapMessageSender(dto.sender, dto.senderUser),
       createdAt: requireUtcIsoString(dto.createdAt, "createdAt"),
       updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
       isDeleted: Boolean(dto.isDeleted),
       parentIri: normalizeParentIri(dto.parent),
+      systemMessage: mapSystemMessage(dto),
     })
   }
 

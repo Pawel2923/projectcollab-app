@@ -12,6 +12,7 @@ import {
   isMessageEdited,
   isOwnMessage,
   isSameSenderGroup,
+  isSystemMessage,
   orderMessagesChronologically,
   prependOlderMessages,
   shouldShowDateSeparator,
@@ -229,6 +230,33 @@ describe("chat-messages domain service", () => {
       expect(isMessageEdited(own)).toBe(false)
       expect(isMessageEdited(ownEdited)).toBe(true)
       expect(isMessageEdited(ownDeleted)).toBe(false)
+    })
+
+    it("treats system messages as non-editable, non-deletable, non-replyable, and ungrouped", () => {
+      const regularOwn = makeMessage({
+        id: 1,
+        sender: { id: 42, email: "me@example.com", username: "Me" },
+      })
+      const systemMsg = makeMessage({
+        id: 2,
+        sender: { id: 42, email: "me@example.com", username: "Me" },
+        systemMessage: {
+          kind: "member_joined",
+          targetDisplayName: "Carol Danvers",
+        },
+      })
+      const followUpOwn = makeMessage({
+        id: 3,
+        sender: { id: 42, email: "me@example.com", username: "Me" },
+      })
+
+      expect(isSystemMessage(regularOwn)).toBe(false)
+      expect(isSystemMessage(systemMsg)).toBe(true)
+      expect(canReplyToMessage(systemMsg)).toBe(false)
+      expect(canEditMessage(systemMsg, 42)).toBe(false)
+      expect(canDeleteMessage(systemMsg, 42)).toBe(false)
+      expect(isSameSenderGroup(systemMsg, regularOwn)).toBe(false)
+      expect(isSameSenderGroup(followUpOwn, systemMsg)).toBe(false)
     })
   })
 

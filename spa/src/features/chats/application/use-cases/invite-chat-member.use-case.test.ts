@@ -13,6 +13,7 @@ function createMockGateway(
     getChat: vi.fn(),
     createChat: vi.fn(),
     inviteMember: vi.fn(),
+    removeMember: vi.fn(),
     listMessages: vi.fn(),
     countMessages: vi.fn(),
     probeOlderMessages: vi.fn(),
@@ -24,12 +25,15 @@ function createMockGateway(
   }
 }
 
-function makeGroupChat(inviterRole: ChatRoleValue): Chat {
+function makeChat(
+  inviterRole: ChatRoleValue,
+  type: Chat["type"] = "group"
+): Chat {
   return {
     id: 22,
     iri: "/core-api/chats/22",
     name: "Core Devs",
-    type: "group",
+    type,
     organizationId: 1,
     organizationIri: "/core-api/organizations/1",
     chatMembers: [
@@ -52,40 +56,54 @@ function makeGroupChat(inviterRole: ChatRoleValue): Chat {
 }
 
 describe("InviteChatMemberUseCase", () => {
-  it("invites a new member when inviter has CREATOR, ADMIN, or MODERATOR role on a group chat", async () => {
-    const gateway = createMockGateway({
-      inviteMember: vi.fn().mockResolvedValue(ok(undefined)),
-    })
-    const useCase = new InviteChatMemberUseCase(gateway)
+  it("allows any group chat participant including regular MEMBER to invite an organization member", async () => {
+    for (const role of ["CREATOR", "ADMIN", "MODERATOR", "MEMBER"] as const) {
+      const gateway = createMockGateway({
+        inviteMember: vi.fn().mockResolvedValue(ok(undefined)),
+      })
+      const useCase = new InviteChatMemberUseCase(gateway)
 
-    const result = await useCase.execute({
-      chat: makeGroupChat("CREATOR"),
-      inviterUserId: 42,
-      targetUserId: 8,
-      targetUserIri: "/core-api/users/8",
-    })
+      const result = await useCase.execute({
+        chat: makeChat(role),
+        inviterUserId: 42,
+        targetUserId: 8,
+        targetUserIri: "/core-api/users/8",
+      })
 
-    expect(gateway.inviteMember).toHaveBeenCalledWith({
-      chatIri: "/core-api/chats/22",
-      memberUserIri: "/core-api/users/8",
-    })
-    expect(result).toEqual(ok(undefined))
+      expect(gateway.inviteMember).toHaveBeenCalledWith({
+        chatIri: "/core-api/chats/22",
+        memberUserIri: "/core-api/users/8",
+      })
+      expect(result).toEqual(ok(undefined))
+    }
   })
 
-  it("returns forbidden when inviter is only a regular MEMBER", async () => {
+  it("returns forbidden when inviter is not a participant or chat is not a group chat", async () => {
     const gateway = createMockGateway()
     const useCase = new InviteChatMemberUseCase(gateway)
 
-    const result = await useCase.execute({
-      chat: makeGroupChat("MEMBER"),
+    const nonParticipantResult = await useCase.execute({
+      chat: makeChat("MEMBER"),
+      inviterUserId: 999,
+      targetUserId: 8,
+      targetUserIri: "/core-api/users/8",
+    })
+    expect(nonParticipantResult.ok).toBe(false)
+    if (!nonParticipantResult.ok) {
+      expect(nonParticipantResult.error.kind).toBe("forbidden")
+    }
+
+    const directChatResult = await useCase.execute({
+      chat: makeChat("CREATOR", "direct"),
       inviterUserId: 42,
       targetUserId: 8,
       targetUserIri: "/core-api/users/8",
     })
-
+    expect(directChatResult.ok).toBe(false)
+    if (!directChatResult.ok) {
+      expect(directChatResult.error.kind).toBe("forbidden")
+    }
     expect(gateway.inviteMember).not.toHaveBeenCalled()
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.error.kind).toBe("forbidden")
   })
 
   it("returns member_already_in_chat when target user is already a chat member", async () => {
@@ -93,7 +111,7 @@ describe("InviteChatMemberUseCase", () => {
     const useCase = new InviteChatMemberUseCase(gateway)
 
     const result = await useCase.execute({
-      chat: makeGroupChat("ADMIN"),
+      chat: makeChat("MEMBER"),
       inviterUserId: 42,
       targetUserId: 7,
       targetUserIri: "/core-api/users/7",

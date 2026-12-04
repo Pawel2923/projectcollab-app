@@ -5,12 +5,17 @@ export type {
   ChatMessage,
   ChatParticipantCandidate,
   ChatRoleValue,
+  ChatSystemMessageKind,
+  ChatSystemMessageMetadata,
   ChatType,
   ChatUserSummary,
   GroupedOrganizationChats,
 } from "./domain/models/chat"
 export { parseChatId } from "./domain/services/chat-selection"
-export { getChatDisplayName } from "./domain/services/chat-naming"
+export {
+  getChatDisplayName,
+  isDefaultGeneralChatName,
+} from "./domain/services/chat-naming"
 
 // Application query keys
 export { chatKeys } from "./application/chat-keys"

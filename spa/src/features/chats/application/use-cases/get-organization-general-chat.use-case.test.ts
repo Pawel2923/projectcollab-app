@@ -11,6 +11,7 @@ function createMockGateway(): ChatGatewayPort {
     getChat: vi.fn(),
     createChat: vi.fn(),
     inviteMember: vi.fn(),
+    removeMember: vi.fn(),
     listMessages: vi.fn(),
     countMessages: vi.fn(),
     probeOlderMessages: vi.fn(),

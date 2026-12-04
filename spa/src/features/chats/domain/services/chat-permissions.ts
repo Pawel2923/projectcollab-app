@@ -1,5 +1,6 @@
 import type {
   Chat,
+  ChatMember,
   ChatParticipantCandidate,
   ChatRoleValue,
 } from "../models/chat"
@@ -8,7 +9,12 @@ const INVITE_ALLOWED_ROLES: ReadonlySet<ChatRoleValue> = new Set([
   "CREATOR",
   "ADMIN",
   "MODERATOR",
+  "MEMBER",
 ])
+
+export function isChatParticipant(chat: Chat, userId: number): boolean {
+  return chat.chatMembers.some((cm) => cm.member.id === userId)
+}
 
 export function getUserChatRole(
   chat: Chat,
@@ -24,6 +30,30 @@ export function canInviteMembersToChat(chat: Chat, userId: number): boolean {
   }
   const role = getUserChatRole(chat, userId)
   return role !== null && INVITE_ALLOWED_ROLES.has(role)
+}
+
+export function canRemoveMembersFromChat(chat: Chat, userId: number): boolean {
+  if (chat.type !== "group") {
+    return false
+  }
+  return getUserChatRole(chat, userId) === "CREATOR"
+}
+
+export function canRemoveChatParticipant(
+  chat: Chat,
+  actorUserId: number,
+  targetMembership: ChatMember
+): boolean {
+  if (!canRemoveMembersFromChat(chat, actorUserId)) {
+    return false
+  }
+  if (
+    targetMembership.member.id === actorUserId ||
+    targetMembership.role === "CREATOR"
+  ) {
+    return false
+  }
+  return chat.chatMembers.some((cm) => cm.id === targetMembership.id)
 }
 
 function matchesCandidateQuery(

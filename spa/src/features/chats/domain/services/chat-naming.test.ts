@@ -6,6 +6,7 @@ import {
   categorizeOrganizationChats,
   getChatDisplayName,
   getDirectChatOtherParticipants,
+  isDefaultGeneralChatName,
   isGeneratedDirectChatName,
 } from "./chat-naming"
 
@@ -99,6 +100,35 @@ describe("chat-naming domain service", () => {
       expect(getChatDisplayName(namedDm, 42)).toBe("1:1 Sync")
       expect(getChatDisplayName(group, 42)).toBe("Frontend Team")
       expect(getChatDisplayName(general, 42)).toBe("Ogólny")
+    })
+
+    it("localizes default general chat names when generalChatLabel is provided while keeping custom general names", () => {
+      const plGeneral = makeChat({ id: 1, name: "Ogólny", type: "general" })
+      const keyGeneral = makeChat({ id: 2, name: "general", type: "general" })
+      const customGeneral = makeChat({
+        id: 3,
+        name: "Announcements",
+        type: "general",
+      })
+
+      expect(isDefaultGeneralChatName("Ogólny")).toBe(true)
+      expect(isDefaultGeneralChatName("general")).toBe(true)
+      expect(isDefaultGeneralChatName("General")).toBe(true)
+      expect(isDefaultGeneralChatName("Announcements")).toBe(false)
+
+      expect(getChatDisplayName(plGeneral, 42, "General")).toBe("General")
+      expect(getChatDisplayName(keyGeneral, 42, "Ogólny")).toBe("Ogólny")
+      expect(getChatDisplayName(customGeneral, 42, "General")).toBe(
+        "Announcements"
+      )
+
+      const filteredEnglish = categorizeOrganizationChats(
+        [plGeneral],
+        42,
+        "gen",
+        "General"
+      )
+      expect(filteredEnglish.general.map((c) => c.id)).toEqual([1])
     })
 
     it("joins up to 3 other participants with ellipsis when more exist", () => {

@@ -13,6 +13,7 @@ function createMockApiClient() {
     get: ReturnType<typeof vi.fn>
     post: ReturnType<typeof vi.fn>
     patch: ReturnType<typeof vi.fn>
+    delete: ReturnType<typeof vi.fn>
   }
 }
 
@@ -396,6 +397,39 @@ describe("HttpChatGateway", () => {
     if (result.ok) {
       expect(result.value.content).toBe("Edited hello")
       expect(result.value.updatedAt).toBe("2026-12-03T10:10:00Z")
+    }
+  })
+
+  it("removes a chat participant via DELETE /core-api/chat_members/{id} and maps 400/403/404 errors", async () => {
+    const mockClient = createMockApiClient()
+    mockClient.delete
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(createApiError(403, null, "Forbidden"))
+      .mockRejectedValueOnce(createApiError(404, null, "Not found"))
+      .mockRejectedValueOnce(
+        createApiError(400, null, "Group chat creator cannot be removed.")
+      )
+
+    const gateway = new HttpChatGateway({ apiClient: mockClient })
+
+    const okResult = await gateway.removeMember({ chatMemberId: 102 })
+    const forbiddenResult = await gateway.removeMember({ chatMemberId: 102 })
+    const notFoundResult = await gateway.removeMember({ chatMemberId: 999 })
+    const badRequestResult = await gateway.removeMember({ chatMemberId: 101 })
+
+    expect(mockClient.delete).toHaveBeenNthCalledWith(
+      1,
+      "/core-api/chat_members/102"
+    )
+    expect(okResult).toEqual({ ok: true, value: undefined })
+    expect(forbiddenResult.ok).toBe(false)
+    if (!forbiddenResult.ok)
+      expect(forbiddenResult.error.kind).toBe("forbidden")
+    expect(notFoundResult.ok).toBe(false)
+    if (!notFoundResult.ok) expect(notFoundResult.error.kind).toBe("not_found")
+    expect(badRequestResult.ok).toBe(false)
+    if (!badRequestResult.ok) {
+      expect(badRequestResult.error.kind).toBe("validation_error")
     }
   })
 })

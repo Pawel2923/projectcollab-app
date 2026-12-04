@@ -7,9 +7,12 @@ import type {
 } from "../models/chat"
 import {
   canInviteMembersToChat,
+  canRemoveChatParticipant,
+  canRemoveMembersFromChat,
   filterEligibleChatCandidates,
   filterInvitableChatCandidates,
   getUserChatRole,
+  isChatParticipant,
 } from "./chat-permissions"
 
 function makeChatWithRole(
@@ -39,17 +42,19 @@ function makeChatWithRole(
 }
 
 describe("chat-permissions domain service", () => {
-  describe("getUserChatRole", () => {
+  describe("getUserChatRole & isChatParticipant", () => {
     it("returns the matching member role or null when not a member", () => {
       const chat = makeChatWithRole("group", "ADMIN", [42, 7])
       expect(getUserChatRole(chat, 42)).toBe("ADMIN")
       expect(getUserChatRole(chat, 7)).toBe("MEMBER")
       expect(getUserChatRole(chat, 99)).toBeNull()
+      expect(isChatParticipant(chat, 42)).toBe(true)
+      expect(isChatParticipant(chat, 99)).toBe(false)
     })
   })
 
   describe("canInviteMembersToChat", () => {
-    it("grants invite permission on group chats to CREATOR, ADMIN, and MODERATOR only", () => {
+    it("grants invite permission on group chats to any participant with a valid chat role", () => {
       expect(
         canInviteMembersToChat(makeChatWithRole("group", "CREATOR"), 42)
       ).toBe(true)
@@ -61,10 +66,13 @@ describe("chat-permissions domain service", () => {
       ).toBe(true)
       expect(
         canInviteMembersToChat(makeChatWithRole("group", "MEMBER"), 42)
-      ).toBe(false)
+      ).toBe(true)
       expect(canInviteMembersToChat(makeChatWithRole("group", null), 42)).toBe(
         false
       )
+      expect(
+        canInviteMembersToChat(makeChatWithRole("group", "MEMBER"), 999)
+      ).toBe(false)
     })
 
     it("denies invite permission on direct and general chats even for CREATOR", () => {
@@ -73,6 +81,41 @@ describe("chat-permissions domain service", () => {
       ).toBe(false)
       expect(
         canInviteMembersToChat(makeChatWithRole("general", "CREATOR"), 42)
+      ).toBe(false)
+    })
+  })
+
+  describe("canRemoveMembersFromChat & canRemoveChatParticipant", () => {
+    it("allows only the group chat CREATOR to remove other non-creator participants", () => {
+      const groupChat = makeChatWithRole("group", "CREATOR", [42, 7])
+      const creatorMembership = groupChat.chatMembers[0]!
+      const bobMembership = groupChat.chatMembers[1]!
+
+      expect(canRemoveMembersFromChat(groupChat, 42)).toBe(true)
+      expect(canRemoveChatParticipant(groupChat, 42, bobMembership)).toBe(true)
+      expect(canRemoveChatParticipant(groupChat, 42, creatorMembership)).toBe(
+        false
+      )
+    })
+
+    it("denies participant removal for ADMIN, MODERATOR, MEMBER, outsiders, and non-group chats", () => {
+      for (const role of ["ADMIN", "MODERATOR", "MEMBER"] as const) {
+        const chat = makeChatWithRole("group", role, [42, 7])
+        const bobMembership = chat.chatMembers[1]!
+        expect(canRemoveMembersFromChat(chat, 42)).toBe(false)
+        expect(canRemoveChatParticipant(chat, 42, bobMembership)).toBe(false)
+      }
+
+      const directChat = makeChatWithRole("direct", "CREATOR", [42, 7])
+      expect(canRemoveMembersFromChat(directChat, 42)).toBe(false)
+      expect(
+        canRemoveChatParticipant(directChat, 42, directChat.chatMembers[1]!)
+      ).toBe(false)
+
+      const generalChat = makeChatWithRole("general", "CREATOR", [42, 7])
+      expect(canRemoveMembersFromChat(generalChat, 42)).toBe(false)
+      expect(
+        canRemoveChatParticipant(generalChat, 42, generalChat.chatMembers[1]!)
       ).toBe(false)
     })
   })

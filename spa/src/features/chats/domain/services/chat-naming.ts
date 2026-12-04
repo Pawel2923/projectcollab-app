@@ -9,6 +9,17 @@ export const DIRECT_CHAT_KEY_PREFIX = "__dm__:"
 const GENERATED_DM_NAME_PATTERN = /^__dm__:\d+:\d+(?::.+)?$/
 const MAX_DIRECT_DISPLAY_PARTICIPANTS = 3
 
+const DEFAULT_GENERAL_CHAT_NAMES: ReadonlySet<string> = new Set([
+  "",
+  "general",
+  "ogólny",
+  "ogolny",
+])
+
+export function isDefaultGeneralChatName(name: string): boolean {
+  return DEFAULT_GENERAL_CHAT_NAMES.has(name.trim().toLowerCase())
+}
+
 export function buildDirectChatInternalName(
   firstUserId: number,
   secondUserId: number
@@ -34,7 +45,19 @@ export function getDirectChatOtherParticipants(
     .map((chatMember) => chatMember.member)
 }
 
-export function getChatDisplayName(chat: Chat, currentUserId: number): string {
+export function getChatDisplayName(
+  chat: Chat,
+  currentUserId: number,
+  generalChatLabel?: string
+): string {
+  if (
+    chat.type === "general" &&
+    generalChatLabel !== undefined &&
+    isDefaultGeneralChatName(chat.name)
+  ) {
+    return generalChatLabel
+  }
+
   if (chat.type !== "direct" || !isGeneratedDirectChatName(chat.name)) {
     return chat.name
   }
@@ -58,10 +81,11 @@ export function getChatDisplayName(chat: Chat, currentUserId: number): string {
 function compareChatsByDisplayName(
   a: Chat,
   b: Chat,
-  currentUserId: number
+  currentUserId: number,
+  generalChatLabel?: string
 ): number {
-  const nameA = getChatDisplayName(a, currentUserId)
-  const nameB = getChatDisplayName(b, currentUserId)
+  const nameA = getChatDisplayName(a, currentUserId, generalChatLabel)
+  const nameB = getChatDisplayName(b, currentUserId, generalChatLabel)
   const nameDiff = nameA.localeCompare(nameB, undefined, {
     sensitivity: "base",
   })
@@ -74,12 +98,13 @@ function compareChatsByDisplayName(
 export function categorizeOrganizationChats(
   chats: readonly Chat[],
   currentUserId: number,
-  searchQuery: string = ""
+  searchQuery: string = "",
+  generalChatLabel?: string
 ): GroupedOrganizationChats {
   const normalizedQuery = searchQuery.trim().toLowerCase()
   const filtered = normalizedQuery
     ? chats.filter((chat) =>
-        getChatDisplayName(chat, currentUserId)
+        getChatDisplayName(chat, currentUserId, generalChatLabel)
           .toLowerCase()
           .includes(normalizedQuery)
       )
@@ -104,9 +129,15 @@ export function categorizeOrganizationChats(
     }
   }
 
-  general.sort((a, b) => compareChatsByDisplayName(a, b, currentUserId))
-  direct.sort((a, b) => compareChatsByDisplayName(a, b, currentUserId))
-  group.sort((a, b) => compareChatsByDisplayName(a, b, currentUserId))
+  general.sort((a, b) =>
+    compareChatsByDisplayName(a, b, currentUserId, generalChatLabel)
+  )
+  direct.sort((a, b) =>
+    compareChatsByDisplayName(a, b, currentUserId, generalChatLabel)
+  )
+  group.sort((a, b) =>
+    compareChatsByDisplayName(a, b, currentUserId, generalChatLabel)
+  )
 
   return Object.freeze({
     general: Object.freeze(general),

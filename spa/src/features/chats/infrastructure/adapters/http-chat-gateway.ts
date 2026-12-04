@@ -15,6 +15,7 @@ import {
   type GetChatError,
   type GetChatMessageError,
   type InviteChatMemberError,
+  type RemoveChatMemberError,
   type SendChatMessageError,
 } from "../../domain/errors/chat-error"
 import type {
@@ -31,6 +32,7 @@ import type {
   ListChatMessagesWindowParams,
   ListUserOrganizationChatsParams,
   ProbeOlderMessagesParams,
+  RemoveChatMemberCommand,
   SendChatMessageCommand,
 } from "../../domain/ports/chat-gateway.port"
 import type {
@@ -139,6 +141,27 @@ function mapInviteMemberApiError(
   return mapped
 }
 
+function mapRemoveMemberApiError(
+  error: unknown,
+  fallbackMessage: string
+): RemoveChatMemberError {
+  if (isApiError(error) && error.status === 400) {
+    return createChatValidationError(
+      [{ propertyPath: "chatMember", message: error.message }],
+      error.message
+    )
+  }
+
+  const mapped = mapCommonApiError(error, fallbackMessage)
+  if (
+    mapped.kind === "chat_name_conflict" ||
+    mapped.kind === "member_already_in_chat"
+  ) {
+    return createUnexpectedChatError(mapped.message)
+  }
+  return mapped
+}
+
 function mapMessageMutationApiError(
   error: unknown,
   fallbackMessage: string
@@ -236,6 +259,21 @@ export class HttpChatGateway implements ChatGatewayPort {
       return ok(undefined)
     } catch (error: unknown) {
       return err(mapInviteMemberApiError(error, "Failed to invite chat member"))
+    }
+  }
+
+  public async removeMember(
+    command: RemoveChatMemberCommand
+  ): Promise<Result<void, RemoveChatMemberError>> {
+    try {
+      await this.client.delete<unknown>(
+        `/core-api/chat_members/${command.chatMemberId}`
+      )
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(
+        mapRemoveMemberApiError(error, "Failed to remove chat participant")
+      )
     }
   }
 
