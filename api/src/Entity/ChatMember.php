@@ -3,9 +3,12 @@
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\NotExposed;
 use ApiPlatform\Metadata\Post;
 use App\Repository\ChatMemberRepository;
 use App\State\ChatMember\ChatMemberInviteProcessor;
+use App\State\ChatMember\ChatMemberRemoveProcessor;
 use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
@@ -15,9 +18,20 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: ChatMemberRepository::class)]
 #[ApiResource(
     operations: [
+        new NotExposed(
+            uriTemplate: '/chat_members/{id}',
+            requirements: ['id' => '\\d+'],
+        ),
         new Post(
+            uriTemplate: '/chat_members',
             security: "is_granted('ROLE_USER')",
             processor: ChatMemberInviteProcessor::class
+        ),
+        new Delete(
+            uriTemplate: '/chat_members/{id}',
+            requirements: ['id' => '\\d+'],
+            security: "is_granted('CHAT_REMOVE_MEMBER', object.getChat())",
+            processor: ChatMemberRemoveProcessor::class
         )
     ],
     denormalizationContext: ['groups' => ['chatMember:create']]
@@ -36,11 +50,11 @@ class ChatMember
     private ?Chat $chat = null;
 
     #[ORM\ManyToOne]
-    #[Groups(['message:read', 'chat:read', 'chat:read', 'chatMember:create'])]
+    #[Groups(['message:read', 'chat:read', 'chatMember:create'])]
     private ?User $member = null;
 
     #[ORM\ManyToOne]
-    #[Groups(['chat:read', 'chat:read'])]
+    #[Groups(['chat:read'])]
     private ?ChatRole $role = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]

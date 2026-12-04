@@ -91,6 +91,7 @@ class Chat
     public const string TYPE_GENERAL = 'general';
     public const string TYPE_GROUP = 'group';
     public const string TYPE_DIRECT = 'direct';
+    public const string DEFAULT_GENERAL_NAME = 'general';
 
     /**
      * @var list<string>
