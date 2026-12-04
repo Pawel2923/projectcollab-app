@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderKanban,
+  MessageSquare,
   Settings,
   Users,
 } from "lucide-react"
@@ -158,6 +159,21 @@ export function OrganizationSideNav({
             <span className="whitespace-nowrap">{m.org_nav_projects()}</span>
           </a>
           <Link
+            to="/organizations/$organizationId/chats"
+            params={{ organizationId: orgIdParam }}
+            className={mobileNavItemBase}
+            activeProps={{
+              className: mobileNavItemActive,
+              "aria-current": "page",
+            }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
+            }}
+          >
+            <MessageSquare className="size-4" aria-hidden="true" />
+            <span className="whitespace-nowrap">{m.org_nav_chats()}</span>
+          </Link>
+          <Link
             to="/organizations/$organizationId/members"
             params={{ organizationId: orgIdParam }}
             className={mobileNavItemBase}
@@ -309,6 +325,32 @@ export function OrganizationSideNav({
                   <span className="truncate">{m.org_nav_projects()}</span>
                 )}
               </a>
+            )}
+
+            {renderDesktopItem(
+              "chats",
+              m.org_nav_chats(),
+              <Link
+                to="/organizations/$organizationId/chats"
+                params={{ organizationId: orgIdParam }}
+                className={cn(
+                  spaNavItemBase,
+                  !isExpanded && "justify-center px-0"
+                )}
+                activeProps={{
+                  className: spaNavItemActive,
+                  "aria-current": "page",
+                }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
+                aria-label={!isExpanded ? m.org_nav_chats() : undefined}
+              >
+                <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
+                {isExpanded && (
+                  <span className="truncate">{m.org_nav_chats()}</span>
+                )}
+              </Link>
             )}
 
             {renderDesktopItem(
