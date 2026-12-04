@@ -1,0 +1,57 @@
+import type { UtcIsoString } from "@/shared/datetime"
+
+export type ChatType = "general" | "direct" | "group"
+
+export type ChatRoleValue = "CREATOR" | "ADMIN" | "MODERATOR" | "MEMBER"
+
+export interface ChatUserSummary {
+  readonly id: number
+  readonly email: string
+  readonly username?: string
+}
+
+export interface ChatMember {
+  readonly id: number
+  readonly chatIri: string
+  readonly member: ChatUserSummary
+  readonly role: ChatRoleValue | null
+  readonly joinedAt: UtcIsoString
+}
+
+export interface Chat {
+  readonly id: number
+  readonly iri: string
+  readonly name: string
+  readonly type: ChatType
+  readonly organizationIri: string
+  readonly chatMembers: readonly ChatMember[]
+}
+
+export interface ChatMessage {
+  readonly id: number
+  readonly iri: string
+  readonly chatIri: string
+  readonly content: string
+  readonly sender: ChatUserSummary | null
+  readonly createdAt: UtcIsoString
+  readonly updatedAt: UtcIsoString | null
+  readonly isDeleted: boolean
+  readonly parentIri: string | null
+}
+
+export interface OlderMessagesProbe {
+  readonly latestMessage: ChatMessage | null
+  readonly totalOlderMessages: number
+}
+
+export interface InitialChatMessagesBatch {
+  readonly messages: readonly ChatMessage[]
+  readonly remainingOlderMessages: number
+  readonly oldestLoadedDateIso: UtcIsoString
+}
+
+export interface OlderChatMessagesBatch {
+  readonly messages: readonly ChatMessage[]
+  readonly remainingOlderMessages: number
+  readonly oldestLoadedDateIso: UtcIsoString
+}
