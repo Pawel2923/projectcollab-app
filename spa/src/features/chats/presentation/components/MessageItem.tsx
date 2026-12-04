@@ -11,6 +11,7 @@ import type { Result } from "@/shared/result"
 import type { EditChatMessageError } from "../../domain/errors/chat-error"
 import type { ChatMessage } from "../../domain/models/chat"
 import { isMessageEdited } from "../../domain/services/chat-messages"
+import { formatSystemChatMessage } from "../format-chat-system-message"
 import { MessageEditForm } from "./MessageEditForm"
 import { MessageMenu } from "./MessageMenu"
 import { ReplyIndicator } from "./ReplyIndicator"
@@ -63,6 +64,28 @@ export function MessageItem({
       })
     : ""
 
+  if (message.systemMessage) {
+    const formattedSystemText = formatSystemChatMessage(message.systemMessage)
+    return (
+      <div
+        id={`message-${message.id}`}
+        className={cn(
+          "my-1 flex justify-center px-4",
+          isHighlighted && "rounded-lg bg-primary/10 py-1"
+        )}
+      >
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-muted/70 px-3 py-1 text-center text-xs text-muted-foreground">
+          <span className="break-words">{formattedSystemText}</span>
+          {formattedTime && (
+            <time dateTime={message.createdAt} className="shrink-0 text-[10px]">
+              {formattedTime}
+            </time>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   const handleClickParent =
     parentMessage && onScrollToMessage
       ? () => onScrollToMessage(parentMessage.id)
@@ -107,7 +130,7 @@ export function MessageItem({
           isMe ? "items-end" : "items-start"
         )}
       >
-        {showHeader && !isMe && sender && (
+        {showHeader && !isMe && (
           <span className="mb-1 ml-1 text-xs text-muted-foreground">
             {senderDisplayName}
           </span>

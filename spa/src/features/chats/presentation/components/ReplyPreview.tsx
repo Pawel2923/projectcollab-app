@@ -4,6 +4,7 @@ import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
 import type { ChatMessage } from "../../domain/models/chat"
 import { truncateReplySnippet } from "../../domain/services/chat-messages"
+import { formatChatMessageText } from "../format-chat-system-message"
 
 export interface ReplyPreviewProps {
   readonly message: ChatMessage
@@ -24,7 +25,7 @@ export function ReplyPreview({ message, onCancel }: ReplyPreviewProps) {
         <div className="truncate text-sm text-muted-foreground">
           {message.isDeleted
             ? m.chat_message_deleted()
-            : truncateReplySnippet(message.content, 80)}
+            : truncateReplySnippet(formatChatMessageText(message), 80)}
         </div>
       </div>
       <Button

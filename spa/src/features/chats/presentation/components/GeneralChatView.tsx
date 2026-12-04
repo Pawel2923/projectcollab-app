@@ -4,6 +4,7 @@ import { useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { Button, Card, CardContent } from "@/shared/ui"
 import type { Chat, ChatMessage } from "../../domain/models/chat"
+import { getChatDisplayName } from "../../domain/services/chat-naming"
 import { useChatMessagesController } from "../hooks/use-chat-messages"
 import { useOrganizationGeneralChatQuery } from "../hooks/use-organization-general-chat"
 import { MessageInput } from "./MessageInput"
@@ -96,7 +97,13 @@ function GeneralChatRoom({ chat, currentUserId }: GeneralChatRoomProps) {
             <Hash className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold">{chat.name}</h1>
+            <h1 className="truncate text-base font-semibold">
+              {getChatDisplayName(
+                chat,
+                currentUserId,
+                m.chat_general_default_name()
+              )}
+            </h1>
             <p className="truncate text-xs text-muted-foreground">
               {m.chat_general_header_subtitle()}
             </p>

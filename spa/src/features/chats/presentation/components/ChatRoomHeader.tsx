@@ -1,19 +1,7 @@
 import { Hash, UserPlus, Users } from "lucide-react"
-import {
-  Avatar,
-  generateUserInitials,
-  getUserDisplayName,
-} from "@/features/authentication"
+import { Avatar, generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/shared/ui"
+import { Button } from "@/shared/ui"
 import type { Chat } from "../../domain/models/chat"
 import {
   getChatDisplayName,
@@ -25,6 +13,7 @@ export interface ChatRoomHeaderProps {
   readonly chat: Chat
   readonly currentUserId: number
   readonly onOpenInviteDialog?: () => void
+  readonly onOpenParticipantsDialog?: () => void
 }
 
 function formatGroupMemberCount(count: number): string {
@@ -38,8 +27,13 @@ export function ChatRoomHeader({
   chat,
   currentUserId,
   onOpenInviteDialog,
+  onOpenParticipantsDialog,
 }: ChatRoomHeaderProps) {
-  const displayName = getChatDisplayName(chat, currentUserId)
+  const displayName = getChatDisplayName(
+    chat,
+    currentUserId,
+    m.chat_general_default_name()
+  )
   const otherParticipants = getDirectChatOtherParticipants(chat, currentUserId)
   const primaryDirectParticipant = otherParticipants[0] ?? null
   const canInvite = canInviteMembersToChat(chat, currentUserId)
@@ -80,46 +74,16 @@ export function ChatRoomHeader({
 
       <div className="flex shrink-0 items-center gap-2">
         {chat.type === "group" && chat.chatMembers.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label={m.chat_participants_button_aria_label()}
-                />
-              }
-            >
-              <Users className="size-4" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {chat.chatMembers.length}
-              </span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>
-                  {m.chat_participants_title()} ({chat.chatMembers.length})
-                </DropdownMenuLabel>
-                {chat.chatMembers.map((chatMember) => {
-                  const memberName = getUserDisplayName(chatMember.member)
-                  return (
-                    <DropdownMenuItem
-                      key={chatMember.id}
-                      className="pointer-events-none gap-2"
-                    >
-                      <Avatar
-                        initials={generateUserInitials(chatMember.member)}
-                        size="small"
-                        ariaLabel={memberName}
-                      />
-                      <span className="truncate text-sm">{memberName}</span>
-                    </DropdownMenuItem>
-                  )
-                })}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onOpenParticipantsDialog}
+            aria-label={m.chat_participants_button_aria_label()}
+          >
+            <Users className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{chat.chatMembers.length}</span>
+          </Button>
         )}
 
         {canInvite && onOpenInviteDialog && (

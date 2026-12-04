@@ -115,7 +115,7 @@ describe("OrganizationOverviewView", () => {
     expect(html).toContain("Web Portal")
     expect(html).toContain('href="/organizations/7/projects/101/summary"')
     expect(html).toContain('href="/organizations/7/projects"')
-    expect(html).toContain("General")
+    expect(html).toContain(m.chat_general_default_name())
     expect(html).toContain("Release Squad")
     expect(html).toContain("Member")
     expect(html).not.toContain("__dm__:42:43")

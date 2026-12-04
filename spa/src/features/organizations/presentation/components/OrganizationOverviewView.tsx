@@ -7,6 +7,7 @@ import {
   Users,
 } from "lucide-react"
 import { useUserContext } from "@/features/authentication"
+import { isDefaultGeneralChatName } from "@/features/chats"
 import { m } from "@/paraglide/messages"
 import { parseUtcInstant, type UtcIsoString } from "@/shared/datetime"
 import { getAppLocale } from "@/shared/i18n"
@@ -126,6 +127,10 @@ function resolveChatSummaryDisplayName(
   chat: OrganizationChatSummary,
   currentUserId: number | null
 ): string {
+  if (chat.type === "general" && isDefaultGeneralChatName(chat.name)) {
+    return m.chat_general_default_name()
+  }
+
   const trimmedName = chat.name.trim()
   if (
     chat.type !== "direct" ||

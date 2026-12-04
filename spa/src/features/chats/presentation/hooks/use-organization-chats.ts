@@ -24,14 +24,23 @@ import {
   type InviteChatMemberInput,
 } from "../../application/use-cases/invite-chat-member.use-case"
 import { listUserOrganizationChatsUseCase } from "../../application/use-cases/list-user-organization-chats.use-case"
+import {
+  removeChatMemberUseCase,
+  type RemoveChatMemberInput,
+} from "../../application/use-cases/remove-chat-member.use-case"
 import type {
   ChatError,
   CreateChatError,
   GetChatError,
   InviteChatMemberError,
+  RemoveChatMemberError,
 } from "../../domain/errors/chat-error"
 import type { Chat, CreateDirectChatOutcome } from "../../domain/models/chat"
-import { upsertOrganizationChat } from "../../domain/services/chat-selection"
+import { isChatParticipant } from "../../domain/services/chat-permissions"
+import {
+  removeOrganizationChat,
+  upsertOrganizationChat,
+} from "../../domain/services/chat-selection"
 import { ChatMapper } from "../../infrastructure/mappers/chat.mapper"
 
 export function useUserOrganizationChatsQuery(
@@ -194,6 +203,36 @@ export function useInviteChatMemberMutation(
   })
 }
 
+export function useRemoveChatMemberMutation(
+  organizationId: number,
+  chatId: number,
+  currentUserId: number | null
+): UseMutationResult<
+  Result<void, RemoveChatMemberError>,
+  never,
+  RemoveChatMemberInput
+> {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input) => removeChatMemberUseCase.execute(input),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        return
+      }
+      void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chatId) })
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.messages(chatId),
+      })
+      if (currentUserId !== null) {
+        void queryClient.invalidateQueries({
+          queryKey: chatKeys.organizationChats(organizationId, currentUserId),
+        })
+      }
+    },
+  })
+}
+
 export function useOrganizationChatsRealtimeSync(
   organizationId: number,
   currentUserId: number | null
@@ -214,6 +253,20 @@ export function useOrganizationChatsRealtimeSync(
       }
       const mapped = ChatMapper.tryMapRealtimeChat(payload)
       if (!mapped || mapped.organizationId !== organizationId) {
+        return
+      }
+
+      if (!isChatParticipant(mapped, currentUserId)) {
+        queryClient.setQueryData<readonly Chat[]>(
+          chatKeys.organizationChats(organizationId, currentUserId),
+          (prev) => removeOrganizationChat(prev ?? [], mapped.id)
+        )
+        void queryClient.invalidateQueries({
+          queryKey: chatKeys.detail(mapped.id),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: organizationKeys.recentChats(organizationId),
+        })
         return
       }
 

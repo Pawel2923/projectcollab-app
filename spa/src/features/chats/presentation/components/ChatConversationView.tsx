@@ -4,17 +4,20 @@ import { MessageSquare, RefreshCw } from "lucide-react"
 import { useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
-import type { Chat, ChatMessage } from "../../domain/models/chat"
+import type { Chat, ChatMember, ChatMessage } from "../../domain/models/chat"
 import { useChatMessagesController } from "../hooks/use-chat-messages"
 import {
   useChatDetailQuery,
   useInviteChatMemberMutation,
+  useRemoveChatMemberMutation,
 } from "../hooks/use-organization-chats"
+import { ChatParticipantsDialog } from "./ChatParticipantsDialog"
 import { ChatRoomHeader } from "./ChatRoomHeader"
 import { InviteChatMemberDialog } from "./InviteChatMemberDialog"
 import { MessageInput } from "./MessageInput"
 import { MessageList } from "./MessageList"
 import { useChatsWorkspaceContext } from "./OrganizationChatsLayout"
+import { RemoveChatMemberDialog } from "./RemoveChatMemberDialog"
 
 export interface ChatConversationViewProps {
   readonly organizationId: number
@@ -35,6 +38,11 @@ function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
     chat.id,
     currentUserId
   )
+  const removeMemberMutation = useRemoveChatMemberMutation(
+    organizationId,
+    chat.id,
+    currentUserId
+  )
 
   const [replyingTo, setReplyingTo] = React.useState<ChatMessage | null>(null)
   const [editingMessageId, setEditingMessageId] = React.useState<number | null>(
@@ -45,6 +53,10 @@ function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
   >(null)
   const [deleteError, setDeleteError] = React.useState<string | null>(null)
   const [isInviteOpen, setIsInviteOpen] = React.useState(false)
+  const [isParticipantsOpen, setIsParticipantsOpen] = React.useState(false)
+  const [memberToRemove, setMemberToRemove] = React.useState<ChatMember | null>(
+    null
+  )
 
   const highlightTimeoutRef = React.useRef<ReturnType<
     typeof setTimeout
@@ -120,6 +132,7 @@ function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
         chat={chat}
         currentUserId={currentUserId}
         onOpenInviteDialog={() => setIsInviteOpen(true)}
+        onOpenParticipantsDialog={() => setIsParticipantsOpen(true)}
       />
 
       {deleteError && (
@@ -188,21 +201,50 @@ function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
       />
 
       {chat.type === "group" && (
-        <InviteChatMemberDialog
-          open={isInviteOpen}
-          onOpenChange={setIsInviteOpen}
-          chat={chat}
-          currentUserId={currentUserId}
-          candidates={workspace?.candidates ?? []}
-          onInvite={(candidate) =>
-            inviteMemberMutation.mutateAsync({
-              chat,
-              inviterUserId: currentUserId,
-              targetUserId: candidate.userId,
-              targetUserIri: candidate.userIri,
-            })
-          }
-        />
+        <>
+          <ChatParticipantsDialog
+            open={isParticipantsOpen}
+            onOpenChange={setIsParticipantsOpen}
+            chat={chat}
+            currentUserId={currentUserId}
+            onRequestRemoveMember={(member) => {
+              setIsParticipantsOpen(false)
+              setMemberToRemove(member)
+            }}
+          />
+
+          <RemoveChatMemberDialog
+            member={memberToRemove}
+            onOpenChange={(open) => {
+              if (!open) {
+                setMemberToRemove(null)
+              }
+            }}
+            onConfirm={(member) =>
+              removeMemberMutation.mutateAsync({
+                chat,
+                actorUserId: currentUserId,
+                chatMemberId: member.id,
+              })
+            }
+          />
+
+          <InviteChatMemberDialog
+            open={isInviteOpen}
+            onOpenChange={setIsInviteOpen}
+            chat={chat}
+            currentUserId={currentUserId}
+            candidates={workspace?.candidates ?? []}
+            onInvite={(candidate) =>
+              inviteMemberMutation.mutateAsync({
+                chat,
+                inviterUserId: currentUserId,
+                targetUserId: candidate.userId,
+                targetUserIri: candidate.userIri,
+              })
+            }
+          />
+        </>
       )}
     </div>
   )

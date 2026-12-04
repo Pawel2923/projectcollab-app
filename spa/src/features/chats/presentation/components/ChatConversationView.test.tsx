@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 import { m } from "@/paraglide/messages"
 import type { UtcIsoString } from "@/shared/datetime"
+import { setAppLocale } from "@/shared/i18n"
 import { chatKeys } from "../../application/chat-keys"
 import type {
   Chat,
@@ -143,6 +144,50 @@ describe("ChatConversationView", () => {
     expect(html).toContain(`(${m.chat_message_edited()})`)
   })
 
+  it("renders group chat invite button for regular MEMBER participants as well", () => {
+    const queryClient = createSeededQueryClient()
+    const groupChat: Chat = {
+      id: 25,
+      iri: "/core-api/chats/25",
+      name: "QA Guild",
+      type: "group",
+      organizationId: 7,
+      organizationIri: "/core-api/organizations/7",
+      chatMembers: [
+        {
+          id: 1,
+          chatIri: "/core-api/chats/25",
+          member: { id: 20, email: "alice@example.com", username: "Alice" },
+          role: "CREATOR",
+          joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+        },
+        {
+          id: 2,
+          chatIri: "/core-api/chats/25",
+          member: { id: 10, email: "me@example.com", username: "CurrentUser" },
+          role: "MEMBER",
+          joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+        },
+      ],
+    }
+
+    queryClient.setQueryData(chatKeys.detail(25), groupChat)
+    queryClient.setQueryData(chatKeys.messages(25), {
+      messages: [],
+      remainingOlderMessages: 0,
+      oldestLoadedDateIso: "2026-12-03T00:00:00.000Z" as UtcIsoString,
+    } satisfies InitialChatMessagesBatch)
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ChatConversationView organizationId={7} chatId={25} />
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain("QA Guild")
+    expect(html).toContain(m.chat_invite_member_button())
+  })
+
   it("hides the invite button on direct chats and displays the other participant's name", () => {
     const queryClient = createSeededQueryClient()
     const directChat: Chat = {
@@ -187,5 +232,79 @@ describe("ChatConversationView", () => {
     expect(html).toContain("alice@example.com")
     expect(html).not.toContain("__dm__:10:20")
     expect(html).not.toContain(m.chat_invite_member_button())
+  })
+
+  it("localizes the General chat title and system join/remove messages to the active user language", async () => {
+    const queryClient = createSeededQueryClient()
+    const generalChatFromPolishDb: Chat = {
+      id: 21,
+      iri: "/core-api/chats/21",
+      name: "Ogólny",
+      type: "general",
+      organizationId: 7,
+      organizationIri: "/core-api/organizations/7",
+      chatMembers: [
+        {
+          id: 1,
+          chatIri: "/core-api/chats/21",
+          member: { id: 10, email: "me@example.com", username: "CurrentUser" },
+          role: "CREATOR",
+          joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+        },
+      ],
+    }
+
+    queryClient.setQueryData(chatKeys.detail(21), generalChatFromPolishDb)
+    queryClient.setQueryData(chatKeys.messages(21), {
+      messages: [
+        makeMessage({
+          id: 11,
+          chatIri: "/core-api/chats/21",
+          content: "@Carol Danvers dołączył(a) do czatu",
+          systemMessage: {
+            kind: "member_joined",
+            targetDisplayName: "Carol Danvers",
+          },
+        }),
+        makeMessage({
+          id: 12,
+          chatIri: "/core-api/chats/21",
+          content: "@Bob Builder został(a) usunięty(a) z czatu",
+          systemMessage: {
+            kind: "member_removed",
+            targetDisplayName: "Bob Builder",
+          },
+        }),
+      ],
+      remainingOlderMessages: 0,
+      oldestLoadedDateIso: "2026-12-03T00:00:00.000Z" as UtcIsoString,
+    } satisfies InitialChatMessagesBatch)
+
+    try {
+      await setAppLocale("en")
+      const englishHtml = renderToString(
+        <QueryClientProvider client={queryClient}>
+          <ChatConversationView organizationId={7} chatId={21} />
+        </QueryClientProvider>
+      )
+
+      expect(englishHtml).toContain("General")
+      expect(englishHtml).not.toContain("Ogólny")
+      expect(englishHtml).toContain("@Carol Danvers joined the chat")
+      expect(englishHtml).toContain("@Bob Builder was removed from the chat")
+
+      await setAppLocale("pl")
+      const polishHtml = renderToString(
+        <QueryClientProvider client={queryClient}>
+          <ChatConversationView organizationId={7} chatId={21} />
+        </QueryClientProvider>
+      )
+
+      expect(polishHtml).toContain("Ogólny")
+      expect(polishHtml).toContain("@Carol Danvers dołączył(a) do czatu")
+      expect(polishHtml).toContain("@Bob Builder został(a) usunięty(a) z czatu")
+    } finally {
+      await setAppLocale("pl")
+    }
   })
 })
