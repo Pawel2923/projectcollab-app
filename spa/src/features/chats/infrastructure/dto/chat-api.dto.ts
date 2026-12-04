@@ -1,0 +1,56 @@
+export interface ApiHydraCollectionDto<T> {
+  readonly member?: readonly T[]
+  readonly "hydra:member"?: readonly T[]
+  readonly totalItems?: number
+  readonly "hydra:totalItems"?: number
+}
+
+export interface ApiChatUserDto {
+  readonly "@id"?: string
+  readonly id: number
+  readonly email: string
+  readonly username?: string | null
+}
+
+export interface ApiChatRoleDto {
+  readonly "@id"?: string
+  readonly value?: string | null
+}
+
+export interface ApiChatMemberDto {
+  readonly "@id"?: string
+  readonly id: number
+  readonly chat?: string
+  readonly member: ApiChatUserDto
+  readonly role?: ApiChatRoleDto | null
+  readonly joinedAt: string
+}
+
+export interface ApiChatDto {
+  readonly "@id"?: string
+  readonly id: number
+  readonly name: string
+  readonly type?: string
+  readonly organization?: string
+  readonly chatMembers?: readonly ApiChatMemberDto[]
+}
+
+export interface ApiChatMessageSenderDto {
+  readonly "@id"?: string
+  readonly member?: ApiChatUserDto | null
+}
+
+export type ApiChatMessageParentDto =
+  string | { readonly "@id"?: string | null } | null
+
+export interface ApiChatMessageDto {
+  readonly "@id"?: string
+  readonly id: number
+  readonly content: string
+  readonly chat: string
+  readonly sender?: string | ApiChatMessageSenderDto | null
+  readonly createdAt: string
+  readonly updatedAt?: string | null
+  readonly isDeleted?: boolean
+  readonly parent?: ApiChatMessageParentDto
+}
