@@ -58,6 +58,7 @@ const sampleGeneralChat: Chat = {
   iri: "/core-api/chats/55",
   name: "General",
   type: "general",
+  organizationId: 7,
   organizationIri: "/core-api/organizations/7",
   chatMembers: [],
 }

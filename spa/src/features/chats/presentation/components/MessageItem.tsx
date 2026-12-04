@@ -7,7 +7,11 @@ import { m } from "@/paraglide/messages"
 import { parseUtcInstant } from "@/shared/datetime"
 import { getAppLocale } from "@/shared/i18n"
 import { cn } from "@/shared/lib/utils"
+import type { Result } from "@/shared/result"
+import type { EditChatMessageError } from "../../domain/errors/chat-error"
 import type { ChatMessage } from "../../domain/models/chat"
+import { isMessageEdited } from "../../domain/services/chat-messages"
+import { MessageEditForm } from "./MessageEditForm"
 import { MessageMenu } from "./MessageMenu"
 import { ReplyIndicator } from "./ReplyIndicator"
 
@@ -18,7 +22,14 @@ export interface MessageItemProps {
   readonly showAvatar: boolean
   readonly showHeader: boolean
   readonly parentMessage?: ChatMessage
+  readonly isEditing?: boolean
   readonly onReply?: (message: ChatMessage) => void
+  readonly onStartEdit?: (message: ChatMessage) => void
+  readonly onCancelEdit?: () => void
+  readonly onSaveEdit?: (
+    messageId: number,
+    content: string
+  ) => Promise<Result<ChatMessage, EditChatMessageError>>
   readonly onDeleteMessage?: (messageId: number) => void
   readonly onScrollToMessage?: (messageId: number) => void
   readonly isHighlighted?: boolean
@@ -31,7 +42,11 @@ export function MessageItem({
   showAvatar,
   showHeader,
   parentMessage,
+  isEditing = false,
   onReply,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
   onDeleteMessage,
   onScrollToMessage,
   isHighlighted = false,
@@ -53,11 +68,14 @@ export function MessageItem({
       ? () => onScrollToMessage(parentMessage.id)
       : undefined
 
+  const edited = isMessageEdited(message)
+
   const menu = (
     <MessageMenu
       message={message}
       currentUserId={currentUserId}
       onReply={onReply}
+      onEditMessage={onStartEdit}
       onDeleteMessage={onDeleteMessage}
     />
   )
@@ -102,41 +120,49 @@ export function MessageItem({
           />
         )}
 
-        <div className="flex items-center gap-1">
-          {isMe && !message.isDeleted && menu}
-          <div
-            className={cn(
-              "relative rounded-2xl px-4 py-2 text-sm",
-              isMe
-                ? "rounded-br-none bg-primary text-primary-foreground"
-                : "rounded-bl-none bg-muted text-foreground"
-            )}
-          >
-            {message.isDeleted ? (
-              <span
-                className={cn(
-                  "italic",
-                  isMe ? "text-primary-foreground/80" : "text-muted-foreground"
-                )}
-              >
-                {m.chat_message_deleted()}
-              </span>
-            ) : (
-              <p className="break-words whitespace-pre-wrap">
-                {message.content}
-              </p>
-            )}
+        {isEditing && onCancelEdit && onSaveEdit ? (
+          <MessageEditForm
+            message={message}
+            onCancel={onCancelEdit}
+            onSave={onSaveEdit}
+          />
+        ) : (
+          <div className="flex items-center gap-1">
+            {isMe && !message.isDeleted && menu}
+            <div
+              className={cn(
+                "relative rounded-2xl px-4 py-2 text-sm",
+                isMe
+                  ? "rounded-br-none bg-primary text-primary-foreground"
+                  : "rounded-bl-none bg-muted text-foreground"
+              )}
+            >
+              {message.isDeleted ? (
+                <span
+                  className={cn(
+                    "italic",
+                    isMe
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {m.chat_message_deleted()}
+                </span>
+              ) : (
+                <p className="break-words whitespace-pre-wrap">
+                  {message.content}
+                </p>
+              )}
+            </div>
+            {!isMe && !message.isDeleted && menu}
           </div>
-          {!isMe && !message.isDeleted && menu}
-        </div>
+        )}
 
         {formattedTime && (
-          <time
-            dateTime={message.createdAt}
-            className="mt-1 px-1 text-[10px] text-muted-foreground"
-          >
-            {formattedTime}
-          </time>
+          <div className="mt-1 flex items-center gap-1.5 px-1 text-[10px] text-muted-foreground">
+            <time dateTime={message.createdAt}>{formattedTime}</time>
+            {edited && <span>{`(${m.chat_message_edited()})`}</span>}
+          </div>
         )}
       </div>
     </div>

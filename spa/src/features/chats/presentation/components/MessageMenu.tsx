@@ -1,4 +1,4 @@
-import { EllipsisVertical, Reply, Trash2 } from "lucide-react"
+import { EllipsisVertical, Pencil, Reply, Trash2 } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import {
   Button,
@@ -11,6 +11,7 @@ import {
 import type { ChatMessage } from "../../domain/models/chat"
 import {
   canDeleteMessage,
+  canEditMessage,
   canReplyToMessage,
 } from "../../domain/services/chat-messages"
 
@@ -18,6 +19,7 @@ export interface MessageMenuProps {
   readonly message: ChatMessage
   readonly currentUserId: number
   readonly onReply?: (message: ChatMessage) => void
+  readonly onEditMessage?: (message: ChatMessage) => void
   readonly onDeleteMessage?: (messageId: number) => void
 }
 
@@ -25,9 +27,11 @@ export function MessageMenu({
   message,
   currentUserId,
   onReply,
+  onEditMessage,
   onDeleteMessage,
 }: MessageMenuProps) {
   const canReply = canReplyToMessage(message)
+  const canEdit = canEditMessage(message, currentUserId)
   const canDelete = canDeleteMessage(message, currentUserId)
 
   return (
@@ -58,6 +62,12 @@ export function MessageMenu({
             <Reply className="size-4" aria-hidden="true" />
             <span>{m.chat_action_reply()}</span>
           </DropdownMenuItem>
+          {canEdit && onEditMessage && (
+            <DropdownMenuItem onClick={() => onEditMessage(message)}>
+              <Pencil className="size-4" aria-hidden="true" />
+              <span>{m.chat_action_edit()}</span>
+            </DropdownMenuItem>
+          )}
           {canDelete && onDeleteMessage && (
             <DropdownMenuItem
               variant="destructive"
