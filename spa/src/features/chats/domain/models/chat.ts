@@ -23,8 +23,27 @@ export interface Chat {
   readonly iri: string
   readonly name: string
   readonly type: ChatType
+  readonly organizationId: number
   readonly organizationIri: string
   readonly chatMembers: readonly ChatMember[]
+}
+
+export interface GroupedOrganizationChats {
+  readonly general: readonly Chat[]
+  readonly direct: readonly Chat[]
+  readonly group: readonly Chat[]
+}
+
+export interface ChatParticipantCandidate {
+  readonly userId: number
+  readonly userIri: string
+  readonly email: string
+  readonly username?: string
+}
+
+export interface CreateDirectChatOutcome {
+  readonly chat: Chat
+  readonly wasCreated: boolean
 }
 
 export interface ChatMessage {

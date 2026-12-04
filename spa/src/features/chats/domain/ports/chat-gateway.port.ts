@@ -1,8 +1,12 @@
 import type { Result } from "@/shared/result"
 import type {
   ChatError,
+  CreateChatError,
   DeleteChatMessageError,
+  EditChatMessageError,
+  GetChatError,
   GetChatMessageError,
+  InviteChatMemberError,
   SendChatMessageError,
 } from "../errors/chat-error"
 import type { Chat, ChatMessage, OlderMessagesProbe } from "../models/chat"
@@ -10,6 +14,18 @@ import type { Chat, ChatMessage, OlderMessagesProbe } from "../models/chat"
 export interface ListUserOrganizationChatsParams {
   readonly organizationId: number
   readonly memberUserId: number
+}
+
+export interface CreateChatGatewayCommand {
+  readonly organizationId: number
+  readonly type: "direct" | "group"
+  readonly name: string
+  readonly memberEmails: readonly string[]
+}
+
+export interface InviteChatMemberCommand {
+  readonly chatIri: string
+  readonly memberUserIri: string
 }
 
 export interface ListChatMessagesWindowParams {
@@ -29,6 +45,11 @@ export interface SendChatMessageCommand {
   readonly parentIri?: string | null
 }
 
+export interface EditChatMessageCommand {
+  readonly messageId: number
+  readonly content: string
+}
+
 export interface DeleteChatMessageCommand {
   readonly messageId: number
 }
@@ -37,6 +58,16 @@ export interface ChatGatewayPort {
   listUserOrganizationChats(
     params: ListUserOrganizationChatsParams
   ): Promise<Result<readonly Chat[], ChatError>>
+
+  getChat(chatId: number): Promise<Result<Chat, GetChatError>>
+
+  createChat(
+    command: CreateChatGatewayCommand
+  ): Promise<Result<Chat, CreateChatError>>
+
+  inviteMember(
+    command: InviteChatMemberCommand
+  ): Promise<Result<void, InviteChatMemberError>>
 
   listMessages(
     params: ListChatMessagesWindowParams
@@ -55,6 +86,10 @@ export interface ChatGatewayPort {
   sendMessage(
     command: SendChatMessageCommand
   ): Promise<Result<ChatMessage, SendChatMessageError>>
+
+  editMessage(
+    command: EditChatMessageCommand
+  ): Promise<Result<ChatMessage, EditChatMessageError>>
 
   deleteMessage(
     command: DeleteChatMessageCommand

@@ -16,6 +16,7 @@ import type {
   ApiChatMemberDto,
   ApiChatMessageDto,
   ApiChatMessageParentDto,
+  ApiChatOrganizationRefDto,
   ApiChatUserDto,
   ApiHydraCollectionDto,
 } from "../dto/chat-api.dto"
@@ -112,7 +113,53 @@ function mapMessageSender(
   return null
 }
 
+function isExpandedChatMemberDto(
+  item: ApiChatMemberDto | string
+): item is ApiChatMemberDto {
+  return (
+    typeof item === "object" &&
+    item !== null &&
+    typeof item.member === "object" &&
+    item.member !== null &&
+    typeof item.member.id === "number" &&
+    typeof item.member.email === "string"
+  )
+}
+
+function extractOrganizationRef(organization?: ApiChatOrganizationRefDto): {
+  readonly id: number
+  readonly iri: string
+} {
+  if (typeof organization === "string") {
+    const match = organization.match(/\/(\d+)(?:\/)?$/)
+    const id = match?.[1] ? Number.parseInt(match[1], 10) : 0
+    return { id: Number.isSafeInteger(id) ? id : 0, iri: organization }
+  }
+
+  if (organization && typeof organization === "object") {
+    const iri = organization["@id"] ?? ""
+    if (typeof organization.id === "number" && organization.id > 0) {
+      return {
+        id: organization.id,
+        iri: iri || `/core-api/organizations/${organization.id}`,
+      }
+    }
+    const match = iri.match(/\/(\d+)(?:\/)?$/)
+    const id = match?.[1] ? Number.parseInt(match[1], 10) : 0
+    return { id: Number.isSafeInteger(id) ? id : 0, iri }
+  }
+
+  return { id: 0, iri: "" }
+}
+
 export class ChatMapper {
+  public static hasExpandedChatMembers(dto: ApiChatDto): boolean {
+    if (!Array.isArray(dto.chatMembers) || dto.chatMembers.length === 0) {
+      return false
+    }
+    return dto.chatMembers.every((item) => isExpandedChatMemberDto(item))
+  }
+
   public static extractTotalItems<T>(dto: ApiHydraCollectionDto<T>): number {
     if (typeof dto.totalItems === "number") {
       return dto.totalItems
@@ -138,10 +185,13 @@ export class ChatMapper {
 
   public static toChat(dto: ApiChatDto): Chat {
     const iri = dto["@id"] ?? `/core-api/chats/${dto.id}`
+    const orgRef = extractOrganizationRef(dto.organization)
     const members = Array.isArray(dto.chatMembers)
-      ? dto.chatMembers.map((memberDto) =>
-          ChatMapper.toChatMember(memberDto, iri)
-        )
+      ? dto.chatMembers
+          .filter((item): item is ApiChatMemberDto =>
+            isExpandedChatMemberDto(item)
+          )
+          .map((memberDto) => ChatMapper.toChatMember(memberDto, iri))
       : []
 
     return Object.freeze({
@@ -149,7 +199,8 @@ export class ChatMapper {
       iri,
       name: dto.name,
       type: normalizeChatType(dto.type),
-      organizationIri: dto.organization ?? "",
+      organizationId: orgRef.id,
+      organizationIri: orgRef.iri,
       chatMembers: Object.freeze(members),
     })
   }
@@ -202,6 +253,30 @@ export class ChatMapper {
 
     try {
       return ChatMapper.toChatMessage(candidate as ApiChatMessageDto)
+    } catch {
+      return null
+    }
+  }
+
+  public static tryMapRealtimeChat(payload: unknown): Chat | null {
+    if (typeof payload !== "object" || payload === null) {
+      return null
+    }
+
+    const candidate = payload as Partial<ApiChatDto>
+    if (candidate["@type"] !== undefined && candidate["@type"] !== "Chat") {
+      return null
+    }
+    if (
+      typeof candidate.id !== "number" ||
+      !Number.isFinite(candidate.id) ||
+      typeof candidate.name !== "string"
+    ) {
+      return null
+    }
+
+    try {
+      return ChatMapper.toChat(candidate as ApiChatDto)
     } catch {
       return null
     }

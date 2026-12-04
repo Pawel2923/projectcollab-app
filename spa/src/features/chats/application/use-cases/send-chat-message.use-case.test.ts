@@ -8,11 +8,15 @@ import { SendChatMessageUseCase } from "./send-chat-message.use-case"
 function createMockGateway(): ChatGatewayPort {
   return {
     listUserOrganizationChats: vi.fn(),
+    getChat: vi.fn(),
+    createChat: vi.fn(),
+    inviteMember: vi.fn(),
     listMessages: vi.fn(),
     countMessages: vi.fn(),
     probeOlderMessages: vi.fn(),
     getMessageByIri: vi.fn(),
     sendMessage: vi.fn(),
+    editMessage: vi.fn(),
     deleteMessage: vi.fn(),
   }
 }

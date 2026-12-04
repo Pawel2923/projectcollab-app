@@ -112,6 +112,17 @@ export function canDeleteMessage(
   return !message.isDeleted && isOwnMessage(message, currentUserId)
 }
 
+export function canEditMessage(
+  message: ChatMessage,
+  currentUserId: number
+): boolean {
+  return !message.isDeleted && isOwnMessage(message, currentUserId)
+}
+
+export function isMessageEdited(message: ChatMessage): boolean {
+  return !message.isDeleted && message.updatedAt !== null
+}
+
 function isSameLocalCalendarDay(a: Date, b: Date): boolean {
   return (
     a.getFullYear() === b.getFullYear() &&
