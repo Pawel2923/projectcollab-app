@@ -24,6 +24,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: MessageRepository::class)]
 #[ApiResource(
@@ -180,6 +181,12 @@ class Message
         return $this;
     }
 
+    public function getIsDeleted(): bool
+    {
+        return $this->isDeleted;
+    }
+
+    #[Ignore]
     public function isDeleted(): ?bool
     {
         return $this->isDeleted;
