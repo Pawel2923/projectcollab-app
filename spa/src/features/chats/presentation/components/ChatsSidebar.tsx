@@ -76,9 +76,16 @@ export function ChatsSidebar({
     readStoredBoolean(GROUP_EXPANDED_KEY, true)
   )
 
+  const generalChatLabel = m.chat_general_default_name()
   const grouped = React.useMemo(
-    () => categorizeOrganizationChats(chats, currentUserId, searchQuery),
-    [chats, currentUserId, searchQuery]
+    () =>
+      categorizeOrganizationChats(
+        chats,
+        currentUserId,
+        searchQuery,
+        generalChatLabel
+      ),
+    [chats, currentUserId, searchQuery, generalChatLabel]
   )
 
   const hasSearch = searchQuery.trim().length > 0
@@ -184,7 +191,11 @@ export function ChatsSidebar({
                   >
                     <Hash className="size-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      {getChatDisplayName(chat, currentUserId)}
+                      {getChatDisplayName(
+                        chat,
+                        currentUserId,
+                        generalChatLabel
+                      )}
                     </span>
                   </Link>
                 ))}
@@ -216,7 +227,11 @@ export function ChatsSidebar({
                   </p>
                 ) : (
                   grouped.direct.map((chat) => {
-                    const displayName = getChatDisplayName(chat, currentUserId)
+                    const displayName = getChatDisplayName(
+                      chat,
+                      currentUserId,
+                      generalChatLabel
+                    )
                     const other = getDirectChatOtherParticipants(
                       chat,
                       currentUserId
@@ -298,7 +313,11 @@ export function ChatsSidebar({
                     >
                       <Users className="size-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">
-                        {getChatDisplayName(chat, currentUserId)}
+                        {getChatDisplayName(
+                          chat,
+                          currentUserId,
+                          generalChatLabel
+                        )}
                       </span>
                     </Link>
                   ))

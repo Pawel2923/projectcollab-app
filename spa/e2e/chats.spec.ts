@@ -26,6 +26,12 @@ interface MockMessage {
   chatId: number
   content: string
   sender: MockUser
+  systemType?: "member_joined" | "member_removed" | null
+  systemPayload?: {
+    userId: number
+    username: string
+    email: string
+  } | null
   createdAt: string
   updatedAt: string | null
   isDeleted: boolean
@@ -95,6 +101,26 @@ async function setupChatsMocks(page: Page) {
         },
       ],
     },
+    {
+      id: 23,
+      name: "Product Sync",
+      type: "group",
+      organizationId: 1,
+      chatMembers: [
+        {
+          id: 5,
+          member: bobUser,
+          role: "CREATOR",
+          joinedAt: "2026-10-03T10:00:00Z",
+        },
+        {
+          id: 6,
+          member: currentUser,
+          role: "MEMBER",
+          joinedAt: "2026-10-03T10:05:00Z",
+        },
+      ],
+    },
   ]
 
   const messages: MockMessage[] = [
@@ -157,6 +183,8 @@ async function setupChatsMocks(page: Page) {
         username: msg.sender.username,
       },
     },
+    systemType: msg.systemType ?? null,
+    systemPayload: msg.systemPayload ?? null,
     createdAt: msg.createdAt,
     updatedAt: msg.updatedAt,
     isDeleted: msg.isDeleted,
@@ -226,7 +254,7 @@ async function setupChatsMocks(page: Page) {
     })
   })
 
-  await page.route("**/core-api/chats*", async (route) => {
+  await page.route(/\/core-api\/chats(\/|\?|$)/, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
@@ -312,8 +340,53 @@ async function setupChatsMocks(page: Page) {
     await route.continue()
   })
 
-  await page.route("**/core-api/chat_members*", async (route) => {
-    const payload = route.request().postDataJSON() as {
+  await page.route(/\/core-api\/chat_members(\/|\?|$)/, async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const path = url.pathname
+
+    if (
+      request.method() === "DELETE" &&
+      /\/core-api\/chat_members\/\d+$/.test(path)
+    ) {
+      const chatMemberId = Number(path.split("/").pop())
+      const targetChat = chats.find((c) =>
+        c.chatMembers.some((cm) => cm.id === chatMemberId)
+      )
+      const removedEntry = targetChat?.chatMembers.find(
+        (cm) => cm.id === chatMemberId
+      )
+
+      if (!targetChat || !removedEntry) {
+        await route.fulfill({ status: 404, body: JSON.stringify({}) })
+        return
+      }
+
+      targetChat.chatMembers = targetChat.chatMembers.filter(
+        (cm) => cm.id !== chatMemberId
+      )
+      messages.push({
+        id: nextMessageId++,
+        chatId: targetChat.id,
+        content: `@${removedEntry.member.username} was removed from the chat`,
+        sender: currentUser,
+        systemType: "member_removed",
+        systemPayload: {
+          userId: removedEntry.member.id,
+          username: removedEntry.member.username,
+          email: removedEntry.member.email,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: null,
+        isDeleted: false,
+        parentIri: null,
+      })
+
+      await route.fulfill({ status: 204, body: "" })
+      return
+    }
+
+    const payload = request.postDataJSON() as {
       chat: string
       member: string
     }
@@ -324,7 +397,7 @@ async function setupChatsMocks(page: Page) {
 
     if (chat && invitedUser) {
       chat.chatMembers.push({
-        id: Date.now(),
+        id: nextChatId * 100 + userId,
         member: invitedUser,
         role: "MEMBER",
         joinedAt: new Date().toISOString(),
@@ -332,8 +405,14 @@ async function setupChatsMocks(page: Page) {
       messages.push({
         id: nextMessageId++,
         chatId,
-        content: `@${invitedUser.username} dołączył(a) do czatu`,
+        content: `@${invitedUser.username} joined the chat`,
         sender: currentUser,
+        systemType: "member_joined",
+        systemPayload: {
+          userId: invitedUser.id,
+          username: invitedUser.username,
+          email: invitedUser.email,
+        },
         createdAt: new Date().toISOString(),
         updatedAt: null,
         isDeleted: false,
@@ -344,11 +423,11 @@ async function setupChatsMocks(page: Page) {
     await route.fulfill({
       status: 201,
       contentType: "application/ld+json",
-      body: JSON.stringify({ id: Date.now() }),
+      body: JSON.stringify({ id: nextChatId * 100 + userId }),
     })
   })
 
-  await page.route("**/core-api/messages*", async (route) => {
+  await page.route(/\/core-api\/messages(\/|\?|$)/, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
@@ -459,6 +538,16 @@ test.describe("Organization Direct & Group Chats", () => {
       page.getByText("@Carol Danvers dołączył(a) do czatu")
     ).toBeVisible()
 
+    // Creator removes Carol Danvers from Core Devs
+    await page.getByRole("button", { name: "Pokaż uczestników czatu" }).click()
+    await page
+      .getByRole("button", { name: "Usuń użytkownika Carol Danvers z czatu" })
+      .click()
+    await page.getByRole("button", { name: "Usuń", exact: true }).click()
+    await expect(
+      page.getByText("@Carol Danvers został(a) usunięty(a) z czatu")
+    ).toBeVisible()
+
     // Edit own message inline and verify (edytowano) badge
     await page
       .locator("#message-102")
@@ -471,6 +560,38 @@ test.describe("Organization Direct & Group Chats", () => {
 
     await expect(page.getByText("Zaktualizowany plan wdrożenia")).toBeVisible()
     await expect(page.getByText("(edytowano)")).toBeVisible()
+  })
+
+  test("allows non-creator group chat participants to invite members while hiding remove actions", async ({
+    page,
+    isMobile,
+  }) => {
+    await setupChatsMocks(page)
+
+    await page.goto("./organizations/1/chats/23")
+    await expect(
+      page.getByRole("heading", { name: "Product Sync" })
+    ).toBeVisible()
+
+    // Regular MEMBER can invite Carol Danvers to Product Sync
+    await page.getByRole("button", { name: "Zaproś", exact: true }).click()
+    await page.getByRole("button", { name: /Carol Danvers/ }).click()
+    await page.getByRole("button", { name: "Zaproś członka" }).click()
+    await expect(
+      page.getByText("@Carol Danvers dołączył(a) do czatu")
+    ).toBeVisible()
+
+    // Regular MEMBER sees participants list and Creator badge, but cannot remove anyone
+    await page.getByRole("button", { name: "Pokaż uczestników czatu" }).click()
+    await expect(page.getByText("Twórca")).toBeVisible()
+    await expect(
+      page.getByRole("button", {
+        name: /Usuń użytkownika .* z czatu/,
+      })
+    ).toHaveCount(0)
+    if (!isMobile) {
+      await page.getByRole("button", { name: "Zamknij", exact: true }).click()
+    }
   })
 
   test("creates a 1:1 Direct Message, reuses it without duplicating, and creates a Group Chat", async ({
@@ -514,5 +635,45 @@ test.describe("Organization Direct & Group Chats", () => {
     await expect(
       page.getByRole("heading", { name: "Design Team" })
     ).toBeVisible()
+  })
+
+  test.describe("English user locale", () => {
+    test.use({ locale: "en-US" })
+
+    test("translates the General chat name and system join/remove messages into English", async ({
+      page,
+      isMobile,
+    }) => {
+      await setupChatsMocks(page)
+
+      await page.goto("./organizations/1/chats")
+      await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/21$/)
+      // Backend returns name: "Ogólny", rendered as "General" in English
+      await expect(page.getByRole("heading", { name: "General" })).toBeVisible()
+
+      if (isMobile) {
+        await page.getByRole("button", { name: "Chats list" }).click()
+      }
+      await page.getByRole("link", { name: "Core Devs" }).click()
+      await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/22$/)
+
+      // Invite Carol Danvers -> localized English system message
+      await page.getByRole("button", { name: "Invite", exact: true }).click()
+      await page.getByRole("button", { name: /Carol Danvers/ }).click()
+      await page.getByRole("button", { name: "Invite member" }).click()
+      await expect(
+        page.getByText("@Carol Danvers joined the chat")
+      ).toBeVisible()
+
+      // Remove Carol Danvers -> localized English system message
+      await page.getByRole("button", { name: "Show chat participants" }).click()
+      await page
+        .getByRole("button", { name: "Remove Carol Danvers from chat" })
+        .click()
+      await page.getByRole("button", { name: "Remove", exact: true }).click()
+      await expect(
+        page.getByText("@Carol Danvers was removed from the chat")
+      ).toBeVisible()
+    })
   })
 })

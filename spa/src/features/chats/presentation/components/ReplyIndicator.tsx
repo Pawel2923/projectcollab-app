@@ -4,6 +4,7 @@ import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
 import type { ChatMessage } from "../../domain/models/chat"
 import { truncateReplySnippet } from "../../domain/services/chat-messages"
+import { formatChatMessageText } from "../format-chat-system-message"
 
 export interface ReplyIndicatorProps {
   readonly parentMessage: ChatMessage
@@ -54,7 +55,7 @@ export function ReplyIndicator({
         <div className="truncate text-xs text-muted-foreground">
           {parentMessage.isDeleted
             ? m.chat_message_deleted()
-            : truncateReplySnippet(parentMessage.content, 50)}
+            : truncateReplySnippet(formatChatMessageText(parentMessage), 50)}
         </div>
       </div>
     </div>

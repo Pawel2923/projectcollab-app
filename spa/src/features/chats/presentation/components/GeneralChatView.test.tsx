@@ -138,7 +138,7 @@ describe("GeneralChatView", () => {
       </QueryClientProvider>
     )
 
-    expect(html).toContain("General")
+    expect(html).toContain(m.chat_general_default_name())
     expect(html).toContain("Welcome everyone")
     expect(html).toContain("Follow up from Alice")
     expect(html).toContain("Thanks Alice!")

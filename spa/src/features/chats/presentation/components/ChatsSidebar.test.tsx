@@ -97,7 +97,7 @@ describe("ChatsSidebar", () => {
     expect(html).toContain(m.chat_sidebar_section_general())
     expect(html).toContain(m.chat_sidebar_section_direct())
     expect(html).toContain(m.chat_sidebar_section_group())
-    expect(html).toContain("General")
+    expect(html).toContain(m.chat_general_default_name())
     expect(html).toContain("Bob Builder")
     expect(html).not.toContain("__dm__:10:20")
     expect(html).toContain("Frontend Squad")
