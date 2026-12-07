@@ -155,10 +155,9 @@ describe("KanbanBoardView", () => {
               roles: ["ROLE_USER"],
               isVerified: true,
             },
+            setUser: () => {},
             isLoading: false,
-            isError: false,
             isLoggingOut: false,
-            refetch: async () => undefined,
             logout: async () => undefined,
           }}
         >
@@ -194,10 +193,9 @@ describe("KanbanBoardView", () => {
               roles: ["ROLE_USER"],
               isVerified: true,
             },
+            setUser: () => {},
             isLoading: false,
-            isError: false,
             isLoggingOut: false,
-            refetch: async () => undefined,
             logout: async () => undefined,
           }}
         >

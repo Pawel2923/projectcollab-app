@@ -1,4 +1,3 @@
-import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   Bug,
@@ -69,7 +68,12 @@ export function applyCreateIssueError(
 ): void {
   if (isIssueError(error)) {
     if (error.kind === "validation") {
-      const mapped = mapApiPlatformViolations(error.violations, {
+      const normalizedViolations = error.violations.map((violation) => ({
+        propertyPath: violation.propertyPath ?? "",
+        message: violation.message,
+        ...(violation.code ? { code: violation.code } : {}),
+      }))
+      const mapped = mapApiPlatformViolations(normalizedViolations, {
         allowedFields: ALLOWED_VIOLATION_FIELDS,
       })
 
