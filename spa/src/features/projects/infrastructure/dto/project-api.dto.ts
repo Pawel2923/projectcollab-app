@@ -10,7 +10,7 @@ export interface ApiHydraCollectionDto<T> {
 
 export interface ApiProjectUserSummaryDto {
   readonly "@id"?: string
-  readonly id: number
+  readonly id?: number
   readonly email: string
   readonly username?: string | null
 }

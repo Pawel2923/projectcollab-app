@@ -147,6 +147,7 @@ export function UpdateProjectNameForm({
               <Input
                 id="project-settings-name"
                 type="text"
+                defaultValue={project.name}
                 placeholder={m.project_settings_name_placeholder()}
                 autoComplete="off"
                 disabled={isSubmitting}

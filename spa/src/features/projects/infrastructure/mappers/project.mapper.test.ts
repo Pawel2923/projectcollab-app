@@ -106,6 +106,28 @@ describe("ProjectMapper", () => {
     ])
   })
 
+  it("extracts project member user ID from @id IRI when numeric id is omitted", () => {
+    const members = ProjectMapper.toProjectMembers({
+      member: [
+        {
+          "@id": "/core-api/project_members/201",
+          id: 201,
+          project: "/core-api/projects/11",
+          member: {
+            "@id": "/core-api/users/42",
+            email: "self@example.com",
+            username: "Self User",
+          },
+          role: { value: "CREATOR" },
+          isBlocked: false,
+          joinedAt: "2026-10-01T10:00:00Z",
+        },
+      ],
+    })
+
+    expect(members[0]?.member.id).toBe(42)
+  })
+
   it("maps project overview issues and statuses from JSON-LD responses", () => {
     const snapshot = ProjectMapper.toOverviewSnapshot(
       {

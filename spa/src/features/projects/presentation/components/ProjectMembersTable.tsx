@@ -3,6 +3,7 @@ import { Loader2Icon, Trash2Icon } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import {
   AvatarFallback,
+  Badge,
   Button,
   FormattedDateTime,
   PrimitiveAvatar,
@@ -24,10 +25,15 @@ import {
   type ProjectMember,
   type ProjectRoleValue,
 } from "../../domain/models/project"
+import {
+  canChangeProjectMemberRole,
+  canRemoveProjectMember,
+} from "../../domain/services/project-permissions"
 
 export interface ProjectMembersTableProps {
   readonly members: readonly ProjectMember[]
   readonly currentUserId: number
+  readonly canEditRoles?: boolean
   readonly canRemoveMembers: boolean
   readonly onRoleChange: (
     memberId: number,
@@ -72,6 +78,7 @@ function getMemberName(member: ProjectMember): string {
 export function ProjectMembersTable({
   members,
   currentUserId,
+  canEditRoles = true,
   canRemoveMembers,
   onRoleChange,
   onRequestRemoveMember,
@@ -143,8 +150,17 @@ export function ProjectMembersTable({
         <TableBody>
           {members.map((member) => {
             const name = getMemberName(member)
-            const isCreator = member.role === "CREATOR"
             const isCurrentUser = member.member.id === currentUserId
+            const canEditRole = canChangeProjectMemberRole(
+              member,
+              currentUserId,
+              canEditRoles
+            )
+            const canRemove = canRemoveProjectMember(
+              member,
+              currentUserId,
+              canRemoveMembers
+            )
             const isUpdating = updatingIds.has(member.id)
             const assignableRole = isAssignableProjectRole(member.role)
               ? member.role
@@ -169,7 +185,9 @@ export function ProjectMembersTable({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell>{member.member.email}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {member.member.email}
+                </TableCell>
                 <TableCell>
                   {isUpdating ? (
                     <span className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -179,15 +197,19 @@ export function ProjectMembersTable({
                       />
                       {formatRoleLabel(member.role)}
                     </span>
+                  ) : !canEditRole ? (
+                    <Badge variant="secondary">
+                      {formatRoleLabel(member.role)}
+                    </Badge>
                   ) : (
                     <Select<ProjectAssignableRole>
                       value={assignableRole}
                       onValueChange={(role) => {
-                        if (role) {
+                        if (role && role !== member.role) {
                           void handleRoleChange(member.id, role)
                         }
                       }}
-                      disabled={isCreator || assignableRole === null}
+                      disabled={isUpdating}
                     >
                       <SelectTrigger
                         aria-label={`${m.project_settings_members_col_role()}: ${name}`}
@@ -207,7 +229,7 @@ export function ProjectMembersTable({
                     </Select>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-muted-foreground">
                   <FormattedDateTime
                     value={member.joinedAt}
                     preset="dateTime"
@@ -215,7 +237,7 @@ export function ProjectMembersTable({
                 </TableCell>
                 {canRemoveMembers && (
                   <TableCell>
-                    {!isCreator && !isCurrentUser && (
+                    {canRemove && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -223,6 +245,7 @@ export function ProjectMembersTable({
                         aria-label={`${m.project_settings_remove_member()} ${name}`}
                         onClick={() => onRequestRemoveMember(member)}
                         disabled={isUpdating}
+                        className="text-muted-foreground hover:text-destructive"
                       >
                         <Trash2Icon className="size-4" aria-hidden="true" />
                       </Button>

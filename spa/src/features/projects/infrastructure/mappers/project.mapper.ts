@@ -116,7 +116,7 @@ function normalizePriority(raw?: string | null): ProjectIssuePriority {
 
 function mapMemberUser(dto: ApiProjectUserSummaryDto): ProjectMemberUser {
   return Object.freeze({
-    id: dto.id,
+    id: parseNumericIdFromRef(dto),
     email: dto.email,
     username: dto.username ?? undefined,
   })
