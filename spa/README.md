@@ -40,6 +40,11 @@ docker compose exec frontend pnpm spa:dev-check
 As legacy Next.js views are migrated into `/spa`, replace temporary `<a href="...">` links with client-side navigation via TanStack Router `<Link>`:
 
 - **Chat resource mentions** ([chat-mentions.ts](src/features/chats/domain/services/chat-mentions.ts) `getMentionDestination` and [ChatMentionChip.tsx](src/features/chats/presentation/components/ChatMentionChip.tsx)):
-  - `#chat` mentions already use client-side TanStack Router `<Link>` (`/organizations/$organizationId/chats/$chatId`).
-  - `#project`, `#issue`, and `#sprint` mentions temporarily render `legacy-href` `<a href>` links (`/organizations/{orgId}/projects/{projectId}/summary`, `/organizations/{orgId}/projects/{projectId}/issues/{issueId}`, `/organizations/{orgId}/projects/{projectId}/sprints`). Once the Projects, Issues, and Sprints views are migrated to `/spa`, switch all three to client-side navigation via TanStack Router `<Link>`.
+  - `#chat` (`/organizations/$organizationId/chats/$chatId`) and `#project` (`/organizations/$organizationId/projects/$projectId/summary`) mentions already use client-side TanStack Router `<Link>`.
+  - `#issue` and `#sprint` mentions temporarily render `legacy-href` `<a href>` links (`/organizations/{orgId}/projects/{projectId}/issues/{issueId}`, `/organizations/{orgId}/projects/{projectId}/sprints`). Once the Issues and Sprints views are migrated to `/spa`, switch both to client-side navigation via TanStack Router `<Link>`.
+- **Project workspace sidebar** ([ProjectSideNav.tsx](src/features/projects/presentation/components/ProjectSideNav.tsx)):
+  - Summary (`/organizations/$organizationId/projects/$projectId/summary`) and Kanban board (`/organizations/$organizationId/projects/$projectId/table`) use client-side TanStack Router `<Link>`.
+  - Issue list (`/list`), Sprints (`/sprints`), and Settings (`/settings`) temporarily render `<a href>` links to `/frontend` until those views are migrated to `/spa`.
+- **Kanban issue cards** ([KanbanIssueCard.tsx](src/features/issues/presentation/components/KanbanIssueCard.tsx)):
+  - Issue cards temporarily render `<a href>` links to `/organizations/{orgId}/projects/{projectId}/issues/{issueId}` until Issue details are migrated to `/spa`.
 

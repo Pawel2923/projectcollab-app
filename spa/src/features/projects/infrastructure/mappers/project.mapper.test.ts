@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest"
+import { ProjectMapper } from "./project.mapper"
+
+describe("ProjectMapper", () => {
+  it("maps paginated JSON-LD project collections with organization IDs from IRI or object", () => {
+    const result = ProjectMapper.toPaginatedProjects(
+      {
+        member: [
+          {
+            "@id": "/core-api/projects/11",
+            id: 11,
+            name: "Web Platform",
+            organization: "/core-api/organizations/5",
+            isArchived: false,
+            projectMembers: [
+              "/core-api/project_members/1",
+              "/core-api/project_members/2",
+            ],
+          },
+          {
+            "@id": "/core-api/projects/12",
+            id: 12,
+            name: "Mobile App",
+            organization: { "@id": "/core-api/organizations/5", id: 5 },
+            projectMembers: [{ "@id": "/core-api/project_members/3" }],
+          },
+        ],
+        totalItems: 14,
+      },
+      1,
+      12
+    )
+
+    expect(result).toEqual({
+      items: [
+        {
+          id: 11,
+          organizationId: 5,
+          name: "Web Platform",
+          isArchived: false,
+          memberCount: 2,
+        },
+        {
+          id: 12,
+          organizationId: 5,
+          name: "Mobile App",
+          isArchived: false,
+          memberCount: 1,
+        },
+      ],
+      totalItems: 14,
+      page: 1,
+      itemsPerPage: 12,
+    })
+  })
+
+  it("maps project members with validated UTC joinedAt timestamps and normalized roles", () => {
+    const members = ProjectMapper.toProjectMembers({
+      "hydra:member": [
+        {
+          "@id": "/core-api/project_members/101",
+          id: 101,
+          project: "/core-api/projects/11",
+          member: {
+            id: 42,
+            email: "alice@example.com",
+            username: "Alice",
+          },
+          role: { value: "PRODUCT_OWNER" },
+          isBlocked: false,
+          joinedAt: "2026-10-01T10:00:00Z",
+        },
+        {
+          "@id": "/core-api/project_members/102",
+          id: 102,
+          project: "/core-api/projects/11",
+          member: {
+            id: 43,
+            email: "bob@example.com",
+            username: null,
+          },
+          role: { value: "UNKNOWN_ROLE" },
+          isBlocked: true,
+          joinedAt: "2026-10-02T12:00:00+00:00",
+        },
+      ],
+    })
+
+    expect(members).toEqual([
+      {
+        id: 101,
+        projectId: 11,
+        member: { id: 42, email: "alice@example.com", username: "Alice" },
+        role: "PRODUCT_OWNER",
+        isBlocked: false,
+        joinedAt: "2026-10-01T10:00:00Z",
+      },
+      {
+        id: 102,
+        projectId: 11,
+        member: { id: 43, email: "bob@example.com", username: undefined },
+        role: null,
+        isBlocked: true,
+        joinedAt: "2026-10-02T12:00:00.000Z",
+      },
+    ])
+  })
+
+  it("maps project overview issues and statuses from JSON-LD responses", () => {
+    const snapshot = ProjectMapper.toOverviewSnapshot(
+      {
+        member: [
+          {
+            "@id": "/core-api/issues/101",
+            id: 101,
+            key: "WEB-1",
+            title: "Build dashboard",
+            status: "/core-api/issue_statuses/2",
+            priority: "HIGH",
+            estimated: 180,
+            loggedTime: 90,
+            endDate: "2026-12-10T15:00:00Z",
+          },
+          {
+            "@id": "/core-api/issues/102",
+            id: 102,
+            key: "WEB-2",
+            title: "Fix crash",
+            status: { "@id": "/core-api/issue_statuses/3", value: "Gotowe" },
+            priority: "critical",
+            estimated: null,
+            loggedTime: null,
+            endDate: null,
+          },
+        ],
+      },
+      {
+        member: [
+          {
+            "@id": "/core-api/issue_statuses/2",
+            id: 2,
+            value: "W trakcie",
+          },
+          {
+            "@id": "/core-api/issue_statuses/3",
+            id: 3,
+            value: "Gotowe",
+          },
+        ],
+      }
+    )
+
+    expect(snapshot).toEqual({
+      issues: [
+        {
+          id: 101,
+          key: "WEB-1",
+          title: "Build dashboard",
+          statusIri: "/core-api/issue_statuses/2",
+          statusName: undefined,
+          priority: "high",
+          estimatedMinutes: 180,
+          loggedMinutes: 90,
+          endDate: "2026-12-10T15:00:00Z",
+        },
+        {
+          id: 102,
+          key: "WEB-2",
+          title: "Fix crash",
+          statusIri: "/core-api/issue_statuses/3",
+          statusName: "Gotowe",
+          priority: "critical",
+          estimatedMinutes: 0,
+          loggedMinutes: 0,
+          endDate: null,
+        },
+      ],
+      statuses: [
+        { id: 2, iri: "/core-api/issue_statuses/2", value: "W trakcie" },
+        { id: 3, iri: "/core-api/issue_statuses/3", value: "Gotowe" },
+      ],
+    })
+  })
+})

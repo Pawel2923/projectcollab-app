@@ -41,11 +41,16 @@ export {
   isInvitationJoinable,
 } from "./domain/services/invitation-code"
 
+export { canManageOrganization } from "./domain/services/organization-permissions"
+
 // Application query keys
 export { organizationKeys } from "./application/organization-keys"
 
 // Presentation hooks (public cross-context contract)
-export { useOrganizationMembersQuery } from "./presentation/hooks/use-organizations"
+export {
+  useOrganizationMembersQuery,
+  useOrganizationQuery,
+} from "./presentation/hooks/use-organizations"
 
 // Presentation
 export {

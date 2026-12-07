@@ -341,7 +341,7 @@ describe("applyMentionSuggestion", () => {
 })
 
 describe("getMentionDestination", () => {
-  it("returns spa-chat destination for chat mentions, legacy-href for project/issue/sprint, and none for user", () => {
+  it("returns spa-chat and spa-project destinations, legacy-href for issue/sprint, and none for user", () => {
     const catalog = createSampleCatalog()
 
     expect(getMentionDestination(catalog.chats[0])).toEqual({
@@ -350,9 +350,9 @@ describe("getMentionDestination", () => {
       chatId: 21,
     })
     expect(getMentionDestination(catalog.projects[0])).toEqual({
-      kind: "legacy-href",
-      resourceKind: "project",
-      href: "/organizations/1/projects/10/summary",
+      kind: "spa-project",
+      organizationId: 1,
+      projectId: 10,
     })
     expect(getMentionDestination(catalog.issues[0])).toEqual({
       kind: "legacy-href",

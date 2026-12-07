@@ -115,14 +115,19 @@ export type ChatMentionDestination =
       readonly chatId: number
     }
   | {
+      readonly kind: "spa-project"
+      readonly organizationId: number
+      readonly projectId: number
+    }
+  | {
       /**
        * Temporary fallback for routes not yet migrated to `/spa`.
        * TODO(spa-migration): Replace `legacy-href` variants with typed TanStack Router
-       * SPA destinations (`spa-project`, `spa-issue`, `spa-sprint`) rendered via `<Link>`
-       * once the Projects, Issues, and Sprints views are migrated to `/spa`.
+       * SPA destinations (`spa-issue`, `spa-sprint`) rendered via `<Link>`
+       * once the Issues and Sprints views are migrated to `/spa`.
        */
       readonly kind: "legacy-href"
-      readonly resourceKind: "project" | "issue" | "sprint"
+      readonly resourceKind: "issue" | "sprint"
       readonly href: string
     }
   | {

@@ -110,3 +110,10 @@ export {
   TableRow,
 } from "./table"
 export { Badge, badgeVariants } from "./badge"
+export {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from "./popover"
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
