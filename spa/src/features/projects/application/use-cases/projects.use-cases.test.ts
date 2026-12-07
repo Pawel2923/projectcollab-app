@@ -18,6 +18,10 @@ function createMockGateway(): ProjectGatewayPort {
     listOrganizationProjects: vi.fn(),
     listProjectMembers: vi.fn(),
     createProject: vi.fn(),
+    updateProjectName: vi.fn(),
+    archiveProject: vi.fn(),
+    updateProjectMemberRole: vi.fn(),
+    removeProjectMember: vi.fn(),
     getProjectOverviewSnapshot: vi.fn(),
   }
 }

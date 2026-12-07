@@ -16,10 +16,19 @@ import {
   DEFAULT_PROJECTS_PAGE_SIZE,
   type PaginatedProjects,
   type Project,
+  type ProjectAssignableRole,
   type ProjectMember,
   type ProjectOverviewSnapshot,
 } from "../../domain/models/project"
 import type { CreateProjectCommand } from "../../domain/ports/project-gateway.port"
+import type { ArchiveProjectInput } from "../../application/use-cases/archive-project.use-case"
+import { archiveProjectUseCase } from "../../application/use-cases/archive-project.use-case"
+import type { RemoveProjectMemberInput } from "../../application/use-cases/remove-project-member.use-case"
+import { removeProjectMemberUseCase } from "../../application/use-cases/remove-project-member.use-case"
+import type { UpdateProjectMemberRoleInput } from "../../application/use-cases/update-project-member-role.use-case"
+import { updateProjectMemberRoleUseCase } from "../../application/use-cases/update-project-member-role.use-case"
+import type { UpdateProjectNameInput } from "../../application/use-cases/update-project-name.use-case"
+import { updateProjectNameUseCase } from "../../application/use-cases/update-project-name.use-case"
 import { projectKeys } from "../../application/project-keys"
 import { createProjectUseCase } from "../../application/use-cases/create-project.use-case"
 import { getProjectOverviewUseCase } from "../../application/use-cases/get-project-overview.use-case"
@@ -112,6 +121,46 @@ export function useCreateProjectMutation(): UseMutationResult<
   })
 }
 
+export function useUpdateProjectNameMutation(): UseMutationResult<
+  Result<Project, ProjectError>,
+  unknown,
+  UpdateProjectNameInput
+> {
+  return useMutation({
+    mutationFn: (input) => updateProjectNameUseCase.execute(input),
+  })
+}
+
+export function useArchiveProjectMutation(): UseMutationResult<
+  Result<void, ProjectError>,
+  unknown,
+  ArchiveProjectInput
+> {
+  return useMutation({
+    mutationFn: (input) => archiveProjectUseCase.execute(input),
+  })
+}
+
+export function useUpdateProjectMemberRoleMutation(): UseMutationResult<
+  Result<ProjectMember, ProjectError>,
+  unknown,
+  UpdateProjectMemberRoleInput & { readonly role: ProjectAssignableRole }
+> {
+  return useMutation({
+    mutationFn: (input) => updateProjectMemberRoleUseCase.execute(input),
+  })
+}
+
+export function useRemoveProjectMemberMutation(): UseMutationResult<
+  Result<void, ProjectError>,
+  unknown,
+  RemoveProjectMemberInput
+> {
+  return useMutation({
+    mutationFn: (input) => removeProjectMemberUseCase.execute(input),
+  })
+}
+
 export function useOrganizationProjectsRealtimeSync(
   organizationId: number,
   enabled: boolean = true
@@ -147,6 +196,23 @@ export function useProjectOverviewRealtimeSync(
       })
       void queryClient.invalidateQueries({
         queryKey: projectKeys.overview(projectId),
+      })
+    },
+  })
+}
+
+export function useProjectMembersRealtimeSync(
+  projectId: number,
+  enabled: boolean = true
+): void {
+  const queryClient = useQueryClient()
+
+  useMercureSubscription({
+    topics: [`/project_members?projectId=${projectId}`],
+    enabled,
+    onMessage: () => {
+      void queryClient.invalidateQueries({
+        queryKey: projectKeys.members(projectId),
       })
     },
   })
