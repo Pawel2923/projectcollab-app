@@ -5,6 +5,7 @@ import { useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
 import type { Chat, ChatMember, ChatMessage } from "../../domain/models/chat"
+import { useChatMentionCatalog } from "../hooks/use-chat-mention-catalog"
 import { useChatMessagesController } from "../hooks/use-chat-messages"
 import {
   useChatDetailQuery,
@@ -33,6 +34,11 @@ interface ChatRoomProps {
 function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
   const workspace = useChatsWorkspaceContext()
   const messagesController = useChatMessagesController(chat.id)
+  const mentionCatalog = useChatMentionCatalog({
+    organizationId,
+    chat,
+    currentUserId,
+  })
   const inviteMemberMutation = useInviteChatMemberMutation(
     organizationId,
     chat.id,
@@ -174,6 +180,7 @@ function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
           messages={messagesController.messages}
           currentUserId={currentUserId}
           parentMessagesByIri={messagesController.parentMessagesByIri}
+          mentionCatalog={mentionCatalog}
           hasMore={messagesController.hasMore}
           isLoadingOlder={messagesController.isLoadingOlder}
           loadOlderErrorMessage={
@@ -194,6 +201,7 @@ function ChatRoom({ organizationId, chat, currentUserId }: ChatRoomProps) {
       <MessageInput
         chatIri={chat.iri}
         replyingTo={liveReplyingTo}
+        mentionCatalog={mentionCatalog}
         onCancelReply={() => setReplyingTo(null)}
         onSendMessage={(payload) =>
           messagesController.sendMessageMutation.mutateAsync(payload)

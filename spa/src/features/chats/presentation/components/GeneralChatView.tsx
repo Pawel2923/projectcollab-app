@@ -5,6 +5,7 @@ import { m } from "@/paraglide/messages"
 import { Button, Card, CardContent } from "@/shared/ui"
 import type { Chat, ChatMessage } from "../../domain/models/chat"
 import { getChatDisplayName } from "../../domain/services/chat-naming"
+import { useChatMentionCatalog } from "../hooks/use-chat-mention-catalog"
 import { useChatMessagesController } from "../hooks/use-chat-messages"
 import { useOrganizationGeneralChatQuery } from "../hooks/use-organization-general-chat"
 import { MessageInput } from "./MessageInput"
@@ -24,6 +25,11 @@ interface GeneralChatRoomProps {
 
 function GeneralChatRoom({ chat, currentUserId }: GeneralChatRoomProps) {
   const messagesController = useChatMessagesController(chat.id)
+  const mentionCatalog = useChatMentionCatalog({
+    organizationId: chat.organizationId,
+    chat,
+    currentUserId,
+  })
 
   const [replyingTo, setReplyingTo] = React.useState<ChatMessage | null>(null)
   const [highlightedMessageId, setHighlightedMessageId] = React.useState<
@@ -149,6 +155,7 @@ function GeneralChatRoom({ chat, currentUserId }: GeneralChatRoomProps) {
             messages={messagesController.messages}
             currentUserId={currentUserId}
             parentMessagesByIri={messagesController.parentMessagesByIri}
+            mentionCatalog={mentionCatalog}
             hasMore={messagesController.hasMore}
             isLoadingOlder={messagesController.isLoadingOlder}
             loadOlderErrorMessage={
@@ -167,6 +174,7 @@ function GeneralChatRoom({ chat, currentUserId }: GeneralChatRoomProps) {
         <MessageInput
           chatIri={chat.iri}
           replyingTo={liveReplyingTo}
+          mentionCatalog={mentionCatalog}
           onCancelReply={() => setReplyingTo(null)}
           onSendMessage={(payload) =>
             messagesController.sendMessageMutation.mutateAsync(payload)

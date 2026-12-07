@@ -530,5 +530,14 @@
   "chat_create_submitting": "Creating...",
   "chat_create_cancel": "Cancel",
   "chat_create_name_conflict": "A chat with this name already exists in this organization.",
-  "chat_create_error": "Failed to create chat."
+  "chat_create_error": "Failed to create chat.",
+  "chat_mention_suggestions_aria_label": "Mention suggestions",
+  "chat_mention_kind_user": "Chat participant",
+  "chat_mention_kind_project": "Project",
+  "chat_mention_kind_issue": "Issue",
+  "chat_mention_kind_sprint": "Sprint",
+  "chat_mention_kind_sprint_dates": "Sprint ({startDate} – {endDate})",
+  "chat_mention_kind_chat_general": "Chat (General)",
+  "chat_mention_kind_chat_direct": "Chat (Direct)",
+  "chat_mention_kind_chat_group": "Chat (Group)"
 }

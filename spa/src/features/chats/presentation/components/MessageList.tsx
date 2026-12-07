@@ -1,10 +1,11 @@
 import * as React from "react"
 import { Loader2 } from "lucide-react"
 import { m } from "@/paraglide/messages"
-import { Button } from "@/shared/ui"
+import { Button, TooltipProvider } from "@/shared/ui"
 import type { Result } from "@/shared/result"
 import type { EditChatMessageError } from "../../domain/errors/chat-error"
 import type { ChatMessage } from "../../domain/models/chat"
+import type { ChatMentionCatalog } from "../../domain/models/chat-mention"
 import {
   isOwnMessage,
   isSameSenderGroup,
@@ -20,6 +21,7 @@ export interface MessageListProps {
   readonly messages: readonly ChatMessage[]
   readonly currentUserId: number
   readonly parentMessagesByIri: ReadonlyMap<string, ChatMessage>
+  readonly mentionCatalog?: ChatMentionCatalog
   readonly hasMore: boolean
   readonly isLoadingOlder: boolean
   readonly loadOlderErrorMessage?: string | null
@@ -41,6 +43,7 @@ export function MessageList({
   messages,
   currentUserId,
   parentMessagesByIri,
+  mentionCatalog,
   hasMore,
   isLoadingOlder,
   loadOlderErrorMessage,
@@ -159,39 +162,42 @@ export function MessageList({
           <p className="text-sm">{m.chat_no_messages_subtitle()}</p>
         </div>
       ) : (
-        messages.map((message, index) => {
-          const prevMessage = messages[index - 1]
-          const isMe = isOwnMessage(message, currentUserId)
-          const showDate = shouldShowDateSeparator(message, prevMessage)
-          const sameSenderGroup = isSameSenderGroup(message, prevMessage)
-          const showAvatar = !isMe && !sameSenderGroup
-          const showHeader = !sameSenderGroup
-          const parentMessage = message.parentIri
-            ? parentMessagesByIri.get(message.parentIri)
-            : undefined
+        <TooltipProvider delay={200}>
+          {messages.map((message, index) => {
+            const prevMessage = messages[index - 1]
+            const isMe = isOwnMessage(message, currentUserId)
+            const showDate = shouldShowDateSeparator(message, prevMessage)
+            const sameSenderGroup = isSameSenderGroup(message, prevMessage)
+            const showAvatar = !isMe && !sameSenderGroup
+            const showHeader = !sameSenderGroup
+            const parentMessage = message.parentIri
+              ? parentMessagesByIri.get(message.parentIri)
+              : undefined
 
-          return (
-            <React.Fragment key={message.id}>
-              {showDate && <DateSeparator createdAt={message.createdAt} />}
-              <MessageItem
-                message={message}
-                currentUserId={currentUserId}
-                isMe={isMe}
-                showAvatar={showAvatar}
-                showHeader={showHeader}
-                parentMessage={parentMessage}
-                isEditing={editingMessageId === message.id}
-                onReply={onReply}
-                onStartEdit={onStartEdit}
-                onCancelEdit={onCancelEdit}
-                onSaveEdit={onSaveEdit}
-                onDeleteMessage={onDeleteMessage}
-                onScrollToMessage={onScrollToMessage}
-                isHighlighted={highlightedMessageId === message.id}
-              />
-            </React.Fragment>
-          )
-        })
+            return (
+              <React.Fragment key={message.id}>
+                {showDate && <DateSeparator createdAt={message.createdAt} />}
+                <MessageItem
+                  message={message}
+                  currentUserId={currentUserId}
+                  isMe={isMe}
+                  showAvatar={showAvatar}
+                  showHeader={showHeader}
+                  parentMessage={parentMessage}
+                  mentionCatalog={mentionCatalog}
+                  isEditing={editingMessageId === message.id}
+                  onReply={onReply}
+                  onStartEdit={onStartEdit}
+                  onCancelEdit={onCancelEdit}
+                  onSaveEdit={onSaveEdit}
+                  onDeleteMessage={onDeleteMessage}
+                  onScrollToMessage={onScrollToMessage}
+                  isHighlighted={highlightedMessageId === message.id}
+                />
+              </React.Fragment>
+            )
+          })}
+        </TooltipProvider>
       )}
     </div>
   )

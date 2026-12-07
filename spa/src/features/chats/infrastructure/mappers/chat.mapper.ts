@@ -19,6 +19,7 @@ import type {
   ApiChatMessageDto,
   ApiChatMessageParentDto,
   ApiChatOrganizationRefDto,
+  ApiChatProjectRefDto,
   ApiChatUserDto,
   ApiHydraCollectionDto,
 } from "../dto/chat-api.dto"
@@ -197,6 +198,50 @@ function extractOrganizationRef(organization?: ApiChatOrganizationRefDto): {
   return { id: 0, iri: "" }
 }
 
+function extractProjectIdFromRef(ref?: ApiChatProjectRefDto): number | null {
+  if (!ref) {
+    return null
+  }
+  if (typeof ref === "string") {
+    const match = ref.match(/\/(\d+)(?:\/)?$/)
+    const id = match?.[1] ? Number.parseInt(match[1], 10) : 0
+    return Number.isSafeInteger(id) && id > 0 ? id : null
+  }
+  if (
+    typeof ref.id === "number" &&
+    Number.isSafeInteger(ref.id) &&
+    ref.id > 0
+  ) {
+    return ref.id
+  }
+  if (typeof ref["@id"] === "string") {
+    const match = ref["@id"].match(/\/(\d+)(?:\/)?$/)
+    const id = match?.[1] ? Number.parseInt(match[1], 10) : 0
+    return Number.isSafeInteger(id) && id > 0 ? id : null
+  }
+  return null
+}
+
+function extractLinkedProjectId(dto: ApiChatDto): number | null {
+  const directProject = extractProjectIdFromRef(dto.project)
+  if (directProject !== null) {
+    return directProject
+  }
+  if (dto.issue && typeof dto.issue === "object") {
+    const issueProject = extractProjectIdFromRef(dto.issue.project)
+    if (issueProject !== null) {
+      return issueProject
+    }
+  }
+  if (dto.sprint && typeof dto.sprint === "object") {
+    const sprintProject = extractProjectIdFromRef(dto.sprint.project)
+    if (sprintProject !== null) {
+      return sprintProject
+    }
+  }
+  return null
+}
+
 export class ChatMapper {
   public static hasExpandedChatMembers(dto: ApiChatDto): boolean {
     if (!Array.isArray(dto.chatMembers) || dto.chatMembers.length === 0) {
@@ -239,6 +284,8 @@ export class ChatMapper {
           .map((memberDto) => ChatMapper.toChatMember(memberDto, iri))
       : []
 
+    const linkedProjectId = extractLinkedProjectId(dto)
+
     return Object.freeze({
       id: dto.id,
       iri,
@@ -247,6 +294,7 @@ export class ChatMapper {
       organizationId: orgRef.id,
       organizationIri: orgRef.iri,
       chatMembers: Object.freeze(members),
+      ...(linkedProjectId !== null ? { linkedProjectId } : {}),
     })
   }
 

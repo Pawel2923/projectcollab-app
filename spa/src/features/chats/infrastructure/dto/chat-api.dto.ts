@@ -29,6 +29,27 @@ export interface ApiChatMemberDto {
 export type ApiChatOrganizationRefDto =
   string | { readonly "@id"?: string; readonly id?: number }
 
+export type ApiChatProjectRefDto =
+  string | { readonly "@id"?: string; readonly id?: number } | null
+
+export type ApiChatIssueRefDto =
+  | string
+  | {
+      readonly "@id"?: string
+      readonly id?: number
+      readonly project?: ApiChatProjectRefDto
+    }
+  | null
+
+export type ApiChatSprintRefDto =
+  | string
+  | {
+      readonly "@id"?: string
+      readonly id?: number
+      readonly project?: ApiChatProjectRefDto
+    }
+  | null
+
 export interface ApiChatDto {
   readonly "@id"?: string
   readonly "@type"?: string
@@ -36,6 +57,9 @@ export interface ApiChatDto {
   readonly name: string
   readonly type?: string
   readonly organization?: ApiChatOrganizationRefDto
+  readonly project?: ApiChatProjectRefDto
+  readonly issue?: ApiChatIssueRefDto
+  readonly sprint?: ApiChatSprintRefDto
   readonly chatMembers?: readonly (ApiChatMemberDto | string)[]
 }
 

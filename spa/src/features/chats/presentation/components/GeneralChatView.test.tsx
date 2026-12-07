@@ -1,3 +1,4 @@
+import type * as React from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
@@ -9,7 +10,34 @@ import type {
   ChatMessage,
   InitialChatMessagesBatch,
 } from "../../domain/models/chat"
+import type { ChatMentionResources } from "../../domain/models/chat-mention"
 import { GeneralChatView } from "./GeneralChatView"
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    children,
+    to,
+    params,
+    ...rest
+  }: {
+    children?: React.ReactNode
+    to: string
+    params?: Record<string, string>
+    className?: string
+  }) => {
+    const resolvedHref = params
+      ? Object.entries(params).reduce(
+          (href, [key, value]) => href.replace(`$${key}`, value),
+          to
+        )
+      : to
+    return (
+      <a href={resolvedHref} {...rest}>
+        {children}
+      </a>
+    )
+  },
+}))
 
 vi.mock("@/features/authentication", () => ({
   useUserContext: () => ({
@@ -201,5 +229,62 @@ describe("GeneralChatView", () => {
     expect(html).toContain('dateTime="2026-12-03T10:00:00Z"')
     expect(html).toContain("Yesterday note")
     expect(html).toContain("Today note")
+  })
+
+  it("renders resolved @user and #issue mentions in the general chat", () => {
+    const queryClient = createSeededQueryClient()
+    const generalWithMembers: Chat = {
+      ...sampleGeneralChat,
+      chatMembers: [
+        {
+          id: 1,
+          chatIri: sampleGeneralChat.iri,
+          member: { id: 20, email: "alice@example.com", username: "Alice" },
+          role: "MEMBER",
+          joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+        },
+      ],
+    }
+    const resources: ChatMentionResources = {
+      projects: [{ kind: "project", id: 10, organizationId: 7, name: "Web" }],
+      issues: [
+        {
+          kind: "issue",
+          id: 501,
+          key: "WEB-7",
+          title: "Polish mentions",
+          projectId: 10,
+          projectName: "Web",
+          organizationId: 7,
+        },
+      ],
+      sprints: [],
+    }
+
+    queryClient.setQueryData(chatKeys.generalChat(7, 10), generalWithMembers)
+    queryClient.setQueryData(chatKeys.organizationChats(7, 10), [
+      generalWithMembers,
+    ])
+    queryClient.setQueryData(chatKeys.mentionResources(7, null), resources)
+    queryClient.setQueryData(chatKeys.messages(55), {
+      messages: [
+        makeMessage({
+          id: 1,
+          content: "cc @Alice on #WEB-7",
+        }),
+      ],
+      remainingOlderMessages: 0,
+      oldestLoadedDateIso: "2026-12-03T00:00:00.000Z" as UtcIsoString,
+    } satisfies InitialChatMessagesBatch)
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <GeneralChatView organizationId={7} />
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain('data-mention-kind="user"')
+    expect(html).toContain("@Alice")
+    expect(html).toContain('href="/organizations/7/projects/10/issues/501"')
   })
 })

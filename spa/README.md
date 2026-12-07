@@ -34,3 +34,12 @@ docker compose exec frontend pnpm spa:test
 # Run full checks (i18n check, typecheck, lint, format, and tests)
 docker compose exec frontend pnpm spa:dev-check
 ```
+
+## Pending Route Migration Follow-ups
+
+As legacy Next.js views are migrated into `/spa`, replace temporary `<a href="...">` links with client-side navigation via TanStack Router `<Link>`:
+
+- **Chat resource mentions** ([chat-mentions.ts](src/features/chats/domain/services/chat-mentions.ts) `getMentionDestination` and [ChatMentionChip.tsx](src/features/chats/presentation/components/ChatMentionChip.tsx)):
+  - `#chat` mentions already use client-side TanStack Router `<Link>` (`/organizations/$organizationId/chats/$chatId`).
+  - `#project`, `#issue`, and `#sprint` mentions temporarily render `legacy-href` `<a href>` links (`/organizations/{orgId}/projects/{projectId}/summary`, `/organizations/{orgId}/projects/{projectId}/issues/{issueId}`, `/organizations/{orgId}/projects/{projectId}/sprints`). Once the Projects, Issues, and Sprints views are migrated to `/spa`, switch all three to client-side navigation via TanStack Router `<Link>`.
+
