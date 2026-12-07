@@ -4,6 +4,7 @@ import type { UtcIsoString } from "@/shared/datetime"
 import type { BoardIssue, IssueStatus, ProjectSprint } from "../models/issue"
 import {
   applyOptimisticIssueStatusMove,
+  canCreateProjectIssues,
   canEditProjectIssues,
   findActiveProjectSprint,
   groupIssuesByStatus,
@@ -219,6 +220,95 @@ describe("kanban-board domain service", () => {
       canEditProjectIssues({
         projectMembers: members,
         currentUserId: 30,
+        canManageOrganization: true,
+      })
+    ).toBe(true)
+  })
+
+  it("checks project issue creation permissions matching IssueVoter (DEVELOPER+ only)", () => {
+    const members: readonly ProjectMember[] = [
+      {
+        id: 1,
+        projectId: 11,
+        member: { id: 10, email: "dev@example.com", username: "Dev" },
+        role: "DEVELOPER",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+      {
+        id: 2,
+        projectId: 11,
+        member: { id: 20, email: "editor@example.com", username: "Editor" },
+        role: "EDITOR",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+      {
+        id: 3,
+        projectId: 11,
+        member: { id: 30, email: "member@example.com", username: "Member" },
+        role: "MEMBER",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+      {
+        id: 4,
+        projectId: 11,
+        member: { id: 40, email: "viewer@example.com", username: "Viewer" },
+        role: "VIEWER",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+      {
+        id: 5,
+        projectId: 11,
+        member: { id: 50, email: "blocked@example.com", username: "Blocked" },
+        role: "ADMIN",
+        isBlocked: true,
+        joinedAt: CREATED_AT,
+      },
+      {
+        id: 6,
+        projectId: 11,
+        member: { id: 60, email: "po@example.com", username: "PO" },
+        role: "PRODUCT_OWNER",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+    ]
+
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: 10 })
+    ).toBe(true)
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: 60 })
+    ).toBe(true)
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: 20 })
+    ).toBe(false)
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: 30 })
+    ).toBe(false)
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: 40 })
+    ).toBe(false)
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: 50 })
+    ).toBe(false)
+    expect(
+      canCreateProjectIssues({ projectMembers: members, currentUserId: null })
+    ).toBe(false)
+    expect(
+      canCreateProjectIssues({
+        projectMembers: members,
+        currentUserId: 99,
+        currentUserRoles: ["ROLE_ADMIN"],
+      })
+    ).toBe(true)
+    expect(
+      canCreateProjectIssues({
+        projectMembers: members,
+        currentUserId: 40,
         canManageOrganization: true,
       })
     ).toBe(true)
