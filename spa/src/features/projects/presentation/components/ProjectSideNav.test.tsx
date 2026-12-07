@@ -35,7 +35,7 @@ vi.mock("@tanstack/react-router", () => ({
 }))
 
 describe("ProjectSideNav", () => {
-  it("renders SPA links for All projects and Summary, legacy links for Kanban/List/Sprints, and hides Settings when canManage is false", () => {
+  it("renders SPA links for All projects, Summary, and Kanban, legacy links for List/Sprints, and hides Settings when canManage is false", () => {
     const html = renderToString(
       <ProjectSideNav
         organizationId={5}
@@ -55,7 +55,11 @@ describe("ProjectSideNav", () => {
         /data-spa-link="true" href="\/organizations\/5\/projects\/11\/summary"/g
       )
     ).toHaveLength(2)
-    expect(html).toContain('href="/organizations/5/projects/11/table"')
+    expect(
+      html.match(
+        /data-spa-link="true" href="\/organizations\/5\/projects\/11\/table"/g
+      )
+    ).toHaveLength(2)
     expect(html).toContain('href="/organizations/5/projects/11/list"')
     expect(html).toContain('href="/organizations/5/projects/11/sprints"')
     expect(html).not.toContain('href="/organizations/5/projects/11/settings"')

@@ -386,7 +386,7 @@ test.describe("Projects List & Overview", () => {
     await expect(projectNav.getByText("WP", { exact: true })).toBeVisible()
     await expect(
       projectNav.getByRole("link", { name: "Tablica Kanban" })
-    ).toHaveAttribute("href", "/organizations/1/projects/11/table")
+    ).toHaveAttribute("href", "/spa/organizations/1/projects/11/table")
     await expect(
       projectNav.getByRole("link", { name: "Lista zadań" })
     ).toHaveAttribute("href", "/organizations/1/projects/11/list")

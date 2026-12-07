@@ -157,6 +157,7 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --tertiary: oklch(0.269 0 0);
   --text-dark-primary: #2dd4bf;
   --hover: oklch(22.645% 0.00003 271.152);
   --priority-low: #172554;

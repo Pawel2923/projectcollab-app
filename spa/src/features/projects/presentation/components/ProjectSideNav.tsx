@@ -22,7 +22,6 @@ import {
 } from "@/shared/ui"
 import {
   generateProjectAcronym,
-  getLegacyProjectBoardUrl,
   getLegacyProjectIssueListUrl,
   getLegacyProjectSettingsUrl,
   getLegacyProjectSprintsUrl,
@@ -85,7 +84,6 @@ export function ProjectSideNav({
   const projectIdParam = String(projectId)
   const acronym = projectName ? generateProjectAcronym(projectName) : ""
 
-  const legacyBoardUrl = getLegacyProjectBoardUrl(organizationId, projectId)
   const legacyListUrl = getLegacyProjectIssueListUrl(organizationId, projectId)
   const legacySprintsUrl = getLegacyProjectSprintsUrl(organizationId, projectId)
   const legacySettingsUrl = getLegacyProjectSettingsUrl(
@@ -169,13 +167,21 @@ export function ProjectSideNav({
             <LayoutDashboard className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.project_nav_summary()}</span>
           </Link>
-          <a
-            href={legacyBoardUrl}
-            className={cn(mobileNavItemBase, mobileNavItemInactive)}
+          <Link
+            to="/organizations/$organizationId/projects/$projectId/table"
+            params={{ organizationId: orgIdParam, projectId: projectIdParam }}
+            className={mobileNavItemBase}
+            activeProps={{
+              className: mobileNavItemActive,
+              "aria-current": "page",
+            }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
+            }}
           >
             <Kanban className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.project_nav_kanban()}</span>
-          </a>
+          </Link>
           <a
             href={legacyListUrl}
             className={cn(mobileNavItemBase, mobileNavItemInactive)}
@@ -318,20 +324,30 @@ export function ProjectSideNav({
             {renderDesktopItem(
               "kanban",
               m.project_nav_kanban(),
-              <a
-                href={legacyBoardUrl}
+              <Link
+                to="/organizations/$organizationId/projects/$projectId/table"
+                params={{
+                  organizationId: orgIdParam,
+                  projectId: projectIdParam,
+                }}
                 className={cn(
                   spaNavItemBase,
-                  spaNavItemInactive,
                   !isExpanded && "justify-center px-0"
                 )}
+                activeProps={{
+                  className: spaNavItemActive,
+                  "aria-current": "page",
+                }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
                 aria-label={!isExpanded ? m.project_nav_kanban() : undefined}
               >
                 <Kanban className="size-4 shrink-0" aria-hidden="true" />
                 {isExpanded && (
                   <span className="truncate">{m.project_nav_kanban()}</span>
                 )}
-              </a>
+              </Link>
             )}
 
             {renderDesktopItem(

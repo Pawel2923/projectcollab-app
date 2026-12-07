@@ -33,6 +33,7 @@ export {
 
 // Application query keys
 export { projectKeys } from "./application/project-keys"
+export { useProjectMembersQuery } from "./presentation/hooks/use-projects"
 
 // Presentation
 export {
