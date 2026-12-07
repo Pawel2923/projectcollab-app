@@ -6,7 +6,6 @@
 namespace App\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -15,6 +14,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
+use App\Filter\ChatMemberFilter;
 use App\Repository\ChatRepository;
 use App\State\Chat\ChatCreateProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -31,7 +31,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
     message: 'Czat z tą nazwą już istnieje w organizacji.',
     groups: ['chat:create']
 )]
-#[ApiFilter(SearchFilter::class, properties: ['chatMembers.member' => 'exact'])]
+#[ApiFilter(ChatMemberFilter::class, properties: [ChatMemberFilter::PROPERTY => 'exact'])]
 #[ApiResource(operations: [
     new Get(
         normalizationContext: ['groups' => ['chat:read']],
