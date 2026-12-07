@@ -44,8 +44,11 @@ describe("OrganizationSideNav", () => {
       />
     )
 
+    const chatsMatches = html.match(/href="\/organizations\/5\/chats"/g)
     const membersMatches = html.match(/href="\/organizations\/5\/members"/g)
+    expect(chatsMatches).toHaveLength(2)
     expect(membersMatches).toHaveLength(2)
+    expect(html).toContain(m.org_nav_chats())
     expect(html).toContain(m.org_nav_members())
     expect(html).not.toContain('href="/organizations/5/settings"')
     expect(html).not.toContain(m.org_nav_settings())
@@ -60,10 +63,13 @@ describe("OrganizationSideNav", () => {
       />
     )
 
+    const chatsMatches = html.match(/href="\/organizations\/5\/chats"/g)
     const membersMatches = html.match(/href="\/organizations\/5\/members"/g)
     const settingsMatches = html.match(/href="\/organizations\/5\/settings"/g)
+    expect(chatsMatches).toHaveLength(2)
     expect(membersMatches).toHaveLength(2)
     expect(settingsMatches).toHaveLength(2)
+    expect(html).toContain(m.org_nav_chats())
     expect(html).toContain(m.org_nav_members())
     expect(html).toContain(m.org_nav_settings())
   })

@@ -58,8 +58,13 @@ class MessageVoter extends Voter
         }
 
         if ($attribute === self::EDIT) {
+            if ($message->getSystemType() !== null) {
+                return false;
+            }
+
             // User can edit (soft delete) their own message
-            return $message->getSender()->getMember() === $user;
+            return $message->getSender()?->getMember() === $user
+                || $message->getSenderUser() === $user;
         }
 
         if ($attribute === self::DELETE) {

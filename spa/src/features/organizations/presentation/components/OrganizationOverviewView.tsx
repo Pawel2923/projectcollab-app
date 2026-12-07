@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import {
   Activity,
   ArrowRight,
@@ -5,6 +6,8 @@ import {
   RefreshCw,
   Users,
 } from "lucide-react"
+import { useUserContext } from "@/features/authentication"
+import { isDefaultGeneralChatName } from "@/features/chats"
 import { m } from "@/paraglide/messages"
 import { parseUtcInstant, type UtcIsoString } from "@/shared/datetime"
 import { getAppLocale } from "@/shared/i18n"
@@ -23,8 +26,6 @@ import type {
   OrganizationProjectSummary,
 } from "../../domain/models/organization"
 import {
-  getLegacyChatUrl,
-  getLegacyOrganizationChatsUrl,
   getLegacyOrganizationProjectsUrl,
   getLegacyProjectSummaryUrl,
 } from "../../domain/services/organization-filtering"
@@ -120,26 +121,64 @@ function ProjectSummaryCard({
   )
 }
 
+const GENERATED_DM_NAME_PATTERN = /^__dm__:\d+:\d+(?::.+)?$/
+
+function resolveChatSummaryDisplayName(
+  chat: OrganizationChatSummary,
+  currentUserId: number | null
+): string {
+  if (chat.type === "general" && isDefaultGeneralChatName(chat.name)) {
+    return m.chat_general_default_name()
+  }
+
+  const trimmedName = chat.name.trim()
+  if (
+    chat.type !== "direct" ||
+    (trimmedName.length > 0 && !GENERATED_DM_NAME_PATTERN.test(trimmedName))
+  ) {
+    return chat.name
+  }
+
+  const others = (chat.participants ?? []).filter(
+    (participant) => currentUserId === null || participant.id !== currentUserId
+  )
+  if (others.length === 0) {
+    return chat.name || m.org_overview_chat_type_direct()
+  }
+
+  const labels = others.map((user) => user.username?.trim() || user.email)
+  return labels.length <= 3
+    ? labels.join(", ")
+    : `${labels.slice(0, 3).join(", ")}...`
+}
+
 function ChatSummaryCard({
   organizationId,
   chat,
+  currentUserId,
 }: {
   readonly organizationId: number
   readonly chat: OrganizationChatSummary
+  readonly currentUserId: number | null
 }) {
+  const displayName = resolveChatSummaryDisplayName(chat, currentUserId)
   const relativeTime = chat.lastMessageAt
     ? formatRelativeTime(chat.lastMessageAt)
     : null
 
   return (
     <Card className="relative transition-colors hover:bg-hover">
-      <a
-        aria-label={m.org_overview_chat_open_aria_label({ name: chat.name })}
+      <Link
+        aria-label={m.org_overview_chat_open_aria_label({ name: displayName })}
         className="absolute inset-0 z-10 rounded-xl"
-        href={getLegacyChatUrl(organizationId, chat.id)}
+        to="/organizations/$organizationId/chats/$chatId"
+        params={{
+          organizationId: String(organizationId),
+          chatId: String(chat.id),
+        }}
       />
       <CardHeader className="pointer-events-none relative">
-        <CardTitle className="text-base">{chat.name}</CardTitle>
+        <CardTitle className="text-base">{displayName}</CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-2">
           <MessageSquare className="size-3.5" aria-hidden="true" />
           <span>{formatChatType(chat.type)}</span>
@@ -158,6 +197,8 @@ function ChatSummaryCard({
 export function OrganizationOverviewView({
   organizationId,
 }: OrganizationOverviewViewProps) {
+  const userContext = useUserContext()
+  const currentUserId = userContext?.user?.id ?? null
   const projectsQuery = useOrganizationRecentProjectsQuery(organizationId, 6)
   const membersQuery = useOrganizationMembersQuery(organizationId)
   const chatsQuery = useOrganizationRecentChatsQuery(organizationId, 5)
@@ -329,7 +370,12 @@ export function OrganizationOverviewView({
           <Button
             variant="ghost"
             size="sm"
-            render={<a href={getLegacyOrganizationChatsUrl(organizationId)} />}
+            render={
+              <Link
+                to="/organizations/$organizationId/chats"
+                params={{ organizationId: String(organizationId) }}
+              />
+            }
           >
             <span>{m.org_overview_view_all()}</span>
             <ArrowRight className="size-4" aria-hidden="true" />
@@ -369,6 +415,7 @@ export function OrganizationOverviewView({
                 key={chat.id}
                 organizationId={organizationId}
                 chat={chat}
+                currentUserId={currentUserId}
               />
             ))}
           </div>

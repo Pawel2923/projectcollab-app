@@ -7,6 +7,7 @@ use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use App\Entity\Chat;
+use App\Entity\ChatMember;
 use App\Entity\Comment;
 use App\Entity\Issue;
 use App\Entity\Message;
@@ -173,8 +174,11 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
 
         if ($resourceClass === Chat::class) {
             $queryBuilder
-                ->join("$rootAlias.chatMembers", 'cm_ext')
-                ->andWhere('cm_ext.member = :currentUser')
+                ->andWhere(\sprintf(
+                    'EXISTS (SELECT 1 FROM %s cm_ext WHERE cm_ext.chat = %s AND IDENTITY(cm_ext.member) = :currentUser)',
+                    ChatMember::class,
+                    $rootAlias
+                ))
                 ->setParameter('currentUser', $userId);
         }
 

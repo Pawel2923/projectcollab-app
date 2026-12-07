@@ -293,11 +293,28 @@ export class OrganizationMapper {
   public static toOrganizationChatSummary(
     dto: ApiOrganizationChatDto
   ): OrganizationChatSummary {
+    const participants: OrganizationMemberUser[] = []
+    if (Array.isArray(dto.chatMembers)) {
+      for (const item of dto.chatMembers) {
+        if (
+          typeof item === "object" &&
+          item !== null &&
+          item.member !== null &&
+          item.member !== undefined
+        ) {
+          participants.push(mapMemberUser(item.member))
+        }
+      }
+    }
+
     return Object.freeze({
       id: dto.id,
       name: dto.name,
       type: normalizeChatType(dto.type),
       lastMessageAt: asOptionalUtcIsoString(dto.lastMessageAt),
+      ...(participants.length > 0
+        ? { participants: Object.freeze(participants) }
+        : {}),
     })
   }
 
