@@ -44,10 +44,13 @@ describe("OrganizationSideNav", () => {
       />
     )
 
+    const projectsMatches = html.match(/href="\/organizations\/5\/projects"/g)
     const chatsMatches = html.match(/href="\/organizations\/5\/chats"/g)
     const membersMatches = html.match(/href="\/organizations\/5\/members"/g)
+    expect(projectsMatches).toHaveLength(2)
     expect(chatsMatches).toHaveLength(2)
     expect(membersMatches).toHaveLength(2)
+    expect(html).toContain(m.org_nav_projects())
     expect(html).toContain(m.org_nav_chats())
     expect(html).toContain(m.org_nav_members())
     expect(html).not.toContain('href="/organizations/5/settings"')

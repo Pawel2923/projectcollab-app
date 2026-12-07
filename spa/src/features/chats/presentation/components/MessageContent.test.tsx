@@ -92,8 +92,9 @@ describe("MessageContent", () => {
     expect(html).toContain('data-mention-kind="user"')
     expect(html).toContain("@Alice")
     expect(html).toContain('href="/organizations/1/chats/22"')
-    expect(html).toContain('data-spa-link="true"')
-    expect(html).toContain('href="/organizations/1/projects/10/summary"')
+    expect(html).toContain(
+      'href="/organizations/1/projects/10/summary" data-spa-link="true"'
+    )
     expect(html).toContain('href="/organizations/1/projects/10/issues/101"')
     expect(html).toContain('href="/organizations/1/projects/10/sprints"')
   })
