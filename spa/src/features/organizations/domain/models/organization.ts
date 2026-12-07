@@ -50,6 +50,7 @@ export interface OrganizationChatSummary {
   readonly name: string
   readonly type: OrganizationChatType
   readonly lastMessageAt?: UtcIsoString
+  readonly participants?: readonly OrganizationMemberUser[]
 }
 
 export interface OrganizationChatsOverview {

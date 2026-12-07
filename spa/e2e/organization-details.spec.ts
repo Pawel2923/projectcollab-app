@@ -446,7 +446,7 @@ test.describe("Organization Details Page", () => {
     await expect(page.getByText("General")).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Otwórz czat General" })
-    ).toHaveAttribute("href", "/organizations/1/chats/21")
+    ).toHaveAttribute("href", "/spa/organizations/1/chats/21")
   })
 
   test("persists sidebar collapse state across reloads", async ({

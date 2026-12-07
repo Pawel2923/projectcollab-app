@@ -15,6 +15,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 final class ChatVoter extends Voter
 {
     public const string INVITE = 'CHAT_INVITE';
+    public const string REMOVE_MEMBER = 'CHAT_REMOVE_MEMBER';
     public const string EDIT = 'CHAT_EDIT';
     public const string DELETE = 'CHAT_DELETE';
     public const string VIEW = 'CHAT_VIEW';
@@ -30,7 +31,7 @@ final class ChatVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [self::INVITE, self::EDIT, self::DELETE, self::VIEW], true)
+        return in_array($attribute, [self::INVITE, self::REMOVE_MEMBER, self::EDIT, self::DELETE, self::VIEW], true)
             && $subject instanceof Chat;
     }
 
@@ -47,6 +48,13 @@ final class ChatVoter extends Voter
 
         /** @var Chat $chat */
         $chat = $subject;
+
+        if (
+            in_array($attribute, [self::INVITE, self::REMOVE_MEMBER], true)
+            && $chat->getType() !== Chat::TYPE_GROUP
+        ) {
+            return false;
+        }
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('ChatVoter: Granted access via ROLE_ADMIN');
@@ -87,19 +95,26 @@ final class ChatVoter extends Voter
         ]);
 
         return match ($attribute) {
-            self::INVITE => $this->canInvite($userRole),
+            self::INVITE => $this->canInvite($chat, $userRole),
+            self::REMOVE_MEMBER => $this->canRemoveMember($chat, $userRole),
             self::EDIT => $this->canEdit($userRole),
             self::DELETE => $this->canDelete($userRole),
             default => false,
         };
     }
 
-    private function canInvite(string $userRole): bool
+    private function canInvite(Chat $chat, string $userRole): bool
     {
-        // MODERATOR, ADMIN, CREATOR can invite members
-        return $this->roleHierarchy->hasPermission($userRole, 'MODERATOR')
-            || $this->roleHierarchy->hasPermission($userRole, 'ADMIN')
-            || $this->roleHierarchy->hasPermission($userRole, 'CREATOR');
+        // Any participant of a group chat can invite organization members
+        return $chat->getType() === Chat::TYPE_GROUP
+            && $this->roleHierarchy->hasPermission($userRole, 'MEMBER');
+    }
+
+    private function canRemoveMember(Chat $chat, string $userRole): bool
+    {
+        // Only the group chat CREATOR can remove participants
+        return $chat->getType() === Chat::TYPE_GROUP
+            && $userRole === 'CREATOR';
     }
 
     private function canEdit(string $userRole): bool
