@@ -76,6 +76,107 @@ describe("HttpProjectGateway", () => {
     }
   })
 
+  it("renames a project with a JSON Merge Patch request", async () => {
+    const apiFetch = vi.fn().mockResolvedValue({
+      id: 11,
+      name: "Renamed",
+      organization: "/core-api/organizations/3",
+      isArchived: false,
+    })
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.updateProjectName({
+      projectId: 11,
+      name: "Renamed",
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/projects/11", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/merge-patch+json",
+      },
+      body: { name: "Renamed" },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.name).toBe("Renamed")
+    }
+  })
+
+  it("archives a project using JSON Merge Patch", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(null)
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    expect(await gateway.archiveProject(11)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/projects/11", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/merge-patch+json",
+      },
+      body: { isArchived: true },
+    })
+  })
+
+  it("updates member roles using the API role IRI and JSON Merge Patch", async () => {
+    const get = vi.fn().mockResolvedValue({
+      member: [{ "@id": "/core-api/project_roles/4", value: "VIEWER" }],
+    })
+    const apiFetch = vi.fn().mockResolvedValue({
+      id: 27,
+      project: "/core-api/projects/11",
+      member: { id: 8, email: "member@example.com" },
+      role: { "@id": "/core-api/project_roles/4", value: "VIEWER" },
+      joinedAt: "2026-10-01T10:00:00Z",
+    })
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.updateProjectMemberRole({
+      memberId: 27,
+      role: "VIEWER",
+    })
+
+    expect(get).toHaveBeenCalledWith("/core-api/project_roles?pagination=false")
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members/27", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/merge-patch+json",
+      },
+      body: { role: "/core-api/project_roles/4" },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.role).toBe("VIEWER")
+    }
+  })
+
+  it("removes a project member with DELETE", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(null)
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    expect(await gateway.removeProjectMember(27)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members/27", {
+      method: "DELETE",
+    })
+  })
+
   it("fetches project issues and statuses with pagination=false in parallel", async () => {
     const get = vi
       .fn()

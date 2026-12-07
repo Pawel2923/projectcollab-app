@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { UtcIsoString } from "@/shared/datetime"
 import type { ProjectMember, ProjectRoleValue } from "../models/project"
-import { canManageProject } from "./project-permissions"
+import { canArchiveProject, canManageProject } from "./project-permissions"
 
 function createMember(
   userId: number,
@@ -82,5 +82,45 @@ describe("project-permissions", () => {
         currentUserId: null,
       })
     ).toBe(false)
+  })
+
+  it("only allows project admins, product owners, and system admins to archive", () => {
+    expect(
+      canArchiveProject({
+        projectMembers: [createMember(42, "CREATOR")],
+        currentUserId: 42,
+      })
+    ).toBe(true)
+    expect(
+      canArchiveProject({
+        projectMembers: [createMember(42, "ADMIN")],
+        currentUserId: 42,
+      })
+    ).toBe(true)
+    expect(
+      canArchiveProject({
+        projectMembers: [createMember(42, "PRODUCT_OWNER")],
+        currentUserId: 42,
+      })
+    ).toBe(true)
+    expect(
+      canArchiveProject({
+        projectMembers: [createMember(42, "SCRUM_MASTER")],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+    expect(
+      canArchiveProject({
+        projectMembers: [createMember(42, "ADMIN", true)],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+    expect(
+      canArchiveProject({
+        projectMembers: [],
+        currentUserId: 42,
+        currentUserRoles: ["ROLE_ADMIN"],
+      })
+    ).toBe(true)
   })
 })

@@ -7,7 +7,6 @@ import {
   getLegacyProjectBoardUrl,
   getLegacyProjectIssueListUrl,
   getLegacyProjectIssueUrl,
-  getLegacyProjectSettingsUrl,
   getLegacyProjectSprintsUrl,
   normalizeProjectsPage,
   parseProjectId,
@@ -92,9 +91,6 @@ describe("project-filtering", () => {
     )
     expect(getLegacyProjectSprintsUrl(1, 11)).toBe(
       "/organizations/1/projects/11/sprints"
-    )
-    expect(getLegacyProjectSettingsUrl(1, 11)).toBe(
-      "/organizations/1/projects/11/settings"
     )
     expect(getLegacyProjectIssueUrl(1, 11, 99)).toBe(
       "/organizations/1/projects/11/issues/99"

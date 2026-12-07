@@ -23,6 +23,8 @@ import type {
   CreateProjectCommand,
   ListOrganizationProjectsParams,
   ProjectGatewayPort,
+  UpdateProjectMemberRoleCommand,
+  UpdateProjectNameCommand,
 } from "../../domain/ports/project-gateway.port"
 import type {
   ApiHydraCollectionDto,
@@ -30,6 +32,7 @@ import type {
   ApiProjectIssueDto,
   ApiProjectIssueStatusDto,
   ApiProjectMemberDto,
+  ApiProjectRoleDto,
 } from "../dto/project-api.dto"
 import { ProjectMapper } from "../mappers/project.mapper"
 
@@ -153,6 +156,92 @@ export class HttpProjectGateway implements ProjectGatewayPort {
           error instanceof Error ? error.message : "Failed to create project"
         )
       )
+    }
+  }
+
+  public async updateProjectName(
+    command: UpdateProjectNameCommand
+  ): Promise<Result<Project, ProjectError>> {
+    try {
+      const response = await this.fetcher<ApiProjectDto>(
+        `/core-api/projects/${command.projectId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/merge-patch+json",
+          },
+          body: { name: command.name },
+        }
+      )
+      return ok(ProjectMapper.toProject(response))
+    } catch (error: unknown) {
+      return err(mapCommonApiError(error, "Failed to update project name"))
+    }
+  }
+
+  public async archiveProject(
+    projectId: number
+  ): Promise<Result<void, ProjectError>> {
+    try {
+      await this.fetcher<void>(`/core-api/projects/${projectId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/merge-patch+json",
+        },
+        body: { isArchived: true },
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapCommonApiError(error, "Failed to archive project"))
+    }
+  }
+
+  public async updateProjectMemberRole(
+    command: UpdateProjectMemberRoleCommand
+  ): Promise<Result<ProjectMember, ProjectError>> {
+    try {
+      const rolesResponse = await this.client.get<
+        ApiHydraCollectionDto<ApiProjectRoleDto>
+      >("/core-api/project_roles?pagination=false")
+      const roles = rolesResponse.member ?? rolesResponse["hydra:member"] ?? []
+      const role = roles.find((candidate) => candidate.value === command.role)
+
+      if (!role || typeof role["@id"] !== "string") {
+        return err(
+          createUnexpectedProjectError(
+            `Project role "${command.role}" was not found`
+          )
+        )
+      }
+
+      const response = await this.fetcher<ApiProjectMemberDto>(
+        `/core-api/project_members/${command.memberId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/merge-patch+json",
+          },
+          body: { role: role["@id"] },
+        }
+      )
+      return ok(ProjectMapper.toProjectMember(response))
+    } catch (error: unknown) {
+      return err(
+        mapCommonApiError(error, "Failed to update project member role")
+      )
+    }
+  }
+
+  public async removeProjectMember(
+    memberId: number
+  ): Promise<Result<void, ProjectError>> {
+    try {
+      await this.fetcher<void>(`/core-api/project_members/${memberId}`, {
+        method: "DELETE",
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapCommonApiError(error, "Failed to remove project member"))
     }
   }
 

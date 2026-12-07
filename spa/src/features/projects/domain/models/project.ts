@@ -12,6 +12,16 @@ export type ProjectRoleValue =
   | "MEMBER"
   | "VIEWER"
 
+export const PROJECT_ASSIGNABLE_ROLES = [
+  "ADMIN",
+  "PRODUCT_OWNER",
+  "SCRUM_MASTER",
+  "DEVELOPER",
+  "VIEWER",
+] as const
+
+export type ProjectAssignableRole = (typeof PROJECT_ASSIGNABLE_ROLES)[number]
+
 export type ProjectIssuePriority = "low" | "medium" | "high" | "critical"
 
 export interface Project {

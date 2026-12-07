@@ -66,7 +66,7 @@ describe("ProjectSideNav", () => {
     expect(html).not.toContain(m.project_nav_settings())
   })
 
-  it("renders legacy Settings links in mobile and desktop nav when canManage is true", () => {
+  it("renders SPA Settings links in mobile and desktop nav when canManage is true", () => {
     const html = renderToString(
       <ProjectSideNav
         organizationId={5}
@@ -77,7 +77,9 @@ describe("ProjectSideNav", () => {
     )
 
     expect(
-      html.match(/href="\/organizations\/5\/projects\/11\/settings"/g)
+      html.match(
+        /data-spa-link="true" href="\/organizations\/5\/projects\/11\/settings"/g
+      )
     ).toHaveLength(2)
     expect(html).toContain(m.project_nav_settings())
   })

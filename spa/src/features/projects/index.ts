@@ -1,8 +1,10 @@
 // Domain public models & helpers
 export {
   DEFAULT_PROJECTS_PAGE_SIZE,
+  PROJECT_ASSIGNABLE_ROLES,
   type PaginatedProjects,
   type Project,
+  type ProjectAssignableRole,
   type ProjectIssuePriority,
   type ProjectIssueStatus,
   type ProjectMember,
@@ -20,12 +22,14 @@ export {
   getLegacyProjectBoardUrl,
   getLegacyProjectIssueListUrl,
   getLegacyProjectIssueUrl,
-  getLegacyProjectSettingsUrl,
   getLegacyProjectSprintsUrl,
   normalizeProjectsPage,
   parseProjectId,
 } from "./domain/services/project-filtering"
-export { canManageProject } from "./domain/services/project-permissions"
+export {
+  canArchiveProject,
+  canManageProject,
+} from "./domain/services/project-permissions"
 export {
   calculateProjectOverviewMetrics,
   formatTrackedDuration,
@@ -52,3 +56,7 @@ export {
   ProjectOverviewView,
   type ProjectOverviewViewProps,
 } from "./presentation/components/ProjectOverviewView"
+export {
+  ProjectSettingsView,
+  type ProjectSettingsViewProps,
+} from "./presentation/components/ProjectSettingsView"
