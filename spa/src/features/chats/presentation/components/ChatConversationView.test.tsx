@@ -307,4 +307,48 @@ describe("ChatConversationView", () => {
       await setAppLocale("pl")
     }
   })
+
+  it("displays all group chat participants when seeded from organizationChats list cache", () => {
+    const queryClient = createSeededQueryClient()
+    const groupChat: Chat = {
+      id: 28,
+      iri: "/core-api/chats/28",
+      name: "Backend Guild",
+      type: "group",
+      organizationId: 7,
+      organizationIri: "/core-api/organizations/7",
+      chatMembers: [
+        {
+          id: 1,
+          chatIri: "/core-api/chats/28",
+          member: { id: 10, email: "me@example.com", username: "CurrentUser" },
+          role: "CREATOR",
+          joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+        },
+        {
+          id: 2,
+          chatIri: "/core-api/chats/28",
+          member: { id: 20, email: "alice@example.com", username: "Alice" },
+          role: "MEMBER",
+          joinedAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+        },
+      ],
+    }
+
+    queryClient.setQueryData(chatKeys.organizationChats(7, 10), [groupChat])
+    queryClient.setQueryData(chatKeys.messages(28), {
+      messages: [],
+      remainingOlderMessages: 0,
+      oldestLoadedDateIso: "2026-12-03T00:00:00.000Z" as UtcIsoString,
+    } satisfies InitialChatMessagesBatch)
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ChatConversationView organizationId={7} chatId={28} />
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain("Backend Guild")
+    expect(html).toContain(m.chat_group_members_other({ count: "2" }))
+  })
 })

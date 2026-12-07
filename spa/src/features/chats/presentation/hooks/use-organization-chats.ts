@@ -88,6 +88,14 @@ export function useChatDetailQuery(
       )
       return list?.find((chat) => chat.id === chatId)
     },
+    initialDataUpdatedAt: () => {
+      if (currentUserId === null) {
+        return undefined
+      }
+      return queryClient.getQueryState(
+        chatKeys.organizationChats(organizationId, currentUserId)
+      )?.dataUpdatedAt
+    },
     queryFn: async () => {
       const result = await getChatUseCase.execute({ organizationId, chatId })
       if (!result.ok) {
