@@ -1,0 +1,54 @@
+// Domain public models & helpers
+export {
+  DEFAULT_PROJECTS_PAGE_SIZE,
+  type PaginatedProjects,
+  type Project,
+  type ProjectIssuePriority,
+  type ProjectIssueStatus,
+  type ProjectMember,
+  type ProjectMemberUser,
+  type ProjectOverviewIssue,
+  type ProjectOverviewMetrics,
+  type ProjectOverviewSnapshot,
+  type ProjectRoleValue,
+  type ProjectStatusCount,
+} from "./domain/models/project"
+export {
+  calculateProjectsTotalPages,
+  filterProjectsByName,
+  generateProjectAcronym,
+  getLegacyProjectBoardUrl,
+  getLegacyProjectIssueListUrl,
+  getLegacyProjectIssueUrl,
+  getLegacyProjectSettingsUrl,
+  getLegacyProjectSprintsUrl,
+  normalizeProjectsPage,
+  parseProjectId,
+} from "./domain/services/project-filtering"
+export { canManageProject } from "./domain/services/project-permissions"
+export {
+  calculateProjectOverviewMetrics,
+  formatTrackedDuration,
+} from "./domain/services/project-overview"
+
+// Application query keys
+export { projectKeys } from "./application/project-keys"
+export { useProjectMembersQuery } from "./presentation/hooks/use-projects"
+
+// Presentation
+export {
+  OrganizationProjectsView,
+  type OrganizationProjectsViewProps,
+} from "./presentation/components/OrganizationProjectsView"
+export {
+  ProjectDetailsLayout,
+  type ProjectDetailsLayoutProps,
+} from "./presentation/components/ProjectDetailsLayout"
+export {
+  ProjectDetailErrorState,
+  type ProjectDetailErrorStateProps,
+} from "./presentation/components/ProjectDetailErrorState"
+export {
+  ProjectOverviewView,
+  type ProjectOverviewViewProps,
+} from "./presentation/components/ProjectOverviewView"

@@ -433,15 +433,15 @@ test.describe("Organization Details Page", () => {
     await expect(orgNav.getByText("AE", { exact: true })).toBeVisible()
     await expect(
       orgNav.getByRole("link", { name: "Projekty" })
-    ).toHaveAttribute("href", "/organizations/1/projects")
+    ).toHaveAttribute("href", "/spa/organizations/1/projects")
     await expect(orgNav.getByRole("link", { name: "Członkowie" })).toBeVisible()
     await expect(orgNav.getByRole("link", { name: "Ustawienia" })).toBeVisible()
 
-    // Recent projects and chats rendered with legacy hrefs
+    // Recent projects and chats rendered with SPA hrefs
     await expect(page.getByText("Web Platform")).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Otwórz projekt Web Platform" })
-    ).toHaveAttribute("href", "/organizations/1/projects/11/summary")
+    ).toHaveAttribute("href", "/spa/organizations/1/projects/11/summary")
 
     await expect(page.getByText("General")).toBeVisible()
     await expect(

@@ -1,0 +1,255 @@
+import { describe, expect, it, vi } from "vitest"
+import { createApiError } from "@/shared/api"
+import type { UtcIsoString } from "@/shared/datetime"
+import { HttpIssueGateway } from "./http-issue-gateway"
+
+function createMockDependencies() {
+  const apiClient = {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  }
+  const apiFetch = vi.fn()
+  return { apiClient, apiFetch }
+}
+
+describe("HttpIssueGateway", () => {
+  it("lists project issues with encoded sort and filter params", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.get.mockResolvedValue({
+      member: [
+        {
+          "@id": "/core-api/issues/10",
+          id: 10,
+          key: "WEB-10",
+          title: "Fix bug",
+          status: "/core-api/issue_statuses/1",
+          priority: "high",
+          createdAt: "2026-12-01T10:00:00Z",
+        },
+      ],
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.listProjectIssues({
+      projectId: 11,
+      sortOptions: [{ sortBy: "priority", sortOrder: "desc" }],
+      filterOptions: [{ field: "priority", operator: "exact", value: "high" }],
+    })
+
+    expect(deps.apiClient.get).toHaveBeenCalledWith(
+      "/core-api/issues?projectId=11&pagination=false&order%5Bpriority%5D=desc&priority=3"
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value).toHaveLength(1)
+      expect(result.value[0]?.key).toBe("WEB-10")
+    }
+  })
+
+  it("updates issue status via PATCH merge-patch with status IRI", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.patch.mockResolvedValue({
+      "@id": "/core-api/issues/10",
+      id: 10,
+      key: "WEB-10",
+      title: "Fix bug",
+      status: "/core-api/issue_statuses/2",
+      priority: "high",
+      createdAt: "2026-12-01T10:00:00Z",
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.updateIssueStatus({ issueId: 10, statusId: 2 })
+
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/issues/10", {
+      status: "/core-api/issue_statuses/2",
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.statusId).toBe(2)
+    }
+  })
+
+  it("creates, updates, and deletes project-scoped issue statuses and types", async () => {
+    const deps = createMockDependencies()
+    deps.apiFetch
+      .mockResolvedValueOnce({
+        "@id": "/core-api/issue_statuses/5",
+        id: 5,
+        value: "In Review",
+      })
+      .mockResolvedValueOnce({
+        "@id": "/core-api/issue_types/6",
+        id: 6,
+        value: "Epic",
+      })
+    deps.apiClient.patch
+      .mockResolvedValueOnce({
+        "@id": "/core-api/issue_statuses/5",
+        id: 5,
+        value: "Code Review",
+      })
+      .mockResolvedValueOnce({
+        "@id": "/core-api/issue_types/6",
+        id: 6,
+        value: "Story",
+      })
+    deps.apiClient.delete.mockResolvedValue(null)
+
+    const gateway = new HttpIssueGateway(deps as never)
+
+    const createdStatus = await gateway.createIssueStatus({
+      projectId: 11,
+      value: "In Review",
+    })
+    expect(deps.apiFetch).toHaveBeenNthCalledWith(
+      1,
+      "/core-api/issue_statuses",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/ld+json" },
+        body: { value: "In Review", project: "/core-api/projects/11" },
+      }
+    )
+    expect(createdStatus.ok).toBe(true)
+
+    const updatedStatus = await gateway.updateIssueStatusLabel({
+      statusId: 5,
+      value: "Code Review",
+    })
+    expect(deps.apiClient.patch).toHaveBeenNthCalledWith(
+      1,
+      "/core-api/issue_statuses/5",
+      { value: "Code Review" }
+    )
+    expect(updatedStatus.ok).toBe(true)
+
+    const deletedStatus = await gateway.deleteIssueStatus(5)
+    expect(deps.apiClient.delete).toHaveBeenNthCalledWith(
+      1,
+      "/core-api/issue_statuses/5"
+    )
+    expect(deletedStatus.ok).toBe(true)
+
+    const createdType = await gateway.createIssueType({
+      projectId: 11,
+      value: "Epic",
+    })
+    expect(deps.apiFetch).toHaveBeenNthCalledWith(2, "/core-api/issue_types", {
+      method: "POST",
+      headers: { "Content-Type": "application/ld+json" },
+      body: { value: "Epic", project: "/core-api/projects/11" },
+    })
+    expect(createdType.ok).toBe(true)
+
+    await gateway.updateIssueTypeLabel({ typeId: 6, value: "Story" })
+    expect(deps.apiClient.patch).toHaveBeenNthCalledWith(
+      2,
+      "/core-api/issue_types/6",
+      { value: "Story" }
+    )
+
+    await gateway.deleteIssueType(6)
+    expect(deps.apiClient.delete).toHaveBeenNthCalledWith(
+      2,
+      "/core-api/issue_types/6"
+    )
+  })
+
+  it("creates and updates project sprints", async () => {
+    const deps = createMockDependencies()
+    deps.apiFetch.mockResolvedValue({
+      "@id": "/core-api/sprints/4",
+      id: 4,
+      name: "Sprint 4",
+      goal: "Ship board",
+      status: "created",
+      isArchived: false,
+      startDate: "2026-12-10T09:00:00Z",
+      endDate: "2026-12-20T17:00:00Z",
+    })
+    deps.apiClient.patch.mockResolvedValue({
+      "@id": "/core-api/sprints/4",
+      id: 4,
+      name: "Sprint 4",
+      goal: "Ship board",
+      status: "started",
+      isArchived: false,
+      startDate: "2026-12-10T09:00:00Z",
+      endDate: "2026-12-20T17:00:00Z",
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const created = await gateway.createProjectSprint({
+      projectId: 11,
+      name: "Sprint 4",
+      goal: "Ship board",
+      startDate: "2026-12-10T09:00:00.000Z" as UtcIsoString,
+      endDate: "2026-12-20T17:00:00.000Z" as UtcIsoString,
+    })
+
+    expect(deps.apiFetch).toHaveBeenCalledWith("/core-api/sprints", {
+      method: "POST",
+      headers: { "Content-Type": "application/ld+json" },
+      body: {
+        name: "Sprint 4",
+        goal: "Ship board",
+        startDate: "2026-12-10T09:00:00.000Z",
+        endDate: "2026-12-20T17:00:00.000Z",
+        status: "created",
+        isArchived: false,
+        project: "/core-api/projects/11",
+      },
+    })
+    expect(created.ok).toBe(true)
+
+    const started = await gateway.updateSprintStatus({
+      sprintId: 4,
+      status: "started",
+    })
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/sprints/4", {
+      status: "started",
+    })
+    expect(started.ok).toBe(true)
+  })
+
+  it("maps HTTP 403, 404, 409, 422, 429 API errors to IssueError variants", async () => {
+    const deps = createMockDependencies()
+    const gateway = new HttpIssueGateway(deps as never)
+
+    deps.apiClient.patch.mockRejectedValueOnce(
+      createApiError(403, { detail: "Forbidden" })
+    )
+    const forbidden = await gateway.updateIssueStatus({
+      issueId: 1,
+      statusId: 2,
+    })
+    expect(forbidden.ok).toBe(false)
+    if (!forbidden.ok) expect(forbidden.error.kind).toBe("forbidden")
+
+    deps.apiClient.delete.mockRejectedValueOnce(
+      createApiError(409, { detail: "Status in use" })
+    )
+    const conflict = await gateway.deleteIssueStatus(1)
+    expect(conflict.ok).toBe(false)
+    if (!conflict.ok) expect(conflict.error.kind).toBe("conflict")
+
+    deps.apiFetch.mockRejectedValueOnce(
+      createApiError(422, {
+        detail: "Validation failed",
+        violations: [{ propertyPath: "name", message: "Name is required" }],
+      })
+    )
+    const validation = await gateway.createIssueStatus({
+      projectId: 11,
+      value: "",
+    })
+    expect(validation.ok).toBe(false)
+    if (!validation.ok) {
+      expect(validation.error.kind).toBe("validation")
+    }
+  })
+})

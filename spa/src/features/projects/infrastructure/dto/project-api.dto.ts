@@ -1,0 +1,79 @@
+export interface ApiHydraCollectionDto<T> {
+  readonly "@context"?: string
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly member?: readonly T[]
+  readonly "hydra:member"?: readonly T[]
+  readonly totalItems?: number
+  readonly "hydra:totalItems"?: number
+}
+
+export interface ApiProjectUserSummaryDto {
+  readonly "@id"?: string
+  readonly id: number
+  readonly email: string
+  readonly username?: string | null
+}
+
+export interface ApiProjectRoleDto {
+  readonly "@id"?: string
+  readonly id?: number
+  readonly value: string
+}
+
+export interface ApiProjectDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly name: string
+  readonly isArchived?: boolean
+  readonly organization?:
+    | string
+    | {
+        readonly "@id"?: string
+        readonly id?: number
+      }
+  readonly projectMembers?: readonly unknown[]
+}
+
+export interface ApiProjectMemberDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly project:
+    | string
+    | {
+        readonly "@id"?: string
+        readonly id?: number
+      }
+  readonly member: ApiProjectUserSummaryDto
+  readonly role?: ApiProjectRoleDto | null
+  readonly isBlocked?: boolean
+  readonly joinedAt: string
+}
+
+export interface ApiProjectIssueStatusDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id?: number
+  readonly value: string
+}
+
+export interface ApiProjectIssueDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id: number
+  readonly key: string
+  readonly title: string
+  readonly status:
+    | string
+    | {
+        readonly "@id"?: string
+        readonly id?: number
+        readonly value?: string
+      }
+  readonly priority?: string | null
+  readonly estimated?: number | null
+  readonly loggedTime?: number | null
+  readonly endDate?: string | null
+}

@@ -26,10 +26,6 @@ import type {
   OrganizationProjectSummary,
 } from "../../domain/models/organization"
 import {
-  getLegacyOrganizationProjectsUrl,
-  getLegacyProjectSummaryUrl,
-} from "../../domain/services/organization-filtering"
-import {
   useOrganizationMembersQuery,
   useOrganizationRecentChatsQuery,
   useOrganizationRecentProjectsQuery,
@@ -100,12 +96,16 @@ function ProjectSummaryCard({
 }) {
   return (
     <Card className="relative transition-colors hover:bg-hover">
-      <a
+      <Link
         aria-label={m.org_overview_project_open_aria_label({
           name: project.name,
         })}
         className="absolute inset-0 z-10 rounded-xl"
-        href={getLegacyProjectSummaryUrl(organizationId, project.id)}
+        to="/organizations/$organizationId/projects/$projectId/summary"
+        params={{
+          organizationId: String(organizationId),
+          projectId: String(project.id),
+        }}
       />
       <CardHeader className="pointer-events-none relative">
         <CardTitle className="text-xl">{project.name}</CardTitle>
@@ -303,7 +303,10 @@ export function OrganizationOverviewView({
             variant="ghost"
             size="sm"
             render={
-              <a href={getLegacyOrganizationProjectsUrl(organizationId)} />
+              <Link
+                to="/organizations/$organizationId/projects"
+                params={{ organizationId: String(organizationId) }}
+              />
             }
           >
             <span>{m.org_overview_view_all()}</span>
