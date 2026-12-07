@@ -538,8 +538,23 @@ test.describe("Organization Direct & Group Chats", () => {
       page.getByText("@Carol Danvers dołączył(a) do czatu")
     ).toBeVisible()
 
-    // Creator removes Carol Danvers from Core Devs
+    // Refresh while having the group chat open -> all 3 participants remain visible
+    await page.reload()
+    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/22$/)
+    await expect(page.getByText("3 uczestników")).toBeVisible()
     await page.getByRole("button", { name: "Pokaż uczestników czatu" }).click()
+    const participantsDialog = page.getByRole("dialog")
+    await expect(
+      participantsDialog.getByText("John Doe", { exact: true })
+    ).toBeVisible()
+    await expect(
+      participantsDialog.getByText("Bob Builder", { exact: true })
+    ).toBeVisible()
+    await expect(
+      participantsDialog.getByText("Carol Danvers", { exact: true })
+    ).toBeVisible()
+
+    // Creator removes Carol Danvers from Core Devs
     await page
       .getByRole("button", { name: "Usuń użytkownika Carol Danvers z czatu" })
       .click()
