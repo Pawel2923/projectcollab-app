@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import type { UtcIsoString } from "@/shared/datetime"
 import type { ProjectMember, ProjectRoleValue } from "../models/project"
-import { canArchiveProject, canManageProject } from "./project-permissions"
+import {
+  canArchiveProject,
+  canChangeProjectMemberRole,
+  canManageProject,
+  canManageProjectMemberRoles,
+  canRemoveProjectMember,
+} from "./project-permissions"
 
 function createMember(
   userId: number,
@@ -121,6 +127,110 @@ describe("project-permissions", () => {
         currentUserId: 42,
         currentUserRoles: ["ROLE_ADMIN"],
       })
+    ).toBe(true)
+    expect(
+      canArchiveProject({
+        projectMembers: [],
+        currentUserId: 42,
+        canManageOrganization: true,
+      })
+    ).toBe(true)
+  })
+
+  it("allows only project admins, product owners, org managers, and system admins to edit member roles", () => {
+    for (const role of ["CREATOR", "ADMIN", "PRODUCT_OWNER"] as const) {
+      expect(
+        canManageProjectMemberRoles({
+          projectMembers: [createMember(42, role)],
+          currentUserId: 42,
+        })
+      ).toBe(true)
+    }
+
+    expect(
+      canManageProjectMemberRoles({
+        projectMembers: [createMember(42, "SCRUM_MASTER")],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+
+    expect(
+      canManageProjectMemberRoles({
+        projectMembers: [createMember(42, "ADMIN", true)],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+
+    expect(
+      canManageProjectMemberRoles({
+        projectMembers: [],
+        currentUserId: 42,
+        canManageOrganization: true,
+      })
+    ).toBe(true)
+
+    expect(
+      canManageProjectMemberRoles({
+        projectMembers: [],
+        currentUserId: 42,
+        currentUserRoles: ["ROLE_ADMIN"],
+      })
+    ).toBe(true)
+  })
+
+  it("never allows changing the current user's own role or the creator's role, regardless of role", () => {
+    for (const role of [
+      "CREATOR",
+      "ADMIN",
+      "PRODUCT_OWNER",
+      "SCRUM_MASTER",
+      "DEVELOPER",
+      "EDITOR",
+      "MEMBER",
+      "VIEWER",
+      null,
+    ] as const) {
+      expect(canChangeProjectMemberRole(createMember(42, role), 42, true)).toBe(
+        false
+      )
+    }
+
+    expect(
+      canChangeProjectMemberRole(createMember(10, "CREATOR"), 42, true)
+    ).toBe(false)
+    expect(
+      canChangeProjectMemberRole(createMember(99, "DEVELOPER"), 42, false)
+    ).toBe(false)
+    expect(
+      canChangeProjectMemberRole(createMember(99, "DEVELOPER"), 42, true)
+    ).toBe(true)
+    expect(
+      canChangeProjectMemberRole(createMember(99, "MEMBER"), 42, true)
+    ).toBe(true)
+  })
+
+  it("never allows removing the current user or the creator, regardless of role", () => {
+    for (const role of [
+      "CREATOR",
+      "ADMIN",
+      "PRODUCT_OWNER",
+      "SCRUM_MASTER",
+      "DEVELOPER",
+      "VIEWER",
+    ] as const) {
+      expect(canRemoveProjectMember(createMember(42, role), 42, true)).toBe(
+        false
+      )
+    }
+
+    expect(canRemoveProjectMember(createMember(10, "CREATOR"), 42, true)).toBe(
+      false
+    )
+    expect(
+      canRemoveProjectMember(createMember(99, "DEVELOPER"), 42, false)
+    ).toBe(false)
+    expect(
+      canRemoveProjectMember(createMember(99, "DEVELOPER"), 42, true)
     ).toBe(true)
   })
 })

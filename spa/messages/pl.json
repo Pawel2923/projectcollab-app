@@ -425,7 +425,7 @@
   "org_settings_rename_success": "Pomyślnie zaktualizowano nazwę organizacji.",
   "org_settings_rename_error": "Nie udało się zaktualizować nazwy organizacji.",
   "org_settings_rename_forbidden": "Nie masz uprawnień do edycji tej organizacji.",
-  "org_settings_danger_title": "Strefa zagrożenia",
+  "org_settings_danger_title": "Strefa niebezpieczna",
   "org_settings_danger_description": "Usunięcie organizacji trwale odbiera dostęp do wszystkich jej projektów, czatów i zadań.",
   "org_settings_danger_delete_button": "Usuń organizację",
   "chat_general_default_name": "Ogólny",

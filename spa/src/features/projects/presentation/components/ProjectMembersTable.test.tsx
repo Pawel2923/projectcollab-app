@@ -33,25 +33,105 @@ const members: readonly ProjectMember[] = [
 ]
 
 describe("ProjectMembersTable", () => {
-  it("does not offer removal for the creator or the current user", () => {
+  it("renders the current user's row and creator row as read-only while keeping other members editable and removable", () => {
     const html = renderToString(
       <ProjectMembersTable
         members={members}
         currentUserId={2}
+        canEditRoles
         canRemoveMembers
         onRoleChange={vi.fn()}
         onRequestRemoveMember={vi.fn()}
       />
     )
 
-    expect(html).toContain(
-      `aria-label="${m.project_settings_remove_member()} Member"`
+    // Current user row keeps "(you)"/"(Ty)" suffix and role label, but has no role selector or remove button
+    expect(html).toContain("Current")
+    expect(html).toContain(m.project_settings_members_current_user())
+    expect(html).toContain(m.project_settings_role_admin())
+    expect(html).not.toContain(
+      `aria-label="${m.project_settings_members_col_role()}: Current"`
+    )
+    expect(html).not.toContain(
+      `aria-label="${m.project_settings_remove_member()} Current"`
+    )
+
+    // Creator row is read-only (no role selector or remove button)
+    expect(html).toContain(m.project_settings_role_creator())
+    expect(html).not.toContain(
+      `aria-label="${m.project_settings_members_col_role()}: Creator"`
     )
     expect(html).not.toContain(
       `aria-label="${m.project_settings_remove_member()} Creator"`
     )
+
+    // Other non-creator member remains editable and removable
+    expect(html).toContain(
+      `aria-label="${m.project_settings_members_col_role()}: Member"`
+    )
+    expect(html).toContain(
+      `aria-label="${m.project_settings_remove_member()} Member"`
+    )
+  })
+
+  it("renders the current user's row as read-only regardless of their project role", () => {
+    for (const role of [
+      "CREATOR",
+      "ADMIN",
+      "PRODUCT_OWNER",
+      "SCRUM_MASTER",
+      "DEVELOPER",
+      "VIEWER",
+    ] as const) {
+      const html = renderToString(
+        <ProjectMembersTable
+          members={[
+            {
+              id: 20,
+              projectId: 11,
+              member: { id: 42, email: "self@example.com", username: "Self" },
+              role,
+              isBlocked: false,
+              joinedAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+            },
+          ]}
+          currentUserId={42}
+          canEditRoles
+          canRemoveMembers
+          onRoleChange={vi.fn()}
+          onRequestRemoveMember={vi.fn()}
+        />
+      )
+
+      expect(html).toContain("Self")
+      expect(html).toContain(m.project_settings_members_current_user())
+      expect(html).not.toContain(
+        `aria-label="${m.project_settings_members_col_role()}: Self"`
+      )
+      expect(html).not.toContain(
+        `aria-label="${m.project_settings_remove_member()} Self"`
+      )
+    }
+  })
+
+  it("renders all roles as read-only when the viewer cannot edit roles (e.g. Scrum Master) while keeping remove actions", () => {
+    const html = renderToString(
+      <ProjectMembersTable
+        members={members}
+        currentUserId={2}
+        canEditRoles={false}
+        canRemoveMembers
+        onRoleChange={vi.fn()}
+        onRequestRemoveMember={vi.fn()}
+      />
+    )
+
     expect(html).not.toContain(
-      `aria-label="${m.project_settings_remove_member()} Current"`
+      `aria-label="${m.project_settings_members_col_role()}: Member"`
+    )
+    expect(html).toContain(m.project_settings_role_developer())
+    expect(html).toContain(
+      `aria-label="${m.project_settings_remove_member()} Member"`
     )
   })
 })

@@ -1,5 +1,6 @@
 import * as React from "react"
 import { useNavigate } from "@tanstack/react-router"
+import { Trash2Icon } from "lucide-react"
 import { useUserContext } from "@/features/authentication"
 import {
   canManageOrganization,
@@ -26,6 +27,7 @@ import type {
 import {
   canArchiveProject,
   canManageProject,
+  canManageProjectMemberRoles,
 } from "../../domain/services/project-permissions"
 import { ArchiveProjectDialog } from "./ArchiveProjectDialog"
 import { ProjectDetailErrorState } from "./ProjectDetailErrorState"
@@ -66,19 +68,24 @@ export function ProjectSettingsView({
     currentUserRoles: currentUser?.roles,
   })
   const organizationMembers = organizationMembersQuery.data ?? []
+  const isOrgManager = canManageOrganization(organizationMembers, currentUser)
   const canManage = canManageProject({
     projectMembers,
     currentUserId: currentUser?.id,
     currentUserRoles: currentUser?.roles,
-    canManageOrganization: canManageOrganization(
-      organizationMembers,
-      currentUser
-    ),
+    canManageOrganization: isOrgManager,
   })
   const canArchive = canArchiveProject({
     projectMembers,
     currentUserId: currentUser?.id,
     currentUserRoles: currentUser?.roles,
+    canManageOrganization: isOrgManager,
+  })
+  const canEditMemberRoles = canManageProjectMemberRoles({
+    projectMembers,
+    currentUserId: currentUser?.id,
+    currentUserRoles: currentUser?.roles,
+    canManageOrganization: isOrgManager,
   })
   const isAccessResolved =
     projectMembersQuery.isSuccess &&
@@ -220,7 +227,8 @@ export function ProjectSettingsView({
                     variant="destructive"
                     onClick={() => setArchiveDialogOpen(true)}
                   >
-                    {m.project_settings_archive_button()}
+                    <Trash2Icon className="size-4" aria-hidden="true" />
+                    <span>{m.project_settings_archive_button()}</span>
                   </Button>
                 </CardContent>
               </Card>
@@ -239,6 +247,7 @@ export function ProjectSettingsView({
             <ProjectMembersTable
               members={projectMembers}
               currentUserId={currentUser.id}
+              canEditRoles={canEditMemberRoles}
               canRemoveMembers={canManage}
               onRoleChange={handleRoleChange}
               onRequestRemoveMember={setMemberToRemove}

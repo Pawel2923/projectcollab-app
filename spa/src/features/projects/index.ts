@@ -28,7 +28,10 @@ export {
 } from "./domain/services/project-filtering"
 export {
   canArchiveProject,
+  canChangeProjectMemberRole,
   canManageProject,
+  canManageProjectMemberRoles,
+  canRemoveProjectMember,
 } from "./domain/services/project-permissions"
 export {
   calculateProjectOverviewMetrics,
