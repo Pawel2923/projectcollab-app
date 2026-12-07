@@ -11,6 +11,7 @@ import type {
   ChatMessage,
   InitialChatMessagesBatch,
 } from "../../domain/models/chat"
+import type { ChatMentionResources } from "../../domain/models/chat-mention"
 import { ChatConversationView } from "./ChatConversationView"
 
 vi.mock("@tanstack/react-router", () => ({
@@ -350,5 +351,87 @@ describe("ChatConversationView", () => {
 
     expect(html).toContain("Backend Guild")
     expect(html).toContain(m.chat_group_members_other({ count: "2" }))
+  })
+
+  it("renders resolved @user and #resource mentions inside chat messages", () => {
+    const queryClient = createSeededQueryClient()
+    const groupChat: Chat = {
+      id: 29,
+      iri: "/core-api/chats/29",
+      name: "Core Devs",
+      type: "group",
+      organizationId: 7,
+      organizationIri: "/core-api/organizations/7",
+      chatMembers: [
+        {
+          id: 1,
+          chatIri: "/core-api/chats/29",
+          member: { id: 10, email: "me@example.com", username: "CurrentUser" },
+          role: "CREATOR",
+          joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+        },
+        {
+          id: 2,
+          chatIri: "/core-api/chats/29",
+          member: { id: 20, email: "alice@example.com", username: "Alice" },
+          role: "MEMBER",
+          joinedAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+        },
+      ],
+    }
+    const resources: ChatMentionResources = {
+      projects: [{ kind: "project", id: 10, organizationId: 7, name: "API" }],
+      issues: [
+        {
+          kind: "issue",
+          id: 101,
+          key: "API-42",
+          title: "Add mentions",
+          projectId: 10,
+          projectName: "API",
+          organizationId: 7,
+        },
+      ],
+      sprints: [
+        {
+          kind: "sprint",
+          id: 201,
+          name: "Sprint 9",
+          projectId: 10,
+          projectName: "API",
+          organizationId: 7,
+          startDate: "2026-12-01T00:00:00Z" as UtcIsoString,
+          endDate: "2026-12-14T23:59:59Z" as UtcIsoString,
+        },
+      ],
+    }
+
+    queryClient.setQueryData(chatKeys.detail(29), groupChat)
+    queryClient.setQueryData(chatKeys.organizationChats(7, 10), [groupChat])
+    queryClient.setQueryData(chatKeys.mentionResources(7, null), resources)
+    queryClient.setQueryData(chatKeys.messages(29), {
+      messages: [
+        makeMessage({
+          id: 1,
+          chatIri: "/core-api/chats/29",
+          content:
+            "Hey @Alice check #API-42 in #API during #Sprint 9 and #Core Devs",
+        }),
+      ],
+      remainingOlderMessages: 0,
+      oldestLoadedDateIso: "2026-12-03T00:00:00.000Z" as UtcIsoString,
+    } satisfies InitialChatMessagesBatch)
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ChatConversationView organizationId={7} chatId={29} />
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain('data-mention-kind="user"')
+    expect(html).toContain('href="/organizations/7/projects/10/issues/101"')
+    expect(html).toContain('href="/organizations/7/projects/10/summary"')
+    expect(html).toContain('href="/organizations/7/projects/10/sprints"')
+    expect(html).toContain('href="/organizations/7/chats/29"')
   })
 })

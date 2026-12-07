@@ -254,6 +254,64 @@ async function setupChatsMocks(page: Page) {
     })
   })
 
+  await page.route("**/core-api/projects*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/ld+json",
+      body: JSON.stringify({
+        member: [
+          {
+            "@id": "/core-api/projects/10",
+            id: 10,
+            name: "Acme Platform",
+            isArchived: false,
+            organization: "/core-api/organizations/1",
+          },
+        ],
+        totalItems: 1,
+      }),
+    })
+  })
+
+  await page.route("**/core-api/issues*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/ld+json",
+      body: JSON.stringify({
+        member: [
+          {
+            "@id": "/core-api/issues/101",
+            id: 101,
+            key: "ACME-101",
+            title: "Build chat mentions",
+            project: "/core-api/projects/10",
+          },
+        ],
+        totalItems: 1,
+      }),
+    })
+  })
+
+  await page.route("**/core-api/sprints*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/ld+json",
+      body: JSON.stringify({
+        member: [
+          {
+            "@id": "/core-api/sprints/201",
+            id: 201,
+            name: "Sprint 4",
+            startDate: "2026-12-01T00:00:00Z",
+            endDate: "2026-12-14T23:59:59Z",
+            project: "/core-api/projects/10",
+          },
+        ],
+        totalItems: 1,
+      }),
+    })
+  })
+
   await page.route(/\/core-api\/chats(\/|\?|$)/, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -649,6 +707,99 @@ test.describe("Organization Direct & Group Chats", () => {
     await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/101$/)
     await expect(
       page.getByRole("heading", { name: "Design Team" })
+    ).toBeVisible()
+  })
+
+  test("supports @user and #resource autocomplete in message input and inline message editing, renders mention chips, and navigates #chat links", async ({
+    page,
+  }) => {
+    await setupChatsMocks(page)
+
+    await page.goto("./organizations/1/chats/22")
+    await expect(page.getByRole("heading", { name: "Core Devs" })).toBeVisible()
+
+    const composer = page.getByLabel("Treść wiadomości")
+    await composer.click()
+    await composer.type("Hej @Bob")
+
+    const suggestionsList = page.getByRole("listbox", {
+      name: "Podpowiedzi wzmianek",
+    })
+    await expect(suggestionsList).toBeVisible()
+    await expect(
+      suggestionsList.getByRole("option", { name: /@Bob Builder/ })
+    ).toBeVisible()
+    await composer.press("Enter")
+
+    await expect(composer).toHaveValue("Hej @Bob Builder ")
+
+    await composer.type("sprawdź #ACME")
+    await expect(
+      suggestionsList.getByRole("option", { name: /#ACME-101/ })
+    ).toBeVisible()
+    await composer.press("Tab")
+    await expect(composer).toHaveValue("Hej @Bob Builder sprawdź #ACME-101 ")
+
+    await composer.type("oraz #Product")
+    await expect(
+      suggestionsList.getByRole("option", { name: /#Product Sync/ })
+    ).toBeVisible()
+    await suggestionsList.getByRole("option", { name: /#Product Sync/ }).click()
+
+    await composer.press("Enter")
+
+    const userMention = page
+      .locator('[data-mention-kind="user"]')
+      .filter({ hasText: "@Bob Builder" })
+    const issueMention = page
+      .locator('a[data-mention-kind="issue"]')
+      .filter({ hasText: "#ACME-101" })
+    const chatMention = page
+      .locator('a[data-mention-kind="chat"]')
+      .filter({ hasText: "#Product Sync" })
+
+    await expect(userMention).toBeVisible()
+    await expect(issueMention).toHaveAttribute(
+      "href",
+      "/organizations/1/projects/10/issues/101"
+    )
+    await expect(chatMention).toBeVisible()
+
+    // Inline message edit: Escape closes mention autocomplete without closing the edit form
+    const ownMessage = page.locator("#message-102")
+    await ownMessage.getByRole("button", { name: "Menu wiadomości" }).click()
+    await page.getByRole("menuitem", { name: "Edytuj wiadomość" }).click()
+
+    const editTextarea = page.getByLabel("Edytuj wiadomość")
+    await expect(editTextarea).toBeVisible()
+    await editTextarea.press("End")
+    await editTextarea.type(" #Spr")
+    await expect(suggestionsList).toBeVisible()
+
+    await editTextarea.press("Escape")
+    await expect(suggestionsList).toHaveCount(0)
+    await expect(editTextarea).toBeVisible()
+
+    // Re-open autocomplete and select Sprint 4, then save
+    await editTextarea.press("Backspace")
+    await editTextarea.type("r")
+    await expect(
+      suggestionsList.getByRole("option", { name: /#Sprint 4/ })
+    ).toBeVisible()
+    await editTextarea.press("Enter")
+    await page.getByRole("button", { name: "Zapisz" }).click()
+
+    await expect(
+      page
+        .locator('a[data-mention-kind="sprint"]')
+        .filter({ hasText: "#Sprint 4" })
+    ).toHaveAttribute("href", "/organizations/1/projects/10/sprints")
+
+    // Clicking a #chat mention navigates client-side via TanStack Router
+    await chatMention.click()
+    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/23$/)
+    await expect(
+      page.getByRole("heading", { name: "Product Sync" })
     ).toBeVisible()
   })
 

@@ -8,4 +8,14 @@ export const chatKeys = {
   messages: (chatId: number) => [...chatKeys.all, "messages", chatId] as const,
   messageByIri: (messageIri: string) =>
     [...chatKeys.all, "message", messageIri] as const,
+  mentionResources: (
+    organizationId: number,
+    linkedProjectId: number | null = null
+  ) =>
+    [
+      ...chatKeys.all,
+      "mention-resources",
+      organizationId,
+      linkedProjectId,
+    ] as const,
 }

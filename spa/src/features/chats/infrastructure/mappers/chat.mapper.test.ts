@@ -286,4 +286,26 @@ describe("ChatMapper", () => {
       }
     )
   })
+
+  it("extracts linkedProjectId from chat.project or chat.issue.project when present", () => {
+    const projectChat = ChatMapper.toChat({
+      id: 30,
+      name: "Project Chat",
+      type: "group",
+      organization: "/core-api/organizations/4",
+      project: "/core-api/projects/19",
+      chatMembers: [],
+    })
+    const issueChat = ChatMapper.toChat({
+      id: 31,
+      name: "Issue Chat",
+      type: "group",
+      organization: "/core-api/organizations/4",
+      issue: { id: 88, project: { "@id": "/core-api/projects/27" } },
+      chatMembers: [],
+    })
+
+    expect(projectChat.linkedProjectId).toBe(19)
+    expect(issueChat.linkedProjectId).toBe(27)
+  })
 })

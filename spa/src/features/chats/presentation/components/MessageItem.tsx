@@ -10,8 +10,10 @@ import { cn } from "@/shared/lib/utils"
 import type { Result } from "@/shared/result"
 import type { EditChatMessageError } from "../../domain/errors/chat-error"
 import type { ChatMessage } from "../../domain/models/chat"
+import type { ChatMentionCatalog } from "../../domain/models/chat-mention"
 import { isMessageEdited } from "../../domain/services/chat-messages"
 import { formatSystemChatMessage } from "../format-chat-system-message"
+import { MessageContent } from "./MessageContent"
 import { MessageEditForm } from "./MessageEditForm"
 import { MessageMenu } from "./MessageMenu"
 import { ReplyIndicator } from "./ReplyIndicator"
@@ -23,6 +25,7 @@ export interface MessageItemProps {
   readonly showAvatar: boolean
   readonly showHeader: boolean
   readonly parentMessage?: ChatMessage
+  readonly mentionCatalog?: ChatMentionCatalog
   readonly isEditing?: boolean
   readonly onReply?: (message: ChatMessage) => void
   readonly onStartEdit?: (message: ChatMessage) => void
@@ -43,6 +46,7 @@ export function MessageItem({
   showAvatar,
   showHeader,
   parentMessage,
+  mentionCatalog,
   isEditing = false,
   onReply,
   onStartEdit,
@@ -146,6 +150,7 @@ export function MessageItem({
         {isEditing && onCancelEdit && onSaveEdit ? (
           <MessageEditForm
             message={message}
+            mentionCatalog={mentionCatalog}
             onCancel={onCancelEdit}
             onSave={onSaveEdit}
           />
@@ -172,9 +177,11 @@ export function MessageItem({
                   {m.chat_message_deleted()}
                 </span>
               ) : (
-                <p className="break-words whitespace-pre-wrap">
-                  {message.content}
-                </p>
+                <MessageContent
+                  content={message.content}
+                  mentionCatalog={mentionCatalog}
+                  isOwnMessage={isMe}
+                />
               )}
             </div>
             {!isMe && !message.isDeleted && menu}

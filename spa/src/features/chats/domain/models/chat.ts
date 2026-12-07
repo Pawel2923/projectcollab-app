@@ -26,6 +26,7 @@ export interface Chat {
   readonly organizationId: number
   readonly organizationIri: string
   readonly chatMembers: readonly ChatMember[]
+  readonly linkedProjectId?: number | null
 }
 
 export interface GroupedOrganizationChats {

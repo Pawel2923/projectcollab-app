@@ -530,5 +530,14 @@
   "chat_create_submitting": "Tworzenie...",
   "chat_create_cancel": "Anuluj",
   "chat_create_name_conflict": "Czat o tej nazwie już istnieje w tej organizacji.",
-  "chat_create_error": "Nie udało się utworzyć czatu."
+  "chat_create_error": "Nie udało się utworzyć czatu.",
+  "chat_mention_suggestions_aria_label": "Podpowiedzi wzmianek",
+  "chat_mention_kind_user": "Uczestnik czatu",
+  "chat_mention_kind_project": "Projekt",
+  "chat_mention_kind_issue": "Zadanie",
+  "chat_mention_kind_sprint": "Sprint",
+  "chat_mention_kind_sprint_dates": "Sprint ({startDate} – {endDate})",
+  "chat_mention_kind_chat_general": "Czat (Ogólny)",
+  "chat_mention_kind_chat_direct": "Czat (Bezpośredni)",
+  "chat_mention_kind_chat_group": "Czat (Grupowy)"
 }
