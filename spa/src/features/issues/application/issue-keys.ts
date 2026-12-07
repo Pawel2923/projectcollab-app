@@ -1,0 +1,24 @@
+import type { IssueFilterOption, IssueSortOption } from "../domain/models/issue"
+
+export const issueKeys = {
+  all: ["issues"] as const,
+  projectIssues: (projectId: number) =>
+    [...issueKeys.all, "project", projectId] as const,
+  boardIssues: (
+    projectId: number,
+    sortOptions: readonly IssueSortOption[],
+    filterOptions: readonly IssueFilterOption[]
+  ) =>
+    [
+      ...issueKeys.projectIssues(projectId),
+      "board",
+      { sortOptions, filterOptions },
+    ] as const,
+  statuses: (projectId: number) =>
+    [...issueKeys.all, "statuses", projectId] as const,
+  types: (projectId: number) => [...issueKeys.all, "types", projectId] as const,
+  resolutions: (projectId: number) =>
+    [...issueKeys.all, "resolutions", projectId] as const,
+  sprints: (projectId: number) =>
+    [...issueKeys.all, "sprints", projectId] as const,
+}
