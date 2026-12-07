@@ -19,10 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/ui"
-import {
-  generateOrganizationAcronym,
-  getLegacyOrganizationProjectsUrl,
-} from "../../domain/services/organization-filtering"
+import { generateOrganizationAcronym } from "../../domain/services/organization-filtering"
 
 const SIDE_NAV_STORAGE_KEY = "pc_org_sidenav_expanded"
 
@@ -76,7 +73,6 @@ export function OrganizationSideNav({
   const acronym = organizationName
     ? generateOrganizationAcronym(organizationName)
     : ""
-  const legacyProjectsUrl = getLegacyOrganizationProjectsUrl(organizationId)
 
   const spaNavItemBase =
     "flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
@@ -151,13 +147,21 @@ export function OrganizationSideNav({
             <Building2 className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.org_nav_overview()}</span>
           </Link>
-          <a
-            href={legacyProjectsUrl}
-            className={cn(mobileNavItemBase, mobileNavItemInactive)}
+          <Link
+            to="/organizations/$organizationId/projects"
+            params={{ organizationId: orgIdParam }}
+            className={mobileNavItemBase}
+            activeProps={{
+              className: mobileNavItemActive,
+              "aria-current": "page",
+            }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
+            }}
           >
             <FolderKanban className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.org_nav_projects()}</span>
-          </a>
+          </Link>
           <Link
             to="/organizations/$organizationId/chats"
             params={{ organizationId: orgIdParam }}
@@ -311,20 +315,27 @@ export function OrganizationSideNav({
             {renderDesktopItem(
               "projects",
               m.org_nav_projects(),
-              <a
-                href={legacyProjectsUrl}
+              <Link
+                to="/organizations/$organizationId/projects"
+                params={{ organizationId: orgIdParam }}
                 className={cn(
                   spaNavItemBase,
-                  spaNavItemInactive,
                   !isExpanded && "justify-center px-0"
                 )}
+                activeProps={{
+                  className: spaNavItemActive,
+                  "aria-current": "page",
+                }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
                 aria-label={!isExpanded ? m.org_nav_projects() : undefined}
               >
                 <FolderKanban className="size-4 shrink-0" aria-hidden="true" />
                 {isExpanded && (
                   <span className="truncate">{m.org_nav_projects()}</span>
                 )}
-              </a>
+              </Link>
             )}
 
             {renderDesktopItem(

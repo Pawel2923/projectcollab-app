@@ -1,0 +1,119 @@
+import * as React from "react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { renderToString } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+import { organizationKeys } from "@/features/organizations"
+import { m } from "@/paraglide/messages"
+import { projectKeys } from "../../application/project-keys"
+import { OrganizationProjectsView } from "./OrganizationProjectsView"
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    children,
+    to,
+    params,
+    ...props
+  }: {
+    children?: React.ReactNode
+    to: string
+    params?: Record<string, string>
+    [key: string]: unknown
+  }) => {
+    const resolvedHref = params
+      ? Object.entries(params).reduce(
+          (href, [key, value]) => href.replace(`$${key}`, value),
+          to
+        )
+      : to
+    return (
+      <a data-spa-link="true" href={resolvedHref} {...props}>
+        {children}
+      </a>
+    )
+  },
+}))
+
+function createSeededQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        staleTime: Infinity,
+      },
+    },
+  })
+}
+
+describe("OrganizationProjectsView", () => {
+  it("renders organization projects grid with SPA links to project summary and pagination when totalItems exceeds page size", () => {
+    const queryClient = createSeededQueryClient()
+    queryClient.setQueryData(organizationKeys.detail(5), {
+      id: 5,
+      name: "Acme Engineering",
+    })
+    queryClient.setQueryData(projectKeys.list(5, 1, 12), {
+      items: [
+        {
+          id: 11,
+          organizationId: 5,
+          name: "Web Platform",
+          isArchived: false,
+          memberCount: 3,
+        },
+        {
+          id: 12,
+          organizationId: 5,
+          name: "Mobile App",
+          isArchived: false,
+          memberCount: 1,
+        },
+      ],
+      totalItems: 15,
+      page: 1,
+      itemsPerPage: 12,
+    })
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <OrganizationProjectsView organizationId={5} page={1} />
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain(m.projects_page_title())
+    expect(html).toContain("Acme Engineering")
+    expect(html).toContain("Web Platform")
+    expect(html).toContain("Mobile App")
+    expect(html).toContain(
+      'data-spa-link="true" href="/organizations/5/projects/11/summary"'
+    )
+    expect(html).toContain(m.projects_member_count_one())
+    expect(html).toContain(m.projects_member_count_other({ count: "3" }))
+    expect(html).toContain(
+      m.projects_pagination_page_of({ page: "1", totalPages: "2" })
+    )
+    expect(html).toContain(m.projects_create_title())
+  })
+
+  it("renders empty state when organization has no projects", () => {
+    const queryClient = createSeededQueryClient()
+    queryClient.setQueryData(organizationKeys.detail(5), {
+      id: 5,
+      name: "Acme Engineering",
+    })
+    queryClient.setQueryData(projectKeys.list(5, 1, 12), {
+      items: [],
+      totalItems: 0,
+      page: 1,
+      itemsPerPage: 12,
+    })
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <OrganizationProjectsView organizationId={5} page={1} />
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain(m.projects_empty_title())
+    expect(html).toContain(m.projects_empty_subtitle())
+  })
+})

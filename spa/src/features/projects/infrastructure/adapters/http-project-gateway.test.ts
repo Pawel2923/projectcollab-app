@@ -1,0 +1,171 @@
+import { describe, expect, it, vi } from "vitest"
+import { createApiError } from "@/shared/api"
+import { HttpProjectGateway } from "./http-project-gateway"
+
+describe("HttpProjectGateway", () => {
+  it("lists paginated organization projects", async () => {
+    const get = vi.fn().mockResolvedValue({
+      member: [
+        {
+          "@id": "/core-api/projects/11",
+          id: 11,
+          name: "Web Platform",
+          organization: "/core-api/organizations/1",
+          isArchived: false,
+          projectMembers: ["/core-api/project_members/1"],
+        },
+      ],
+      totalItems: 1,
+    })
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: vi.fn() as never,
+    })
+
+    const result = await gateway.listOrganizationProjects({
+      organizationId: 1,
+      page: 2,
+      itemsPerPage: 12,
+    })
+
+    expect(get).toHaveBeenCalledWith(
+      "/core-api/projects?organizationId=1&page=2&itemsPerPage=12"
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.items).toHaveLength(1)
+      expect(result.value.page).toBe(2)
+    }
+  })
+
+  it("creates a project with application/ld+json and organization IRI", async () => {
+    const apiFetch = vi.fn().mockResolvedValue({
+      "@id": "/core-api/projects/15",
+      id: 15,
+      name: "New App",
+      organization: "/core-api/organizations/4",
+      isArchived: false,
+      projectMembers: ["/core-api/project_members/99"],
+    })
+
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.createProject({
+      organizationId: 4,
+      name: "New App",
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/ld+json",
+      },
+      body: {
+        name: "New App",
+        organization: "/core-api/organizations/4",
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.id).toBe(15)
+      expect(result.value.organizationId).toBe(4)
+    }
+  })
+
+  it("fetches project issues and statuses with pagination=false in parallel", async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({
+        member: [
+          {
+            "@id": "/core-api/issues/1",
+            id: 1,
+            key: "PRJ-1",
+            title: "Init",
+            status: "/core-api/issue_statuses/1",
+            priority: "high",
+            estimated: 60,
+            loggedTime: 30,
+            endDate: null,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        member: [
+          {
+            "@id": "/core-api/issue_statuses/1",
+            id: 1,
+            value: "Do zrobienia",
+          },
+        ],
+      })
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: vi.fn() as never,
+    })
+
+    const result = await gateway.getProjectOverviewSnapshot(11)
+
+    expect(get).toHaveBeenNthCalledWith(
+      1,
+      "/core-api/issues?projectId=11&pagination=false"
+    )
+    expect(get).toHaveBeenNthCalledWith(
+      2,
+      "/core-api/issue_statuses?project=11&pagination=false"
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.issues).toHaveLength(1)
+      expect(result.value.statuses).toHaveLength(1)
+    }
+  })
+
+  it("maps 403, 404, and 422 ApiErrors to domain ProjectError variants", async () => {
+    const get = vi
+      .fn()
+      .mockRejectedValueOnce(createApiError(404, {}, "Not found"))
+      .mockRejectedValueOnce(createApiError(403, {}, "Forbidden"))
+
+    const apiFetch = vi.fn().mockRejectedValueOnce(
+      createApiError(
+        422,
+        {
+          violations: [{ propertyPath: "name", message: "Too short" }],
+        },
+        "Validation failed"
+      )
+    )
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const notFound = await gateway.getProject(999)
+    expect(notFound.ok).toBe(false)
+    if (!notFound.ok) {
+      expect(notFound.error.kind).toBe("not_found")
+    }
+
+    const forbidden = await gateway.getProject(998)
+    expect(forbidden.ok).toBe(false)
+    if (!forbidden.ok) {
+      expect(forbidden.error.kind).toBe("forbidden")
+    }
+
+    const validation = await gateway.createProject({
+      organizationId: 1,
+      name: "",
+    })
+    expect(validation.ok).toBe(false)
+    if (!validation.ok) {
+      expect(validation.error.kind).toBe("validation_error")
+    }
+  })
+})
