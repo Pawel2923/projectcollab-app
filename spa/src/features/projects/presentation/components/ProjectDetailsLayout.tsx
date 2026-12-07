@@ -16,12 +16,16 @@ import { ProjectSideNav } from "./ProjectSideNav"
 export interface ProjectDetailsLayoutProps {
   readonly organizationId: number
   readonly projectId: number
+  readonly renderPrimaryAction?: (options: {
+    readonly compact: boolean
+  }) => React.ReactNode
   readonly children: React.ReactNode
 }
 
 export function ProjectDetailsLayout({
   organizationId,
   projectId,
+  renderPrimaryAction,
   children,
 }: ProjectDetailsLayoutProps) {
   const userContext = useUserContext()
@@ -79,6 +83,7 @@ export function ProjectDetailsLayout({
         projectName={projectQuery.data?.name}
         isLoadingName={projectQuery.isLoading}
         canManage={canManage}
+        renderPrimaryAction={renderPrimaryAction}
       />
       <div className="min-w-0 flex-1">{children}</div>
     </div>

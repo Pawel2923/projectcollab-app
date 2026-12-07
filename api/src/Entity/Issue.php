@@ -50,6 +50,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             security: "is_granted('ISSUE_VIEW', object)"
         ),
         new Post(
+            normalizationContext: ['groups' => ['issue:read']],
             denormalizationContext: ['groups' => ['issue:create']],
             securityPostDenormalize: "is_granted('ISSUE_CREATE', object)",
             processor: IssueCreateProcessor::class
@@ -171,7 +172,7 @@ class Issue
      * @var Collection<int, self>
      */
     #[ORM\ManyToMany(targetEntity: self::class, inversedBy: 'relatedByIssues')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item', 'issue:create', 'issue:update'])]
     private Collection $relatedIssues;
 
     /**

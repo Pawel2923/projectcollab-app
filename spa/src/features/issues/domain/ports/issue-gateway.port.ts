@@ -4,6 +4,7 @@ import type { IssueError } from "../errors/issue-error"
 import type {
   BoardIssue,
   IssueFilterOption,
+  IssuePriority,
   IssueResolution,
   IssueSortOption,
   IssueStatus,
@@ -16,6 +17,17 @@ export interface ListProjectIssuesQuery {
   readonly projectId: number
   readonly sortOptions?: readonly IssueSortOption[]
   readonly filterOptions?: readonly IssueFilterOption[]
+}
+
+export interface CreateIssueCommand {
+  readonly projectId: number
+  readonly title: string
+  readonly description?: string
+  readonly priority: IssuePriority
+  readonly statusId: number
+  readonly typeId: number
+  readonly parentIssueIri?: string
+  readonly relatedIssueIris?: readonly string[]
 }
 
 export interface UpdateIssueStatusCommand {
@@ -60,6 +72,9 @@ export interface IssueGatewayPort {
   listProjectIssues(
     query: ListProjectIssuesQuery
   ): Promise<Result<readonly BoardIssue[], IssueError>>
+  createIssue(
+    command: CreateIssueCommand
+  ): Promise<Result<BoardIssue, IssueError>>
   updateIssueStatus(
     command: UpdateIssueStatusCommand
   ): Promise<Result<BoardIssue, IssueError>>

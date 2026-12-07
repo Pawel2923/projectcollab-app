@@ -21,6 +21,7 @@ import type {
   ProjectSprint,
 } from "../../domain/models/issue"
 import type {
+  CreateIssueCommand,
   CreateIssueStatusCommand,
   CreateIssueTypeCommand,
   CreateProjectSprintCommand,
@@ -98,6 +99,39 @@ export class HttpIssueGateway implements IssueGatewayPort {
       return ok(IssueMapper.toBoardIssues(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load project issues"))
+    }
+  }
+
+  public async createIssue(
+    command: CreateIssueCommand
+  ): Promise<Result<BoardIssue, IssueError>> {
+    try {
+      const body: Record<string, unknown> = {
+        title: command.title,
+        priority: command.priority,
+        status: `/core-api/issue_statuses/${command.statusId}`,
+        type: `/core-api/issue_types/${command.typeId}`,
+        project: `/core-api/projects/${command.projectId}`,
+      }
+
+      if (command.description) {
+        body.description = command.description
+      }
+      if (command.parentIssueIri) {
+        body.parentIssue = command.parentIssueIri
+      }
+      if (command.relatedIssueIris && command.relatedIssueIris.length > 0) {
+        body.relatedIssues = command.relatedIssueIris
+      }
+
+      const response = await this.fetcher<ApiIssueDto>("/core-api/issues", {
+        method: "POST",
+        headers: { "Content-Type": "application/ld+json" },
+        body,
+      })
+      return ok(IssueMapper.toBoardIssue(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to create issue"))
     }
   }
 

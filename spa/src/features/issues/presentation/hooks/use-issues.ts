@@ -20,6 +20,7 @@ import {
   updateIssueStatusLabelUseCase,
   updateIssueTypeLabelUseCase,
 } from "../../application/use-cases/board-metadata.use-cases"
+import { createIssueUseCase } from "../../application/use-cases/create-issue.use-case"
 import { listProjectIssuesUseCase } from "../../application/use-cases/list-project-issues.use-case"
 import {
   createProjectSprintUseCase,
@@ -39,6 +40,7 @@ import type {
   ProjectSprint,
 } from "../../domain/models/issue"
 import type {
+  CreateIssueCommand,
   CreateIssueStatusCommand,
   CreateIssueTypeCommand,
   CreateProjectSprintCommand,
@@ -64,6 +66,55 @@ export function useProjectIssuesQuery(
         throw result.error
       }
       return result.value
+    },
+  })
+}
+
+export function useSearchProjectIssuesQuery(
+  projectId: number,
+  search: string,
+  enabled: boolean = true
+): UseQueryResult<readonly BoardIssue[], IssueError> {
+  const trimmedSearch = search.trim()
+  return useQuery({
+    queryKey: issueKeys.searchIssues(projectId, trimmedSearch),
+    enabled,
+    queryFn: async () => {
+      const filterOptions: readonly IssueFilterOption[] = trimmedSearch
+        ? [{ field: "title", operator: "partial", value: trimmedSearch }]
+        : []
+      const result = await listProjectIssuesUseCase.execute({
+        projectId,
+        filterOptions,
+      })
+      if (!result.ok) {
+        throw result.error
+      }
+      return result.value
+    },
+  })
+}
+
+export function useCreateIssueMutation(
+  projectId: number
+): UseMutationResult<
+  Result<BoardIssue, IssueError>,
+  unknown,
+  CreateIssueCommand
+> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (command: CreateIssueCommand) =>
+      createIssueUseCase.execute(command),
+    onSuccess: (result) => {
+      if (result.ok) {
+        void queryClient.invalidateQueries({
+          queryKey: issueKeys.projectIssues(projectId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: projectKeys.overview(projectId),
+        })
+      }
     },
   })
 }
