@@ -2,8 +2,10 @@ import * as React from "react"
 import {
   DndContext,
   DragOverlay,
+  defaultDropAnimationSideEffects,
   type DragEndEvent,
   type DragStartEvent,
+  type DropAnimation,
 } from "@dnd-kit/core"
 import {
   AlertCircle,
@@ -74,6 +76,18 @@ import { KanbanIssueCardContent } from "./KanbanIssueCard"
 export interface KanbanBoardViewProps {
   readonly organizationId: number
   readonly projectId: number
+}
+
+const KANBAN_DROP_ANIMATION: DropAnimation = {
+  duration: 200,
+  easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+  sideEffects: defaultDropAnimationSideEffects({
+    styles: {
+      active: {
+        opacity: "0.35",
+      },
+    },
+  }),
 }
 
 interface FeedbackBanner {
@@ -438,7 +452,7 @@ export function KanbanBoardView({
                   />
                 ))}
               </div>
-              <DragOverlay>
+              <DragOverlay dropAnimation={KANBAN_DROP_ANIMATION}>
                 {activeDragIssue ? (
                   <KanbanIssueCardContent issue={activeDragIssue} isOverlay />
                 ) : null}

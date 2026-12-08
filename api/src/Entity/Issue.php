@@ -78,6 +78,8 @@ class Issue
 
     #[ORM\Column(length: 255)]
     #[Groups(['issue:read', 'issue:create', 'issue:update', 'chat:read'])]
+    #[Assert\NotBlank(message: 'Title is required.')]
+    #[Assert\Length(max: 255)]
     private ?string $title = null;
 
     #[ORM\Column(nullable: true)]
@@ -119,16 +121,19 @@ class Issue
     private ?DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(type: 'integer', enumType: PriorityEnum::class)]
+    #[Assert\NotNull(message: 'Priority is required and must be a valid value.')]
     private ?PriorityEnum $priority = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
+    #[Assert\NotNull(message: 'Status is required.')]
     private ?IssueStatus $status = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
+    #[Assert\NotNull(message: 'Type is required.')]
     private ?IssueType $type = null;
 
     #[ORM\ManyToOne]
@@ -136,7 +141,8 @@ class Issue
     private ?Resolution $resolution = null;
 
     #[ORM\ManyToOne(inversedBy: 'issues')]
-    #[Groups(['issue:read', 'issue:create', 'issue:update', 'chat:read'])]
+    #[Groups(['issue:read', 'issue:create', 'chat:read'])]
+    #[Assert\NotNull(message: 'Project is required.')]
     private ?Project $project = null;
 
     #[ORM\ManyToOne]
@@ -154,7 +160,7 @@ class Issue
      * @var Collection<int, Attachment>
      */
     #[ORM\OneToMany(targetEntity: Attachment::class, mappedBy: 'issue')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item'])]
     private Collection $attachments;
 
     /**
@@ -179,18 +185,18 @@ class Issue
      * @var Collection<int, self>
      */
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'relatedIssues')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item'])]
     private Collection $relatedByIssues;
 
     #[ORM\OneToMany(targetEntity: Issue::class, mappedBy: "parentIssue")]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item'])]
     private Collection $children;
 
     /**
      * @var Collection<int, IssueSprint>
      */
     #[ORM\OneToMany(targetEntity: IssueSprint::class, mappedBy: 'issue')]
-    #[Groups(['issue:read:item', 'issue:update', 'issue:read'])]
+    #[Groups(['issue:read:item', 'issue:read'])]
     private Collection $issueSprints;
 
     /**

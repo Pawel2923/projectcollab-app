@@ -1,6 +1,8 @@
 // Domain public models & helpers
 export type {
   BoardIssue,
+  IssueComment,
+  IssueDetail,
   IssueFilterField,
   IssueFilterOperator,
   IssueFilterOption,
@@ -21,6 +23,12 @@ export {
   isValidEstimatedTimeString,
   parseEstimatedTime,
 } from "./domain/services/estimated-time"
+export {
+  canCreateIssueComment,
+  canDeleteProjectIssue,
+  canManageIssueComment,
+  type IssuePermissionContext,
+} from "./domain/services/issue-permissions"
 export {
   applyOptimisticIssueStatusMove,
   canCreateProjectIssues,
@@ -48,3 +56,11 @@ export {
   IssuePriorityBadge,
   type IssuePriorityBadgeProps,
 } from "./presentation/components/IssuePriorityBadge"
+export {
+  IssueDetailErrorState,
+  type IssueDetailErrorStateProps,
+} from "./presentation/components/issue-details/IssueDetailErrorState"
+export {
+  IssueDetailsView,
+  type IssueDetailsViewProps,
+} from "./presentation/components/issue-details/IssueDetailsView"

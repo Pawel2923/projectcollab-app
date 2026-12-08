@@ -23,4 +23,8 @@ export const issueKeys = {
     [...issueKeys.all, "resolutions", projectId] as const,
   sprints: (projectId: number) =>
     [...issueKeys.all, "sprints", projectId] as const,
+  details: () => [...issueKeys.all, "detail"] as const,
+  detail: (issueId: number) => [...issueKeys.details(), issueId] as const,
+  comments: (issueId: number) =>
+    [...issueKeys.all, "comments", issueId] as const,
 }

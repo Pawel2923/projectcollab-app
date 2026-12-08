@@ -1,18 +1,20 @@
 import * as React from "react"
+import { Link } from "@tanstack/react-router"
 import { Check, ChevronsUpDown, Loader2, X } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
 import {
-  Button,
+  buttonVariants,
   Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/ui"
-import type { BoardIssue } from "../../domain/models/issue"
+import type { BoardIssue, IssueReference } from "../../domain/models/issue"
 import { useSearchProjectIssuesQuery } from "../hooks/use-issues"
 
 interface SelectedIssueMeta {
+  readonly id: number
   readonly iri: string
   readonly key: string
   readonly title: string
@@ -20,25 +22,34 @@ interface SelectedIssueMeta {
 
 export interface IssueSelectorProps {
   readonly id?: string
+  readonly organizationId?: number
   readonly projectId: number
   readonly value: string | readonly string[]
   readonly onChange: (value: string | string[]) => void
   readonly multiple?: boolean
   readonly placeholder: string
   readonly excludeIssueId?: number
+  readonly initialOptions?: readonly IssueReference[]
   readonly disabled?: boolean
   readonly className?: string
   readonly ariaLabel?: string
 }
 
+function parseIssueIdFromIri(iri: string): number {
+  const match = iri.match(/\/(\d+)(?:\/)?$/)
+  return match?.[1] ? Number.parseInt(match[1], 10) : 0
+}
+
 export function IssueSelector({
   id,
+  organizationId,
   projectId,
   value,
   onChange,
   multiple = false,
   placeholder,
   excludeIssueId,
+  initialOptions = [],
   disabled = false,
   className,
   ariaLabel,
@@ -52,16 +63,28 @@ export function IssueSelector({
   const issuesQuery = useSearchProjectIssuesQuery(projectId, search, open)
 
   const issueLookup = React.useMemo(() => {
-    const merged: Record<string, SelectedIssueMeta> = { ...knownIssues }
+    const merged: Record<string, SelectedIssueMeta> = {}
+    for (const option of initialOptions) {
+      merged[option.iri] = {
+        id: option.id,
+        iri: option.iri,
+        key: option.key,
+        title: option.title,
+      }
+    }
+    for (const [iri, meta] of Object.entries(knownIssues)) {
+      merged[iri] = meta
+    }
     for (const issue of issuesQuery.data ?? []) {
       merged[issue.iri] = {
+        id: issue.id,
         iri: issue.iri,
         key: issue.key,
         title: issue.title,
       }
     }
     return merged
-  }, [issuesQuery.data, knownIssues])
+  }, [initialOptions, issuesQuery.data, knownIssues])
 
   const filteredIssues: readonly BoardIssue[] = React.useMemo(() => {
     const raw = issuesQuery.data ?? []
@@ -81,7 +104,12 @@ export function IssueSelector({
   const handleSelect = (issue: BoardIssue) => {
     setKnownIssues((prev) => ({
       ...prev,
-      [issue.iri]: { iri: issue.iri, key: issue.key, title: issue.title },
+      [issue.iri]: {
+        id: issue.id,
+        iri: issue.iri,
+        key: issue.key,
+        title: issue.title,
+      },
     }))
 
     if (multiple) {
@@ -113,13 +141,82 @@ export function IssueSelector({
     }
   }
 
+  const renderSelectedChips = () => (
+    <div className="flex flex-1 flex-wrap gap-1 overflow-hidden text-left">
+      {selectedValues.map((iri) => {
+        const meta = issueLookup[iri]
+        const displayKey = meta?.key ?? iri
+        const targetIssueId = meta?.id ?? parseIssueIdFromIri(iri)
+        const canLink =
+          typeof organizationId === "number" &&
+          organizationId > 0 &&
+          targetIssueId > 0
+
+        return (
+          <span
+            key={iri}
+            className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
+          >
+            {canLink ? (
+              <Link
+                to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
+                params={{
+                  organizationId: String(organizationId),
+                  projectId: String(projectId),
+                  issueId: String(targetIssueId),
+                }}
+                onClick={(event) => event.stopPropagation()}
+                className="hover:underline"
+                title={meta?.title || displayKey}
+              >
+                {displayKey}
+              </Link>
+            ) : (
+              <span>{displayKey}</span>
+            )}
+            {!disabled && (
+              <button
+                type="button"
+                onClick={(event) => handleRemove(iri, event)}
+                className="cursor-pointer rounded-sm hover:text-destructive"
+                aria-label={m.issue_selector_remove_aria({
+                  key: displayKey,
+                })}
+              >
+                <X className="size-3" aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        )
+      })}
+    </div>
+  )
+
+  if (disabled) {
+    return (
+      <div
+        id={id}
+        aria-label={ariaLabel}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "h-auto min-h-9 w-full cursor-default justify-between px-3 py-1.5 font-normal opacity-80 hover:bg-background",
+          selectedValues.length === 0 && "text-muted-foreground",
+          className
+        )}
+      >
+        {selectedValues.length > 0 ? (
+          renderSelectedChips()
+        ) : (
+          <span className="truncate">{placeholder}</span>
+        )}
+      </div>
+    )
+  }
+
   return (
     <Popover
       open={open}
       onOpenChange={(nextOpen) => {
-        if (disabled) {
-          return
-        }
         setOpen(nextOpen)
         if (!nextOpen) {
           setSearch("")
@@ -127,52 +224,23 @@ export function IssueSelector({
       }}
     >
       <PopoverTrigger
+        nativeButton={false}
         render={
-          <Button
+          <div
             id={id}
-            type="button"
-            variant="outline"
             role="combobox"
+            tabIndex={0}
             aria-expanded={open}
             aria-label={ariaLabel}
-            disabled={disabled}
             className={cn(
-              "h-auto min-h-9 w-full justify-between px-3 py-1.5 font-normal",
+              buttonVariants({ variant: "outline" }),
+              "h-auto min-h-9 w-full cursor-pointer justify-between px-3 py-1.5 font-normal",
               selectedValues.length === 0 && "text-muted-foreground",
               className
             )}
           >
             {selectedValues.length > 0 ? (
-              <div className="flex flex-1 flex-wrap gap-1 overflow-hidden text-left">
-                {selectedValues.map((iri) => {
-                  const meta = issueLookup[iri]
-                  const displayKey = meta?.key ?? iri
-                  return (
-                    <span
-                      key={iri}
-                      className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
-                    >
-                      <span>{displayKey}</span>
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        onClick={(event) => handleRemove(iri, event)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            handleRemove(iri, event)
-                          }
-                        }}
-                        className="cursor-pointer rounded-sm hover:text-destructive"
-                        aria-label={m.issue_selector_remove_aria({
-                          key: displayKey,
-                        })}
-                      >
-                        <X className="size-3" aria-hidden="true" />
-                      </span>
-                    </span>
-                  )
-                })}
-              </div>
+              renderSelectedChips()
             ) : (
               <span className="truncate">{placeholder}</span>
             )}
@@ -180,7 +248,7 @@ export function IssueSelector({
               className="ml-2 size-4 shrink-0 opacity-50"
               aria-hidden="true"
             />
-          </Button>
+          </div>
         }
       />
       <PopoverContent className="w-80 p-0" align="start">

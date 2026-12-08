@@ -5,7 +5,11 @@ import {
 } from "@/shared/datetime"
 import type {
   BoardIssue,
+  IssueAttachment,
+  IssueComment,
+  IssueDetail,
   IssuePriority,
+  IssueReference,
   IssueResolution,
   IssueStatus,
   IssueType,
@@ -13,9 +17,13 @@ import type {
   ProjectSprint,
   SprintStatus,
 } from "../../domain/models/issue"
+import { extractAttachmentFilename } from "../../domain/services/issue-attachments"
 import type {
+  ApiAttachmentDto,
+  ApiCommentDto,
   ApiHydraCollectionDto,
   ApiIssueDto,
+  ApiIssueReferenceDto,
   ApiIssueStatusDto,
   ApiIssueTypeDto,
   ApiIssueUserDto,
@@ -202,6 +210,128 @@ export class IssueMapper {
   ): readonly BoardIssue[] {
     return Object.freeze(
       extractCollectionItems(dto).map((item) => IssueMapper.toBoardIssue(item))
+    )
+  }
+
+  public static toIssueReference(
+    raw: string | ApiIssueReferenceDto | null | undefined
+  ): IssueReference | null {
+    if (!raw) {
+      return null
+    }
+
+    if (typeof raw === "string") {
+      const id = parseNumericIdFromRef(raw)
+      if (id <= 0) {
+        return null
+      }
+      return Object.freeze({
+        id,
+        iri: raw,
+        key: `#${id}`,
+        title: "",
+        isArchived: false,
+      })
+    }
+
+    const id =
+      typeof raw.id === "number" ? raw.id : parseNumericIdFromRef(raw["@id"])
+    const iri = raw["@id"] ?? (id > 0 ? `/core-api/issues/${id}` : "")
+    if (id <= 0 && iri.length === 0) {
+      return null
+    }
+
+    return Object.freeze({
+      id,
+      iri,
+      key: raw.key ?? (id > 0 ? `#${id}` : iri),
+      title: raw.title ?? "",
+      isArchived: Boolean(raw.isArchived),
+    })
+  }
+
+  public static toIssueAttachment(dto: ApiAttachmentDto): IssueAttachment {
+    const id =
+      typeof dto.id === "number" ? dto.id : parseNumericIdFromRef(dto["@id"])
+    const iri = dto["@id"] ?? `/core-api/attachments/${id}`
+
+    return Object.freeze({
+      id,
+      iri,
+      type: dto.type,
+      path: dto.path,
+      filename: extractAttachmentFilename(dto.path),
+      uploadedAt: requireUtcIsoString(dto.uploadedAt, "uploadedAt"),
+    })
+  }
+
+  public static toIssueDetail(dto: ApiIssueDto): IssueDetail {
+    const base = IssueMapper.toBoardIssue(dto)
+    const projectId = parseNumericIdFromRef(dto.project)
+
+    const parentIssue = IssueMapper.toIssueReference(dto.parentIssue)
+    const children = Object.freeze(
+      (dto.children ?? [])
+        .map((entry) => IssueMapper.toIssueReference(entry))
+        .filter(
+          (entry): entry is IssueReference =>
+            entry !== null && !entry.isArchived
+        )
+    )
+    const relatedIssues = Object.freeze(
+      (dto.relatedIssues ?? [])
+        .map((entry) => IssueMapper.toIssueReference(entry))
+        .filter((entry): entry is IssueReference => entry !== null)
+    )
+    const relatedByIssues = Object.freeze(
+      (dto.relatedByIssues ?? [])
+        .map((entry) => IssueMapper.toIssueReference(entry))
+        .filter(
+          (entry): entry is IssueReference =>
+            entry !== null && !entry.isArchived
+        )
+    )
+    const attachments = Object.freeze(
+      (dto.attachments ?? []).map((entry) =>
+        IssueMapper.toIssueAttachment(entry)
+      )
+    )
+
+    return Object.freeze({
+      ...base,
+      projectId,
+      updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
+      parentIssue,
+      children,
+      relatedIssues,
+      relatedByIssues,
+      attachments,
+    })
+  }
+
+  public static toIssueComment(dto: ApiCommentDto): IssueComment {
+    const id =
+      typeof dto.id === "number" ? dto.id : parseNumericIdFromRef(dto["@id"])
+    const iri = dto["@id"] ?? `/core-api/comments/${id}`
+
+    return Object.freeze({
+      id,
+      iri,
+      content: dto.content,
+      createdAt: requireUtcIsoString(dto.createdAt, "createdAt"),
+      updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
+      isArchived: Boolean(dto.isArchived),
+      commenter: mapUserSummary(dto.commenter),
+    })
+  }
+
+  public static toIssueComments(
+    dto: ApiHydraCollectionDto<ApiCommentDto>
+  ): readonly IssueComment[] {
+    return Object.freeze(
+      extractCollectionItems(dto)
+        .map((item) => IssueMapper.toIssueComment(item))
+        .filter((comment) => !comment.isArchived)
     )
   }
 

@@ -20,8 +20,18 @@ import { UpdateIssueStatusUseCase } from "./update-issue-status.use-case"
 function createMockGateway(): IssueGatewayPort {
   return {
     listProjectIssues: vi.fn(),
+    getIssue: vi.fn(),
     createIssue: vi.fn(),
+    updateIssue: vi.fn(),
     updateIssueStatus: vi.fn(),
+    archiveIssue: vi.fn(),
+    uploadIssueAttachment: vi.fn(),
+    downloadIssueAttachment: vi.fn(),
+    deleteIssueAttachment: vi.fn(),
+    listIssueComments: vi.fn(),
+    createIssueComment: vi.fn(),
+    updateIssueComment: vi.fn(),
+    archiveIssueComment: vi.fn(),
     listIssueStatuses: vi.fn(),
     createIssueStatus: vi.fn(),
     updateIssueStatusLabel: vi.fn(),
