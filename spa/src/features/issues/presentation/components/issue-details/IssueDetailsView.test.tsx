@@ -78,6 +78,7 @@ const SAMPLE_ISSUE: IssueDetail = {
     username: "Admin",
   },
   assignees: [],
+  parentIssueIri: "/core-api/issues/10",
   isArchived: false,
   parentIssue: {
     id: 10,

@@ -40,6 +40,7 @@ function makeIssue(overrides: Partial<BoardIssue> = {}): BoardIssue {
     createdAt: CREATED_AT,
     reporter: null,
     assignees: [],
+    parentIssueIri: null,
     isArchived: false,
     ...overrides,
   }
