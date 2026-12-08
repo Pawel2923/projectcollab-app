@@ -38,6 +38,37 @@ describe("IssueMapper (details & comments)", () => {
           username: "dev",
         },
       ],
+      parentIssue: {
+        "@id": "/core-api/issues/10",
+        id: 10,
+        key: "APP-10",
+        title: "Epic parent",
+      },
+      children: [
+        {
+          "@id": "/core-api/issues/43",
+          id: 43,
+          key: "APP-43",
+          title: "Subtask 1",
+        },
+      ],
+      relatedIssues: [
+        {
+          "@id": "/core-api/issues/44",
+          id: 44,
+          key: "APP-44",
+          title: "Related feature",
+        },
+      ],
+      relatedByIssues: ["/core-api/issues/45"],
+      attachments: [
+        {
+          "@id": "/core-api/attachments/7",
+          type: "application/pdf",
+          path: "spec-123.pdf",
+          uploadedAt: "2026-05-01T12:30:00Z",
+        },
+      ],
       isArchived: false,
     })
 
@@ -48,6 +79,28 @@ describe("IssueMapper (details & comments)", () => {
     expect(detail.priority).toBe("critical")
     expect(detail.reporter?.id).toBe(5)
     expect(detail.assignees).toHaveLength(1)
+    expect(detail.parentIssue).toEqual({
+      id: 10,
+      iri: "/core-api/issues/10",
+      key: "APP-10",
+      title: "Epic parent",
+      isArchived: false,
+    })
+    expect(detail.children).toHaveLength(1)
+    expect(detail.children[0]?.key).toBe("APP-43")
+    expect(detail.relatedIssues).toHaveLength(1)
+    expect(detail.relatedIssues[0]?.key).toBe("APP-44")
+    expect(detail.relatedByIssues).toHaveLength(1)
+    expect(detail.relatedByIssues[0]?.id).toBe(45)
+    expect(detail.attachments).toHaveLength(1)
+    expect(detail.attachments[0]).toEqual({
+      id: 7,
+      iri: "/core-api/attachments/7",
+      type: "application/pdf",
+      path: "spec-123.pdf",
+      filename: "spec-123.pdf",
+      uploadedAt: "2026-05-01T12:30:00Z",
+    })
   })
 
   it("maps Hydra comment collection into frozen IssueComment list", () => {

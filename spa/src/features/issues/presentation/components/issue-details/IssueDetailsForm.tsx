@@ -38,9 +38,11 @@ import { parseIssueTimeInput } from "../../../domain/services/time-progress"
 import { useUpdateIssueMutation } from "../../hooks/use-issue-details"
 import { IssuePriorityBadge } from "../IssuePriorityBadge"
 import { IssueAssigneesField } from "./IssueAssigneesField"
+import { IssueLinkingFields } from "./IssueLinkingFields"
 import { IssuePropertiesFields } from "./IssuePropertiesFields"
 
 export interface IssueDetailsFormProps {
+  readonly organizationId?: number
   readonly projectId: number
   readonly issue: IssueDetail
   readonly statuses: readonly IssueStatus[]
@@ -65,6 +67,8 @@ const ALLOWED_FIELDS = [
   "estimated",
   "loggedTime",
   "assigneeIris",
+  "parentIssueIri",
+  "relatedIssueIris",
 ] as const
 
 const FIELD_MAP: Readonly<Record<string, string>> = {
@@ -72,6 +76,8 @@ const FIELD_MAP: Readonly<Record<string, string>> = {
   type: "typeId",
   resolution: "resolutionId",
   assignees: "assigneeIris",
+  parentIssue: "parentIssueIri",
+  relatedIssues: "relatedIssueIris",
 }
 
 function parseIdFromIri(iri: string | null | undefined): string {
@@ -107,10 +113,15 @@ function toDefaultValues(issue: IssueDetail): UpdateIssueFormData {
     assigneeIris: issue.assignees
       .map((assignee) => assignee.iri)
       .filter((iri) => iri.length > 0),
+    parentIssueIri: issue.parentIssue?.iri ?? "",
+    relatedIssueIris: issue.relatedIssues
+      .map((related) => related.iri)
+      .filter((iri) => iri.length > 0),
   }
 }
 
 export function IssueDetailsForm({
+  organizationId,
   projectId,
   issue,
   statuses,
@@ -124,6 +135,12 @@ export function IssueDetailsForm({
 }: IssueDetailsFormProps) {
   const [savedNotice, setSavedNotice] = React.useState(false)
   const updateMutation = useUpdateIssueMutation(projectId, issue.id)
+  const defaultValues = React.useMemo(() => toDefaultValues(issue), [issue])
+  const defaultValuesSnapshot = React.useMemo(
+    () => JSON.stringify(defaultValues),
+    [defaultValues]
+  )
+  const lastResetSnapshotRef = React.useRef(defaultValuesSnapshot)
 
   const {
     register,
@@ -135,12 +152,15 @@ export function IssueDetailsForm({
   } = useForm<UpdateIssueFormData>({
     resolver: zodResolver(updateIssueSchema),
     mode: "onSubmit",
-    defaultValues: toDefaultValues(issue),
+    defaultValues,
   })
 
   React.useEffect(() => {
-    reset(toDefaultValues(issue))
-  }, [issue, reset])
+    if (defaultValuesSnapshot !== lastResetSnapshotRef.current) {
+      lastResetSnapshotRef.current = defaultValuesSnapshot
+      reset(defaultValues)
+    }
+  }, [defaultValues, defaultValuesSnapshot, reset])
 
   const [watchedEstimated, watchedLogged] = useWatch({
     control,
@@ -188,6 +208,9 @@ export function IssueDetailsForm({
         estimatedMinutes === undefined ? null : estimatedMinutes,
       loggedMinutes: loggedMinutes === undefined ? null : loggedMinutes,
       assigneeIris: data.assigneeIris,
+      parentIssueIri:
+        data.parentIssueIri.trim() === "" ? null : data.parentIssueIri,
+      relatedIssueIris: data.relatedIssueIris,
     })
 
     if (!result.ok) {
@@ -337,9 +360,18 @@ export function IssueDetailsForm({
                 </div>
               </div>
 
-              {linkingSlot && (
-                <div data-slot="issue-linking-slot">{linkingSlot}</div>
-              )}
+              <div data-slot="issue-linking-slot">
+                {linkingSlot ?? (
+                  <IssueLinkingFields
+                    organizationId={organizationId}
+                    projectId={projectId}
+                    issue={issue}
+                    control={control}
+                    errors={errors}
+                    isDisabled={isDisabled}
+                  />
+                )}
+              </div>
               {relationsSlot && (
                 <div data-slot="issue-relations-slot">{relationsSlot}</div>
               )}

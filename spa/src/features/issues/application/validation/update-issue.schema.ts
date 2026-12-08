@@ -41,6 +41,8 @@ export const updateIssueSchema = z
         error: () => m.issue_detail_time_format_invalid(),
       }),
     assigneeIris: z.array(z.string()),
+    parentIssueIri: z.string(),
+    relatedIssueIris: z.array(z.string()),
   })
   .superRefine((data, ctx) => {
     const startUtc = data.startDate

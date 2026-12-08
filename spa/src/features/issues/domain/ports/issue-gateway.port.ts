@@ -3,6 +3,7 @@ import type { Result } from "@/shared/result"
 import type { IssueError } from "../errors/issue-error"
 import type {
   BoardIssue,
+  IssueAttachment,
   IssueComment,
   IssueDetail,
   IssueFilterOption,
@@ -50,6 +51,14 @@ export interface UpdateIssueCommand {
   readonly estimatedMinutes?: number | null
   readonly loggedMinutes?: number | null
   readonly assigneeIris?: readonly string[]
+  readonly parentIssueIri?: string | null
+  readonly relatedIssueIris?: readonly string[]
+}
+
+export interface UploadIssueAttachmentCommand {
+  readonly issueId: number
+  readonly issueIri: string
+  readonly file: File
 }
 
 export interface CreateIssueCommentCommand {
@@ -110,6 +119,13 @@ export interface IssueGatewayPort {
     command: UpdateIssueStatusCommand
   ): Promise<Result<BoardIssue, IssueError>>
   archiveIssue(issueId: number): Promise<Result<void, IssueError>>
+  uploadIssueAttachment(
+    command: UploadIssueAttachmentCommand
+  ): Promise<Result<IssueAttachment, IssueError>>
+  downloadIssueAttachment(
+    attachmentId: number
+  ): Promise<Result<Blob, IssueError>>
+  deleteIssueAttachment(attachmentId: number): Promise<Result<void, IssueError>>
   listIssueComments(
     issueId: number
   ): Promise<Result<readonly IssueComment[], IssueError>>

@@ -14,10 +14,28 @@ describe("updateIssueSchema", () => {
     estimated: "1d 2h",
     loggedTime: "90",
     assigneeIris: ["/core-api/users/1"],
+    parentIssueIri: "/core-api/issues/2",
+    relatedIssueIris: ["/core-api/issues/3", "/core-api/issues/4"],
   }
 
   it("accepts a valid unified issue update payload", () => {
     const parsed = updateIssueSchema.safeParse(validPayload)
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data.parentIssueIri).toBe("/core-api/issues/2")
+      expect(parsed.data.relatedIssueIris).toEqual([
+        "/core-api/issues/3",
+        "/core-api/issues/4",
+      ])
+    }
+  })
+
+  it("accepts empty parentIssueIri and empty relatedIssueIris", () => {
+    const parsed = updateIssueSchema.safeParse({
+      ...validPayload,
+      parentIssueIri: "",
+      relatedIssueIris: [],
+    })
     expect(parsed.success).toBe(true)
   })
 
