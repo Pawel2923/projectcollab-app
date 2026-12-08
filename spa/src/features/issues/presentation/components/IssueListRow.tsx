@@ -160,6 +160,7 @@ export function IssueListRow({
     void navigate({
       to: "/organizations/$organizationId/projects/$projectId/issues/$issueId",
       params: issueLinkParams,
+      search: { from: "list" },
     })
   }
 
@@ -259,6 +260,7 @@ export function IssueListRow({
                 <Link
                   to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
                   params={issueLinkParams}
+                  search={{ from: "list" }}
                   className="font-medium text-dark-primary hover:underline"
                 >
                   {issue.key}
@@ -283,6 +285,7 @@ export function IssueListRow({
                 <Link
                   to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
                   params={issueLinkParams}
+                  search={{ from: "list" }}
                   className="block truncate font-medium text-foreground hover:underline"
                 >
                   {issue.title}

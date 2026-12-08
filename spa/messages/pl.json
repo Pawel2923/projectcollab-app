@@ -968,5 +968,8 @@
   "issues_list_reorder_done": "Zakończ sortowanie",
   "issues_list_reorder_disabled_tooltip": "Wyczyść aktywne sortowanie, aby użyć własnej kolejności",
   "issues_list_reset_order": "Resetuj kolejność",
-  "issues_list_drag_reorder_aria": "Przeciągnij {key}, aby zmienić kolejność"
+  "issues_list_drag_reorder_aria": "Przeciągnij {key}, aby zmienić kolejność",
+  "issue_detail_back_to_list": "Powrót do listy zadań",
+  "issue_detail_back_to_sprints": "Powrót do sprintów",
+  "issue_detail_back_to_summary": "Powrót do podsumowania projektu"
 }

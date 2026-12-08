@@ -153,6 +153,7 @@ export function KanbanIssueCard({
         projectId: String(projectId),
         issueId: String(issue.id),
       }}
+      search={{ from: "board" }}
       data-testid={`kanban-issue-${issue.id}`}
       data-issue-key={issue.key}
       style={style}
