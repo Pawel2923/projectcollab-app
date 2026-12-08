@@ -63,7 +63,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['user:read', 'message:read', 'chat:read', 'organizationMember:read', 'project:read'])]
+    #[Groups(['user:read', 'message:read', 'chat:read', 'organizationMember:read', 'projectMember:read', 'project:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
