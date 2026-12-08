@@ -6,7 +6,10 @@ import {
   canManageOrganization,
   useOrganizationMembersQuery,
 } from "@/features/organizations"
-import { useProjectMembersQuery } from "@/features/projects"
+import {
+  getLegacyProjectSprintsUrl,
+  useProjectMembersQuery,
+} from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
 import {
@@ -30,16 +33,20 @@ import { IssueDetailErrorState } from "./IssueDetailErrorState"
 import { IssueDetailsForm } from "./IssueDetailsForm"
 import { IssueRelationsSection } from "./IssueRelationsSection"
 
+export type IssueDetailSource = "board" | "list" | "sprints"
+
 export interface IssueDetailsViewProps {
   readonly organizationId: number
   readonly projectId: number
   readonly issueId: number
+  readonly from?: IssueDetailSource
 }
 
 export function IssueDetailsView({
   organizationId,
   projectId,
   issueId,
+  from,
 }: IssueDetailsViewProps) {
   const navigate = useNavigate()
   const userContext = useUserContext()
@@ -123,23 +130,49 @@ export function IssueDetailsView({
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 md:p-6">
       <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1.5 px-2 text-muted-foreground"
-          render={
-            <Link
-              to="/organizations/$organizationId/projects/$projectId/table"
-              params={{
-                organizationId: String(organizationId),
-                projectId: String(projectId),
-              }}
-            />
-          }
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
-          <span>{m.issue_detail_back_to_board()}</span>
-        </Button>
+        {from === "sprints" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 px-2 text-muted-foreground"
+            render={
+              <a href={getLegacyProjectSprintsUrl(organizationId, projectId)} />
+            }
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            <span>{m.issue_detail_back_to_sprints()}</span>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 px-2 text-muted-foreground"
+            render={
+              <Link
+                to={
+                  from === "board"
+                    ? "/organizations/$organizationId/projects/$projectId/table"
+                    : from === "list"
+                      ? "/organizations/$organizationId/projects/$projectId/list"
+                      : "/organizations/$organizationId/projects/$projectId/summary"
+                }
+                params={{
+                  organizationId: String(organizationId),
+                  projectId: String(projectId),
+                }}
+              />
+            }
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            <span>
+              {from === "board"
+                ? m.issue_detail_back_to_board()
+                : from === "list"
+                  ? m.issue_detail_back_to_list()
+                  : m.issue_detail_back_to_summary()}
+            </span>
+          </Button>
+        )}
       </div>
 
       <IssueDetailsForm
