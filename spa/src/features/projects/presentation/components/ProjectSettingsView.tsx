@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { Trash2Icon } from "lucide-react"
-import { useUserContext } from "@/features/authentication"
+import { CheckCircle2Icon, Trash2Icon, UserPlusIcon, XIcon } from "lucide-react"
+import { getUserDisplayName, useUserContext } from "@/features/authentication"
 import {
   canManageOrganization,
   useOrganizationMembersQuery,
@@ -26,10 +26,12 @@ import type {
 } from "../../domain/models/project"
 import {
   canArchiveProject,
+  canInviteProjectMembers,
   canManageProject,
   canManageProjectMemberRoles,
 } from "../../domain/services/project-permissions"
 import { ArchiveProjectDialog } from "./ArchiveProjectDialog"
+import { InviteProjectMemberDialog } from "./InviteProjectMemberDialog"
 import { ProjectDetailErrorState } from "./ProjectDetailErrorState"
 import { ProjectMembersTable } from "./ProjectMembersTable"
 import { RemoveProjectMemberDialog } from "./RemoveProjectMemberDialog"
@@ -58,6 +60,10 @@ export function ProjectSettingsView({
   const organizationMembersQuery = useOrganizationMembersQuery(organizationId)
   const updateRoleMutation = useUpdateProjectMemberRoleMutation()
   const [archiveDialogOpen, setArchiveDialogOpen] = React.useState(false)
+  const [inviteDialogOpen, setInviteDialogOpen] = React.useState(false)
+  const [inviteSuccessMessage, setInviteSuccessMessage] = React.useState<
+    string | null
+  >(null)
   const [memberToRemove, setMemberToRemove] =
     React.useState<ProjectMember | null>(null)
 
@@ -82,6 +88,12 @@ export function ProjectSettingsView({
     canManageOrganization: isOrgManager,
   })
   const canEditMemberRoles = canManageProjectMemberRoles({
+    projectMembers,
+    currentUserId: currentUser?.id,
+    currentUserRoles: currentUser?.roles,
+    canManageOrganization: isOrgManager,
+  })
+  const canInviteMembers = canInviteProjectMembers({
     projectMembers,
     currentUserId: currentUser?.id,
     currentUserRoles: currentUser?.roles,
@@ -236,14 +248,45 @@ export function ProjectSettingsView({
           </TabsContent>
 
           <TabsContent value="members" className="mt-6 space-y-4">
-            <div>
-              <h2 className="text-xl font-semibold">
-                {m.project_settings_members_title()}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {m.project_settings_members_description()}
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold">
+                  {m.project_settings_members_title()}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {m.project_settings_members_description()}
+                </p>
+              </div>
+              {canInviteMembers && (
+                <Button type="button" onClick={() => setInviteDialogOpen(true)}>
+                  <UserPlusIcon className="size-4" aria-hidden="true" />
+                  <span>{m.project_settings_invite_member_button()}</span>
+                </Button>
+              )}
             </div>
+            {inviteSuccessMessage && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400"
+              >
+                <div className="flex items-center gap-2">
+                  <CheckCircle2Icon
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{inviteSuccessMessage}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setInviteSuccessMessage(null)}
+                  aria-label={m.common_close()}
+                >
+                  <XIcon className="size-3.5" />
+                </Button>
+              </div>
+            )}
             <ProjectMembersTable
               members={projectMembers}
               currentUserId={currentUser.id}
@@ -277,6 +320,24 @@ export function ProjectSettingsView({
           if (!open) {
             setMemberToRemove(null)
           }
+        }}
+      />
+      <InviteProjectMemberDialog
+        open={inviteDialogOpen}
+        onOpenChange={setInviteDialogOpen}
+        organizationId={organizationId}
+        projectId={projectId}
+        existingMembers={projectMembers}
+        organizationMembers={organizationMembers}
+        isLoadingCandidates={organizationMembersQuery.isLoading}
+        candidatesError={organizationMembersQuery.isError}
+        onRetryCandidates={() => void organizationMembersQuery.refetch()}
+        onInvited={(invited) => {
+          setInviteSuccessMessage(
+            m.project_invite_success({
+              member: getUserDisplayName(invited.member),
+            })
+          )
         }}
       />
     </>

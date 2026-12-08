@@ -20,6 +20,11 @@ export interface ProjectNotFoundError {
   readonly message: string
 }
 
+export interface ProjectMemberAlreadyExistsError {
+  readonly kind: "member_already_in_project"
+  readonly message: string
+}
+
 export interface TooManyRequestsProjectError {
   readonly kind: "too_many_requests"
   readonly message: string
@@ -33,10 +38,18 @@ export interface UnexpectedProjectError {
 export type CreateProjectError =
   ProjectValidationError | ForbiddenProjectError | UnexpectedProjectError
 
+export type InviteProjectMemberError =
+  | ProjectValidationError
+  | ForbiddenProjectError
+  | ProjectMemberAlreadyExistsError
+  | TooManyRequestsProjectError
+  | UnexpectedProjectError
+
 export type ProjectError =
   | ProjectValidationError
   | ForbiddenProjectError
   | ProjectNotFoundError
+  | ProjectMemberAlreadyExistsError
   | TooManyRequestsProjectError
   | UnexpectedProjectError
 
@@ -46,6 +59,7 @@ const PROJECT_ERROR_KINDS: ReadonlySet<string> = new Set<ProjectErrorKind>([
   "validation_error",
   "forbidden",
   "not_found",
+  "member_already_in_project",
   "too_many_requests",
   "unexpected_error",
 ])
@@ -92,6 +106,15 @@ export function createProjectNotFoundError(
 ): ProjectNotFoundError {
   return Object.freeze({
     kind: "not_found",
+    message,
+  })
+}
+
+export function createProjectMemberAlreadyExistsError(
+  message: string = "User is already a member of this project"
+): ProjectMemberAlreadyExistsError {
+  return Object.freeze({
+    kind: "member_already_in_project",
     message,
   })
 }

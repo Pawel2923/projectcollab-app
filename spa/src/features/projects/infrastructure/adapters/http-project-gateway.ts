@@ -6,21 +6,25 @@ import {
 import { err, ok, type Result } from "@/shared/result"
 import {
   createForbiddenProjectError,
+  createProjectMemberAlreadyExistsError,
   createProjectNotFoundError,
   createProjectValidationError,
   createTooManyRequestsProjectError,
   createUnexpectedProjectError,
   type CreateProjectError,
+  type InviteProjectMemberError,
   type ProjectError,
 } from "../../domain/errors/project-error"
 import type {
   PaginatedProjects,
   Project,
+  ProjectAssignableRole,
   ProjectMember,
   ProjectOverviewSnapshot,
 } from "../../domain/models/project"
 import type {
   CreateProjectCommand,
+  InviteProjectMemberCommand,
   ListOrganizationProjectsParams,
   ProjectGatewayPort,
   UpdateProjectMemberRoleCommand,
@@ -51,6 +55,37 @@ function mapCommonApiError(
     }
     if (error.status === 404) {
       return createProjectNotFoundError(error.message)
+    }
+    if (error.status === 422) {
+      return createProjectValidationError(error.violations, error.message)
+    }
+    if (error.status === 429) {
+      return createTooManyRequestsProjectError(error.message)
+    }
+    return createUnexpectedProjectError(error.message)
+  }
+
+  if (error instanceof Error) {
+    return createUnexpectedProjectError(error.message)
+  }
+
+  return createUnexpectedProjectError(fallbackMessage)
+}
+
+function mapInviteMemberApiError(
+  error: unknown,
+  fallbackMessage: string
+): InviteProjectMemberError {
+  if (isApiError(error)) {
+    if (error.status === 403) {
+      return createForbiddenProjectError(error.message)
+    }
+    if (
+      error.status === 409 ||
+      (error.status === 400 &&
+        error.message.toLowerCase().includes("already a member"))
+    ) {
+      return createProjectMemberAlreadyExistsError(error.message)
     }
     if (error.status === 422) {
       return createProjectValidationError(error.violations, error.message)
@@ -196,17 +231,24 @@ export class HttpProjectGateway implements ProjectGatewayPort {
     }
   }
 
+  private async resolveProjectRoleIri(
+    roleValue: ProjectAssignableRole
+  ): Promise<string | null> {
+    const rolesResponse = await this.client.get<
+      ApiHydraCollectionDto<ApiProjectRoleDto>
+    >("/core-api/project_roles?pagination=false")
+    const roles = rolesResponse.member ?? rolesResponse["hydra:member"] ?? []
+    const role = roles.find((candidate) => candidate.value === roleValue)
+    return typeof role?.["@id"] === "string" ? role["@id"] : null
+  }
+
   public async updateProjectMemberRole(
     command: UpdateProjectMemberRoleCommand
   ): Promise<Result<ProjectMember, ProjectError>> {
     try {
-      const rolesResponse = await this.client.get<
-        ApiHydraCollectionDto<ApiProjectRoleDto>
-      >("/core-api/project_roles?pagination=false")
-      const roles = rolesResponse.member ?? rolesResponse["hydra:member"] ?? []
-      const role = roles.find((candidate) => candidate.value === command.role)
+      const roleIri = await this.resolveProjectRoleIri(command.role)
 
-      if (!role || typeof role["@id"] !== "string") {
+      if (!roleIri) {
         return err(
           createUnexpectedProjectError(
             `Project role "${command.role}" was not found`
@@ -221,13 +263,49 @@ export class HttpProjectGateway implements ProjectGatewayPort {
           headers: {
             "Content-Type": "application/merge-patch+json",
           },
-          body: { role: role["@id"] },
+          body: { role: roleIri },
         }
       )
       return ok(ProjectMapper.toProjectMember(response))
     } catch (error: unknown) {
       return err(
         mapCommonApiError(error, "Failed to update project member role")
+      )
+    }
+  }
+
+  public async inviteProjectMember(
+    command: InviteProjectMemberCommand
+  ): Promise<Result<ProjectMember, InviteProjectMemberError>> {
+    try {
+      const roleIri = await this.resolveProjectRoleIri(command.role)
+
+      if (!roleIri) {
+        return err(
+          createUnexpectedProjectError(
+            `Project role "${command.role}" was not found`
+          )
+        )
+      }
+
+      const response = await this.fetcher<ApiProjectMemberDto>(
+        "/core-api/project_members",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/ld+json",
+          },
+          body: {
+            project: `/core-api/projects/${command.projectId}`,
+            member: `/core-api/users/${command.userId}`,
+            role: roleIri,
+          },
+        }
+      )
+      return ok(ProjectMapper.toProjectMember(response))
+    } catch (error: unknown) {
+      return err(
+        mapInviteMemberApiError(error, "Failed to invite project member")
       )
     }
   }
