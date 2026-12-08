@@ -53,6 +53,10 @@ export {
   type KanbanBoardViewProps,
 } from "./presentation/components/KanbanBoardView"
 export {
+  IssuesListView,
+  type IssuesListViewProps,
+} from "./presentation/components/IssuesListView"
+export {
   IssuePriorityBadge,
   type IssuePriorityBadgeProps,
 } from "./presentation/components/IssuePriorityBadge"

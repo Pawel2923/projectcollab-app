@@ -30,9 +30,11 @@ import {
   type SetActiveProjectSprintCommand,
 } from "../../application/use-cases/sprint-settings.use-cases"
 import { updateIssueStatusUseCase } from "../../application/use-cases/update-issue-status.use-case"
+import { updateIssueUseCase } from "../../application/use-cases/update-issue.use-case"
 import type { IssueError } from "../../domain/errors/issue-error"
 import type {
   BoardIssue,
+  IssueDetail,
   IssueFilterOption,
   IssueResolution,
   IssueSortOption,
@@ -48,6 +50,7 @@ import type {
   UpdateIssueStatusLabelCommand,
   UpdateIssueTypeLabelCommand,
 } from "../../domain/ports/issue-gateway.port"
+import { applyOptimisticIssueReparent } from "../../domain/services/issue-list-tree"
 import { applyOptimisticIssueStatusMove } from "../../domain/services/kanban-board"
 
 export function useProjectIssuesQuery(
@@ -259,6 +262,92 @@ export function useUpdateIssueStatusMutation(
         projectId,
         variables.issueId
       )
+    },
+  })
+}
+
+export interface ReparentIssueVariables {
+  readonly issueId: number
+  readonly targetParentIri: string | null
+}
+
+interface ReparentIssueContext {
+  readonly previousIssues?: readonly BoardIssue[]
+}
+
+export function applyOptimisticReparentToCache(
+  queryClient: QueryClient,
+  boardKey: ReturnType<typeof issueKeys.boardIssues>,
+  issueId: number,
+  targetParentIri: string | null
+): readonly BoardIssue[] | undefined {
+  const previousIssues =
+    queryClient.getQueryData<readonly BoardIssue[]>(boardKey)
+  if (previousIssues) {
+    queryClient.setQueryData<readonly BoardIssue[]>(
+      boardKey,
+      applyOptimisticIssueReparent(previousIssues, issueId, targetParentIri)
+    )
+  }
+  void queryClient.cancelQueries({ queryKey: boardKey })
+  return previousIssues
+}
+
+export function invalidateQueriesForIssueReparent(
+  queryClient: QueryClient,
+  projectId: number
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: issueKeys.projectIssues(projectId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: issueKeys.details(),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: projectKeys.overview(projectId),
+  })
+}
+
+export function useReparentIssueMutation(
+  projectId: number,
+  sortOptions: readonly IssueSortOption[],
+  filterOptions: readonly IssueFilterOption[]
+): UseMutationResult<
+  Result<IssueDetail, IssueError>,
+  unknown,
+  ReparentIssueVariables,
+  ReparentIssueContext
+> {
+  const queryClient = useQueryClient()
+  const boardKey = issueKeys.boardIssues(projectId, sortOptions, filterOptions)
+
+  return useMutation({
+    mutationFn: ({ issueId, targetParentIri }: ReparentIssueVariables) =>
+      updateIssueUseCase.execute({
+        issueId,
+        parentIssueIri: targetParentIri,
+      }),
+    onMutate: ({ issueId, targetParentIri }) => {
+      const previousIssues = applyOptimisticReparentToCache(
+        queryClient,
+        boardKey,
+        issueId,
+        targetParentIri
+      )
+      return { previousIssues }
+    },
+    onSuccess: (result, _variables, context) => {
+      if (!result.ok && context?.previousIssues) {
+        queryClient.setQueryData(boardKey, context.previousIssues)
+      }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousIssues) {
+        queryClient.setQueryData(boardKey, context.previousIssues)
+      }
+    },
+    onSettled: () => {
+      invalidateQueriesForIssueReparent(queryClient, projectId)
     },
   })
 }
