@@ -15,6 +15,9 @@ function createMockGateway(
     updateIssue: vi.fn(),
     updateIssueStatus: vi.fn(),
     archiveIssue: vi.fn(),
+    uploadIssueAttachment: vi.fn(),
+    downloadIssueAttachment: vi.fn(),
+    deleteIssueAttachment: vi.fn(),
     listIssueComments: vi.fn(),
     createIssueComment: vi.fn(),
     updateIssueComment: vi.fn(),
@@ -56,6 +59,11 @@ const sampleIssue: IssueDetail = {
   reporter: null,
   assignees: [],
   isArchived: false,
+  parentIssue: null,
+  children: [],
+  relatedIssues: [],
+  relatedByIssues: [],
+  attachments: [],
 }
 
 describe("UpdateIssueUseCase", () => {
@@ -105,6 +113,57 @@ describe("UpdateIssueUseCase", () => {
       issueId: 1,
       title: "Updated title",
       description: "Details",
+    })
+  })
+
+  it("rejects linking an issue as its own parent without calling gateway", async () => {
+    const gateway = createMockGateway()
+    const useCase = new UpdateIssueUseCase(gateway)
+
+    const result = await useCase.execute({
+      issueId: 1,
+      parentIssueIri: "/core-api/issues/1",
+    })
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.kind).toBe("validation")
+    }
+    expect(gateway.updateIssue).not.toHaveBeenCalled()
+  })
+
+  it("rejects linking an issue as related to itself without calling gateway", async () => {
+    const gateway = createMockGateway()
+    const useCase = new UpdateIssueUseCase(gateway)
+
+    const result = await useCase.execute({
+      issueId: 1,
+      relatedIssueIris: ["/core-api/issues/2", "/core-api/issues/1"],
+    })
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.kind).toBe("validation")
+    }
+    expect(gateway.updateIssue).not.toHaveBeenCalled()
+  })
+
+  it("forwards nullable parentIssueIri and relatedIssueIris to gateway", async () => {
+    const updateIssue = vi.fn().mockResolvedValue(ok(sampleIssue))
+    const gateway = createMockGateway({ updateIssue })
+    const useCase = new UpdateIssueUseCase(gateway)
+
+    const result = await useCase.execute({
+      issueId: 1,
+      parentIssueIri: null,
+      relatedIssueIris: ["/core-api/issues/2", "/core-api/issues/3"],
+    })
+
+    expect(result.ok).toBe(true)
+    expect(updateIssue).toHaveBeenCalledWith({
+      issueId: 1,
+      parentIssueIri: null,
+      relatedIssueIris: ["/core-api/issues/2", "/core-api/issues/3"],
     })
   })
 })

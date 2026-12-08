@@ -1,6 +1,7 @@
 import {
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
+  apiFetchBlob as defaultApiFetchBlob,
   isApiError,
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
@@ -15,6 +16,7 @@ import {
 } from "../../domain/errors/issue-error"
 import type {
   BoardIssue,
+  IssueAttachment,
   IssueComment,
   IssueDetail,
   IssueResolution,
@@ -36,9 +38,11 @@ import type {
   UpdateIssueStatusLabelCommand,
   UpdateIssueTypeLabelCommand,
   UpdateSprintStatusCommand,
+  UploadIssueAttachmentCommand,
 } from "../../domain/ports/issue-gateway.port"
 import { buildProjectIssuesSearchParams } from "../../domain/services/issue-query-options"
 import type {
+  ApiAttachmentDto,
   ApiCommentDto,
   ApiHydraCollectionDto,
   ApiIssueDto,
@@ -52,6 +56,7 @@ import { IssueMapper } from "../mappers/issue.mapper"
 interface HttpIssueGatewayDependencies {
   readonly apiClient?: typeof defaultApiClient
   readonly apiFetch?: typeof defaultApiFetch
+  readonly apiFetchBlob?: typeof defaultApiFetchBlob
 }
 
 function mapApiError(error: unknown, fallbackMessage: string): IssueError {
@@ -84,10 +89,12 @@ function mapApiError(error: unknown, fallbackMessage: string): IssueError {
 export class HttpIssueGateway implements IssueGatewayPort {
   private readonly client: typeof defaultApiClient
   private readonly fetcher: typeof defaultApiFetch
+  private readonly blobFetcher: typeof defaultApiFetchBlob
 
   constructor(dependencies: HttpIssueGatewayDependencies = {}) {
     this.client = dependencies.apiClient ?? defaultApiClient
     this.fetcher = dependencies.apiFetch ?? defaultApiFetch
+    this.blobFetcher = dependencies.apiFetchBlob ?? defaultApiFetchBlob
   }
 
   public async listProjectIssues(
@@ -196,6 +203,12 @@ export class HttpIssueGateway implements IssueGatewayPort {
       if (command.assigneeIris !== undefined) {
         body.assignees = command.assigneeIris
       }
+      if (command.parentIssueIri !== undefined) {
+        body.parentIssue = command.parentIssueIri
+      }
+      if (command.relatedIssueIris !== undefined) {
+        body.relatedIssues = command.relatedIssueIris
+      }
 
       const response = await this.client.patch<ApiIssueDto>(
         `/core-api/issues/${command.issueId}`,
@@ -217,6 +230,48 @@ export class HttpIssueGateway implements IssueGatewayPort {
       return ok(undefined)
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to archive issue"))
+    }
+  }
+
+  public async uploadIssueAttachment(
+    command: UploadIssueAttachmentCommand
+  ): Promise<Result<IssueAttachment, IssueError>> {
+    try {
+      const formData = new FormData()
+      formData.append("file", command.file)
+      formData.append("issue", command.issueIri)
+
+      const response = await this.client.post<ApiAttachmentDto>(
+        "/core-api/attachments",
+        formData
+      )
+      return ok(IssueMapper.toIssueAttachment(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to upload attachment"))
+    }
+  }
+
+  public async downloadIssueAttachment(
+    attachmentId: number
+  ): Promise<Result<Blob, IssueError>> {
+    try {
+      const blob = await this.blobFetcher(
+        `/core-api/attachments/${attachmentId}/download`
+      )
+      return ok(blob)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to download attachment"))
+    }
+  }
+
+  public async deleteIssueAttachment(
+    attachmentId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.delete(`/core-api/attachments/${attachmentId}`)
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to delete attachment"))
     }
   }
 

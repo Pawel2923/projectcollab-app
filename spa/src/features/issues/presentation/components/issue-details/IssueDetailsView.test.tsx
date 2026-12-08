@@ -79,6 +79,50 @@ const SAMPLE_ISSUE: IssueDetail = {
   },
   assignees: [],
   isArchived: false,
+  parentIssue: {
+    id: 10,
+    iri: "/core-api/issues/10",
+    key: "WEB-10",
+    title: "Parent epic",
+    isArchived: false,
+  },
+  children: [
+    {
+      id: 43,
+      iri: "/core-api/issues/43",
+      key: "WEB-43",
+      title: "Child subtask",
+      isArchived: false,
+    },
+  ],
+  relatedIssues: [
+    {
+      id: 44,
+      iri: "/core-api/issues/44",
+      key: "WEB-44",
+      title: "Related work",
+      isArchived: false,
+    },
+  ],
+  relatedByIssues: [
+    {
+      id: 45,
+      iri: "/core-api/issues/45",
+      key: "WEB-45",
+      title: "Incoming relation",
+      isArchived: false,
+    },
+  ],
+  attachments: [
+    {
+      id: 7,
+      iri: "/core-api/attachments/7",
+      type: "application/pdf",
+      path: "design-spec-123.pdf",
+      filename: "design-spec-123.pdf",
+      uploadedAt: "2026-12-03T10:00:00Z" as UtcIsoString,
+    },
+  ],
 }
 
 const SAMPLE_STATUSES: readonly IssueStatus[] = [
@@ -210,6 +254,43 @@ describe("IssueDetailsView", () => {
     expect(html).not.toContain(m.issue_danger_zone_title())
     expect(html).not.toContain(m.issue_comment_add_submit())
     expect(html).not.toContain(m.issue_detail_save_changes())
+    expect(html).not.toContain(m.issue_attachments_add())
+    expect(html).not.toContain(
+      m.issue_attachments_delete_aria({ filename: "design-spec-123.pdf" })
+    )
+    expect(html).toContain("design-spec-123.pdf")
+    expect(html).toContain(
+      m.issue_attachments_download_aria({ filename: "design-spec-123.pdf" })
+    )
+  })
+
+  it("renders linking chips, child and inverse relations, and attachments with editor controls", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "ADMIN")
+
+    const html = renderView(queryClient)
+
+    expect(html).toContain(m.issue_linking_parent_label())
+    expect(html).toContain(m.issue_linking_related_label())
+    expect(html).toContain("WEB-10")
+    expect(html).toContain("WEB-44")
+    expect(html).toContain("/organizations/1/projects/11/issues/10")
+    expect(html).toContain("/organizations/1/projects/11/issues/44")
+
+    expect(html).toContain(m.issue_relations_children_title())
+    expect(html).toContain("WEB-43 – Child subtask")
+    expect(html).toContain("/organizations/1/projects/11/issues/43")
+
+    expect(html).toContain(m.issue_relations_inverse_title())
+    expect(html).toContain("WEB-45 – Incoming relation")
+    expect(html).toContain("/organizations/1/projects/11/issues/45")
+
+    expect(html).toContain(m.issue_attachments_title())
+    expect(html).toContain("design-spec-123.pdf")
+    expect(html).toContain(m.issue_attachments_add())
+    expect(html).toContain(
+      m.issue_attachments_delete_aria({ filename: "design-spec-123.pdf" })
+    )
   })
 
   it("hides danger zone for MEMBER while still allowing comments", () => {

@@ -23,10 +23,12 @@ import {
   useIssueStatusesQuery,
   useIssueTypesQuery,
 } from "../../hooks/use-issues"
+import { IssueAttachmentsSection } from "./IssueAttachmentsSection"
 import { IssueCommentsSection } from "./IssueCommentsSection"
 import { IssueDangerZoneCard } from "./IssueDangerZoneCard"
 import { IssueDetailErrorState } from "./IssueDetailErrorState"
 import { IssueDetailsForm } from "./IssueDetailsForm"
+import { IssueRelationsSection } from "./IssueRelationsSection"
 
 export interface IssueDetailsViewProps {
   readonly organizationId: number
@@ -141,6 +143,7 @@ export function IssueDetailsView({
       </div>
 
       <IssueDetailsForm
+        organizationId={organizationId}
         projectId={projectId}
         issue={issue}
         statuses={statuses}
@@ -148,6 +151,22 @@ export function IssueDetailsView({
         resolutions={resolutions}
         projectMembers={projectMembers}
         canEdit={canEdit}
+        relationsSlot={
+          <IssueRelationsSection
+            organizationId={organizationId}
+            projectId={projectId}
+            childrenIssues={issue.children}
+            relatedByIssues={issue.relatedByIssues}
+          />
+        }
+        attachmentsSlot={
+          <IssueAttachmentsSection
+            issueId={issue.id}
+            issueIri={issue.iri}
+            attachments={issue.attachments}
+            canEdit={canEdit}
+          />
+        }
       />
 
       <IssueCommentsSection

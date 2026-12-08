@@ -12,6 +12,11 @@ import { issueKeys } from "../../application/issue-keys"
 import { archiveIssueUseCase } from "../../application/use-cases/archive-issue.use-case"
 import { getIssueUseCase } from "../../application/use-cases/get-issue.use-case"
 import {
+  deleteIssueAttachmentUseCase,
+  downloadIssueAttachmentUseCase,
+  uploadIssueAttachmentUseCase,
+} from "../../application/use-cases/issue-attachments.use-cases"
+import {
   archiveIssueCommentUseCase,
   createIssueCommentUseCase,
   listIssueCommentsUseCase,
@@ -19,11 +24,16 @@ import {
 } from "../../application/use-cases/issue-comments.use-cases"
 import { updateIssueUseCase } from "../../application/use-cases/update-issue.use-case"
 import type { IssueError } from "../../domain/errors/issue-error"
-import type { IssueComment, IssueDetail } from "../../domain/models/issue"
+import type {
+  IssueAttachment,
+  IssueComment,
+  IssueDetail,
+} from "../../domain/models/issue"
 import type {
   CreateIssueCommentCommand,
   UpdateIssueCommand,
   UpdateIssueCommentCommand,
+  UploadIssueAttachmentCommand,
 } from "../../domain/ports/issue-gateway.port"
 
 export function useIssueDetailQuery(
@@ -53,9 +63,20 @@ export function useUpdateIssueMutation(
   return useMutation({
     mutationFn: (command: UpdateIssueCommand) =>
       updateIssueUseCase.execute(command),
-    onSuccess: (result) => {
+    onSuccess: (result, command) => {
       if (result.ok) {
         queryClient.setQueryData(issueKeys.detail(issueId), result.value)
+        if (
+          command.parentIssueIri !== undefined ||
+          command.relatedIssueIris !== undefined
+        ) {
+          void queryClient.invalidateQueries({
+            queryKey: issueKeys.details(),
+            predicate: (query) =>
+              JSON.stringify(query.queryKey) !==
+              JSON.stringify(issueKeys.detail(issueId)),
+          })
+        }
         void queryClient.invalidateQueries({
           queryKey: issueKeys.projectIssues(projectId),
         })
@@ -163,6 +184,55 @@ export function useArchiveIssueCommentMutation(
       if (result.ok) {
         void queryClient.invalidateQueries({
           queryKey: issueKeys.comments(issueId),
+        })
+      }
+    },
+  })
+}
+
+export function useUploadIssueAttachmentMutation(
+  issueId: number
+): UseMutationResult<
+  Result<IssueAttachment, IssueError>,
+  unknown,
+  UploadIssueAttachmentCommand
+> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (command: UploadIssueAttachmentCommand) =>
+      uploadIssueAttachmentUseCase.execute(command),
+    onSuccess: (result) => {
+      if (result.ok) {
+        void queryClient.invalidateQueries({
+          queryKey: issueKeys.detail(issueId),
+        })
+      }
+    },
+  })
+}
+
+export function useDownloadIssueAttachmentMutation(): UseMutationResult<
+  Result<Blob, IssueError>,
+  unknown,
+  number
+> {
+  return useMutation({
+    mutationFn: (attachmentId: number) =>
+      downloadIssueAttachmentUseCase.execute(attachmentId),
+  })
+}
+
+export function useDeleteIssueAttachmentMutation(
+  issueId: number
+): UseMutationResult<Result<void, IssueError>, unknown, number> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (attachmentId: number) =>
+      deleteIssueAttachmentUseCase.execute(attachmentId),
+    onSuccess: (result) => {
+      if (result.ok) {
+        void queryClient.invalidateQueries({
+          queryKey: issueKeys.detail(issueId),
         })
       }
     },

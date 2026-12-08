@@ -52,6 +52,23 @@ export interface ApiSprintDto {
   readonly project?: string | { readonly "@id"?: string; readonly id?: number }
 }
 
+export interface ApiIssueReferenceDto {
+  readonly "@id"?: string
+  readonly id?: number
+  readonly key?: string
+  readonly title?: string
+  readonly isArchived?: boolean
+}
+
+export interface ApiAttachmentDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id?: number
+  readonly type: string
+  readonly path: string
+  readonly uploadedAt: string
+}
+
 export interface ApiIssueDto {
   readonly "@id"?: string
   readonly "@type"?: string
@@ -92,6 +109,11 @@ export interface ApiIssueDto {
   readonly project?: string | { readonly "@id"?: string; readonly id?: number }
   readonly reporter?: string | ApiIssueUserDto | null
   readonly assignees?: readonly (string | ApiIssueUserDto)[]
+  readonly parentIssue?: string | ApiIssueReferenceDto | null
+  readonly children?: readonly (string | ApiIssueReferenceDto)[]
+  readonly relatedIssues?: readonly (string | ApiIssueReferenceDto)[]
+  readonly relatedByIssues?: readonly (string | ApiIssueReferenceDto)[]
+  readonly attachments?: readonly ApiAttachmentDto[]
   readonly isArchived?: boolean
 }
 

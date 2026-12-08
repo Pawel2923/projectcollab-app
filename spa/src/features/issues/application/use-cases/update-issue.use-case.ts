@@ -61,6 +61,38 @@ export class UpdateIssueUseCase {
       )
     }
 
+    const selfIri = `/core-api/issues/${command.issueId}`
+    if (
+      typeof command.parentIssueIri === "string" &&
+      command.parentIssueIri.trim() === selfIri
+    ) {
+      return err(
+        createIssueValidationError(
+          [
+            {
+              propertyPath: "parentIssue",
+              message: "An issue cannot be its own parent.",
+            },
+          ],
+          "An issue cannot be its own parent."
+        )
+      )
+    }
+
+    if (command.relatedIssueIris?.some((iri) => iri.trim() === selfIri)) {
+      return err(
+        createIssueValidationError(
+          [
+            {
+              propertyPath: "relatedIssues",
+              message: "An issue cannot be related to itself.",
+            },
+          ],
+          "An issue cannot be related to itself."
+        )
+      )
+    }
+
     return this.gateway.updateIssue({
       ...command,
       ...(normalizedTitle !== undefined ? { title: normalizedTitle } : {}),
