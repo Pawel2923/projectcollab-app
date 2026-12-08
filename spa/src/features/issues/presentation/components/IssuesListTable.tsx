@@ -151,6 +151,10 @@ export function IssuesListTable({
               activeDragIssue.parentIssueIri !== row.issue.iri &&
               !isDescendantIssue(issues, activeDragIssue.iri, row.issue.iri)
 
+            const isSameLevelSibling =
+              activeDragIssue !== null &&
+              activeDragIssue.parentIssueIri === row.issue.parentIssueIri
+
             const rowOverZone =
               activeDropZone?.overId === row.issue.iri
                 ? activeDropZone.zone
@@ -172,7 +176,8 @@ export function IssuesListTable({
                 allowReorder={
                   allowReorder &&
                   activeDragIssue !== null &&
-                  activeDragIssue.iri !== row.issue.iri
+                  activeDragIssue.iri !== row.issue.iri &&
+                  isSameLevelSibling
                 }
                 isValidParentTarget={isValidParentTarget}
                 overDropZone={rowOverZone}

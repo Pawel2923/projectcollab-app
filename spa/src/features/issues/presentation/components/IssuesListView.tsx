@@ -290,17 +290,26 @@ export function IssuesListView({
       return
     }
 
+    const activeId = String(active.id)
     const overId = String(over.id)
-    if (overId === ISSUE_LIST_ROOT_DROP_ID || overId === String(active.id)) {
+    if (overId === ISSUE_LIST_ROOT_DROP_ID || overId === activeId) {
       setActiveDropZone(null)
       return
     }
+
+    const activeIssue = issues.find((item) => item.iri === activeId)
+    const overIssue = issues.find((item) => item.iri === overId)
+    const allowRowReorder =
+      allowReorder &&
+      activeIssue !== undefined &&
+      overIssue !== undefined &&
+      activeIssue.parentIssueIri === overIssue.parentIssueIri
 
     const zone = resolveIssueRowDropZone({
       pointerY: getPointerClientY(activatorEvent, delta.y),
       rectTop: over.rect.top,
       rectHeight: over.rect.height,
-      allowReorder,
+      allowReorder: allowRowReorder,
       allowReparent: canEditIssues,
     })
 
@@ -328,6 +337,14 @@ export function IssuesListView({
     const overId = String(over.id)
 
     if (overId !== ISSUE_LIST_ROOT_DROP_ID) {
+      const activeIssue = issues.find((item) => item.iri === activeId)
+      const overIssue = issues.find((item) => item.iri === overId)
+      const allowRowReorder =
+        allowReorder &&
+        activeIssue !== undefined &&
+        overIssue !== undefined &&
+        activeIssue.parentIssueIri === overIssue.parentIssueIri
+
       const resolvedZone =
         currentDropZone?.overId === overId
           ? currentDropZone.zone
@@ -335,19 +352,17 @@ export function IssuesListView({
               pointerY: getPointerClientY(activatorEvent, delta.y),
               rectTop: over.rect.top,
               rectHeight: over.rect.height,
-              allowReorder,
+              allowReorder: allowRowReorder,
               allowReparent: canEditIssues,
             })
 
       if (
-        allowReorder &&
+        allowRowReorder &&
+        activeIssue &&
+        overIssue &&
+        activeIssue.id !== overIssue.id &&
         (resolvedZone === "before" || resolvedZone === "after")
       ) {
-        const activeIssue = issues.find((item) => item.iri === activeId)
-        const overIssue = issues.find((item) => item.iri === overId)
-        if (!activeIssue || !overIssue || activeIssue.id === overIssue.id) {
-          return
-        }
         const nextIds = reorderIssueIdsRelative(
           issues,
           activeIssue.id,
