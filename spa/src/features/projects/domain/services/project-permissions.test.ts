@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest"
 import type { UtcIsoString } from "@/shared/datetime"
-import type { ProjectMember, ProjectRoleValue } from "../models/project"
+import type {
+  ProjectMember,
+  ProjectMemberCandidate,
+  ProjectRoleValue,
+} from "../models/project"
 import {
   canArchiveProject,
   canChangeProjectMemberRole,
+  canInviteProjectMembers,
   canManageProject,
   canManageProjectMemberRoles,
   canRemoveProjectMember,
+  filterInvitableProjectCandidates,
 } from "./project-permissions"
 
 function createMember(
@@ -232,5 +238,72 @@ describe("project-permissions", () => {
     expect(
       canRemoveProjectMember(createMember(99, "DEVELOPER"), 42, true)
     ).toBe(true)
+  })
+
+  it("allows project managers, organization managers, and system admins to invite project members", () => {
+    expect(
+      canInviteProjectMembers({
+        projectMembers: [createMember(42, "SCRUM_MASTER")],
+        currentUserId: 42,
+      })
+    ).toBe(true)
+    expect(
+      canInviteProjectMembers({
+        projectMembers: [createMember(42, "DEVELOPER")],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+    expect(
+      canInviteProjectMembers({
+        projectMembers: [],
+        currentUserId: 42,
+        canManageOrganization: true,
+      })
+    ).toBe(true)
+  })
+
+  it("filters invitable project candidates by excluding existing project members, blocked org members, and applying case-insensitive search", () => {
+    const candidates: readonly ProjectMemberCandidate[] = [
+      {
+        userId: 1,
+        email: "alice@example.com",
+        username: "Alice Dev",
+        isBlocked: false,
+      },
+      {
+        userId: 2,
+        email: "bob@example.com",
+        username: "Bob QA",
+        isBlocked: false,
+      },
+      {
+        userId: 3,
+        email: "charlie@example.com",
+        username: "Charlie Blocked",
+        isBlocked: true,
+      },
+      {
+        userId: 4,
+        email: "dana@example.com",
+        isBlocked: false,
+      },
+    ]
+    const existingMembers = [createMember(1, "ADMIN")]
+
+    expect(
+      filterInvitableProjectCandidates(candidates, existingMembers)
+    ).toEqual([candidates[1], candidates[3]])
+
+    expect(
+      filterInvitableProjectCandidates(candidates, existingMembers, "  bob ")
+    ).toEqual([candidates[1]])
+
+    expect(
+      filterInvitableProjectCandidates(candidates, existingMembers, "DANA@")
+    ).toEqual([candidates[3]])
+
+    expect(
+      filterInvitableProjectCandidates(candidates, existingMembers, "alice")
+    ).toEqual([])
   })
 })

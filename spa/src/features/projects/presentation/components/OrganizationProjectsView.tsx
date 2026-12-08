@@ -1,6 +1,9 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight, Search } from "lucide-react"
-import { useOrganizationQuery } from "@/features/organizations"
+import {
+  useOrganizationMembersQuery,
+  useOrganizationQuery,
+} from "@/features/organizations"
 import { m } from "@/paraglide/messages"
 import { Button, Input, PageHeader } from "@/shared/ui"
 import { DEFAULT_PROJECTS_PAGE_SIZE } from "../../domain/models/project"
@@ -48,11 +51,13 @@ export function OrganizationProjectsView({
 
   useOrganizationProjectsRealtimeSync(organizationId)
   const organizationQuery = useOrganizationQuery(organizationId)
+  const organizationMembersQuery = useOrganizationMembersQuery(organizationId)
   const projectsQuery = useOrganizationProjectsQuery(
     organizationId,
     page,
     itemsPerPage
   )
+  const organizationMembers = organizationMembersQuery.data ?? []
 
   const projects = React.useMemo(
     () => projectsQuery.data?.items ?? [],
@@ -109,6 +114,14 @@ export function OrganizationProjectsView({
                     key={project.id}
                     organizationId={organizationId}
                     project={project}
+                    organizationMembers={organizationMembers}
+                    isLoadingOrganizationMembers={
+                      organizationMembersQuery.isLoading
+                    }
+                    organizationMembersError={organizationMembersQuery.isError}
+                    onRetryOrganizationMembers={() =>
+                      void organizationMembersQuery.refetch()
+                    }
                   />
                 ))}
               </div>

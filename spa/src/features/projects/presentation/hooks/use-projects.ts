@@ -10,6 +10,7 @@ import { useMercureSubscription } from "@/shared/api"
 import type { Result } from "@/shared/result"
 import type {
   CreateProjectError,
+  InviteProjectMemberError,
   ProjectError,
 } from "../../domain/errors/project-error"
 import {
@@ -23,6 +24,8 @@ import {
 import type { CreateProjectCommand } from "../../domain/ports/project-gateway.port"
 import type { ArchiveProjectInput } from "../../application/use-cases/archive-project.use-case"
 import { archiveProjectUseCase } from "../../application/use-cases/archive-project.use-case"
+import type { InviteProjectMemberInput } from "../../application/use-cases/invite-project-member.use-case"
+import { inviteProjectMemberUseCase } from "../../application/use-cases/invite-project-member.use-case"
 import type { RemoveProjectMemberInput } from "../../application/use-cases/remove-project-member.use-case"
 import { removeProjectMemberUseCase } from "../../application/use-cases/remove-project-member.use-case"
 import type { UpdateProjectMemberRoleInput } from "../../application/use-cases/update-project-member-role.use-case"
@@ -148,6 +151,16 @@ export function useUpdateProjectMemberRoleMutation(): UseMutationResult<
 > {
   return useMutation({
     mutationFn: (input) => updateProjectMemberRoleUseCase.execute(input),
+  })
+}
+
+export function useInviteProjectMemberMutation(): UseMutationResult<
+  Result<ProjectMember, InviteProjectMemberError>,
+  unknown,
+  InviteProjectMemberInput
+> {
+  return useMutation({
+    mutationFn: (input) => inviteProjectMemberUseCase.execute(input),
   })
 }
 

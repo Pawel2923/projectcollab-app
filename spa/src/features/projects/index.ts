@@ -1,5 +1,6 @@
 // Domain public models & helpers
 export {
+  DEFAULT_INVITE_PROJECT_ROLE,
   DEFAULT_PROJECTS_PAGE_SIZE,
   PROJECT_ASSIGNABLE_ROLES,
   type PaginatedProjects,
@@ -8,6 +9,7 @@ export {
   type ProjectIssuePriority,
   type ProjectIssueStatus,
   type ProjectMember,
+  type ProjectMemberCandidate,
   type ProjectMemberUser,
   type ProjectOverviewIssue,
   type ProjectOverviewMetrics,
@@ -29,9 +31,11 @@ export {
 export {
   canArchiveProject,
   canChangeProjectMemberRole,
+  canInviteProjectMembers,
   canManageProject,
   canManageProjectMemberRoles,
   canRemoveProjectMember,
+  filterInvitableProjectCandidates,
 } from "./domain/services/project-permissions"
 export {
   calculateProjectOverviewMetrics,

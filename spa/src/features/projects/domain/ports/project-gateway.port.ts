@@ -1,5 +1,9 @@
 import type { Result } from "@/shared/result"
-import type { CreateProjectError, ProjectError } from "../errors/project-error"
+import type {
+  CreateProjectError,
+  InviteProjectMemberError,
+  ProjectError,
+} from "../errors/project-error"
 import type {
   PaginatedProjects,
   Project,
@@ -29,6 +33,12 @@ export interface UpdateProjectMemberRoleCommand {
   readonly role: ProjectAssignableRole
 }
 
+export interface InviteProjectMemberCommand {
+  readonly projectId: number
+  readonly userId: number
+  readonly role: ProjectAssignableRole
+}
+
 export interface ProjectGatewayPort {
   getProject(projectId: number): Promise<Result<Project, ProjectError>>
   listOrganizationProjects(
@@ -47,6 +57,9 @@ export interface ProjectGatewayPort {
   updateProjectMemberRole(
     command: UpdateProjectMemberRoleCommand
   ): Promise<Result<ProjectMember, ProjectError>>
+  inviteProjectMember(
+    command: InviteProjectMemberCommand
+  ): Promise<Result<ProjectMember, InviteProjectMemberError>>
   removeProjectMember(memberId: number): Promise<Result<void, ProjectError>>
   getProjectOverviewSnapshot(
     projectId: number

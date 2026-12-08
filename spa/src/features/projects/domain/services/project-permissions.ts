@@ -1,4 +1,8 @@
-import type { ProjectMember, ProjectRoleValue } from "../models/project"
+import type {
+  ProjectMember,
+  ProjectMemberCandidate,
+  ProjectRoleValue,
+} from "../models/project"
 
 const MANAGE_PROJECT_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
   "CREATOR",
@@ -120,4 +124,34 @@ export function canRemoveProjectMember(
     return false
   }
   return true
+}
+
+export function canInviteProjectMembers(
+  params: CanManageProjectParams
+): boolean {
+  return canManageProject(params)
+}
+
+export function filterInvitableProjectCandidates(
+  candidates: readonly ProjectMemberCandidate[],
+  existingMembers: readonly ProjectMember[],
+  searchQuery: string = ""
+): readonly ProjectMemberCandidate[] {
+  const existingUserIds = new Set(
+    existingMembers.map((entry) => entry.member.id)
+  )
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+
+  return candidates.filter((candidate) => {
+    if (candidate.isBlocked || existingUserIds.has(candidate.userId)) {
+      return false
+    }
+    if (!normalizedQuery) {
+      return true
+    }
+    return (
+      candidate.email.toLowerCase().includes(normalizedQuery) ||
+      (candidate.username?.toLowerCase().includes(normalizedQuery) ?? false)
+    )
+  })
 }
