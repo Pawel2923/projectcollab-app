@@ -51,6 +51,7 @@ export {
   CardTitle,
 } from "./card"
 export { Input } from "./input"
+export { Textarea } from "./textarea"
 export {
   DateTimeLocalInput,
   type DateTimeLocalInputProps,

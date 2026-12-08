@@ -48,7 +48,7 @@ interface MockIssue {
 }
 
 interface SetupKanbanMocksOptions {
-  projectRole?: "PRODUCT_OWNER" | "DEVELOPER" | "VIEWER"
+  projectRole?: "PRODUCT_OWNER" | "DEVELOPER" | "EDITOR" | "VIEWER"
   patchIssueStatusCode?: number
 }
 
@@ -128,8 +128,14 @@ async function setupKanbanMocks(
   let nextStatusId = 10
   let nextTypeId = 10
   let nextSprintId = 10
+  let nextIssueId = 103
+  let nextIssueKeyNum = 3
 
   const recordedIssueQueries: string[] = []
+  const recordedIssueCreates: Array<{
+    contentType: string | undefined
+    body: unknown
+  }> = []
   const recordedIssuePatches: Array<{
     url: string
     contentType: string | undefined
@@ -282,6 +288,50 @@ async function setupKanbanMocks(
     const idMatch = url.match(/\/issue_statuses\/(\d+)$/)
     const statusId = idMatch?.[1] ? Number.parseInt(idMatch[1], 10) : 0
 
+    if (method === "POST") {
+      const body = route.request().postDataJSON() as {
+        title: string
+        description?: string
+        priority: "low" | "medium" | "high" | "critical"
+        status: string
+        type: string
+        project: string
+        parentIssue?: string
+        relatedIssues?: string[]
+      }
+      recordedIssueCreates.push({
+        contentType: route.request().headers()["content-type"],
+        body,
+      })
+
+      const created: MockIssue = {
+        id: nextIssueId++,
+        key: `WEB-${nextIssueKeyNum++}`,
+        title: body.title,
+        status: body.status,
+        type: body.type,
+        resolution: null,
+        priority: body.priority,
+        estimated: null,
+        loggedTime: null,
+        endDate: null,
+        createdAt: "2026-12-07T12:00:00Z",
+        assignees: [],
+      }
+      issues = [...issues, created]
+
+      await route.fulfill({
+        status: 201,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          "@id": `/core-api/issues/${created.id}`,
+          ...created,
+          description: body.description ?? null,
+        }),
+      })
+      return
+    }
+
     if (method === "PATCH") {
       const body = route.request().postDataJSON() as { value: string }
       statuses = statuses.map((s) =>
@@ -411,6 +461,50 @@ async function setupKanbanMocks(
       return
     }
 
+    if (method === "POST") {
+      const body = route.request().postDataJSON() as {
+        title: string
+        description?: string
+        priority: "low" | "medium" | "high" | "critical"
+        status: string
+        type: string
+        project: string
+        parentIssue?: string
+        relatedIssues?: string[]
+      }
+      recordedIssueCreates.push({
+        contentType: route.request().headers()["content-type"],
+        body,
+      })
+
+      const created: MockIssue = {
+        id: nextIssueId++,
+        key: `WEB-${nextIssueKeyNum++}`,
+        title: body.title,
+        status: body.status,
+        type: body.type,
+        resolution: null,
+        priority: body.priority,
+        estimated: null,
+        loggedTime: null,
+        endDate: null,
+        createdAt: "2026-12-07T12:00:00Z",
+        assignees: [],
+      }
+      issues = [...issues, created]
+
+      await route.fulfill({
+        status: 201,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          "@id": `/core-api/issues/${created.id}`,
+          ...created,
+          description: body.description ?? null,
+        }),
+      })
+      return
+    }
+
     if (method === "PATCH") {
       const idMatch = url.match(/\/sprints\/(\d+)$/)
       const sprintId = idMatch?.[1] ? Number.parseInt(idMatch[1], 10) : 0
@@ -443,15 +537,22 @@ async function setupKanbanMocks(
     if (method === "GET") {
       recordedIssueQueries.push(url.search)
       const priorityFilter = url.searchParams.get("priority")
+      const titleFilter = url.searchParams.get("title")
       const priorityFromNum: Record<string, string> = {
         "1": "low",
         "2": "medium",
         "3": "high",
         "4": "critical",
       }
-      const filtered = priorityFilter
+      let filtered = priorityFilter
         ? issues.filter((i) => i.priority === priorityFromNum[priorityFilter])
         : issues
+      if (titleFilter) {
+        const needle = titleFilter.toLowerCase()
+        filtered = filtered.filter((i) =>
+          i.title.toLowerCase().includes(needle)
+        )
+      }
 
       await route.fulfill({
         status: 200,
@@ -462,6 +563,50 @@ async function setupKanbanMocks(
             ...issue,
           })),
           totalItems: filtered.length,
+        }),
+      })
+      return
+    }
+
+    if (method === "POST") {
+      const body = route.request().postDataJSON() as {
+        title: string
+        description?: string
+        priority: "low" | "medium" | "high" | "critical"
+        status: string
+        type: string
+        project: string
+        parentIssue?: string
+        relatedIssues?: string[]
+      }
+      recordedIssueCreates.push({
+        contentType: route.request().headers()["content-type"],
+        body,
+      })
+
+      const created: MockIssue = {
+        id: nextIssueId++,
+        key: `WEB-${nextIssueKeyNum++}`,
+        title: body.title,
+        status: body.status,
+        type: body.type,
+        resolution: null,
+        priority: body.priority,
+        estimated: null,
+        loggedTime: null,
+        endDate: null,
+        createdAt: "2026-12-07T12:00:00Z",
+        assignees: [],
+      }
+      issues = [...issues, created]
+
+      await route.fulfill({
+        status: 201,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          "@id": `/core-api/issues/${created.id}`,
+          ...created,
+          description: body.description ?? null,
         }),
       })
       return
@@ -506,6 +651,7 @@ async function setupKanbanMocks(
 
   return {
     recordedIssueQueries,
+    recordedIssueCreates,
     recordedIssuePatches,
     recordedStatusCreates,
     recordedTypeCreates,
@@ -827,5 +973,128 @@ test.describe("Kanban Board", () => {
       (el) => window.getComputedStyle(el).backgroundColor
     )
     expect(bgColor).not.toBe("rgb(234, 234, 236)")
+  })
+
+  test("creates a new issue from the Kanban header with parent and related issues", async ({
+    page,
+  }) => {
+    const mocks = await setupKanbanMocks(page)
+
+    await page.goto("./organizations/1/projects/11/table")
+    await expect(page.getByText("WEB-1")).toBeVisible()
+
+    // Open dialog from the Kanban board PageHeader
+    await page
+      .locator("main")
+      .getByRole("button", { name: "Dodaj zadanie" })
+      .last()
+      .click()
+
+    const dialog = page.getByRole("dialog")
+    await expect(
+      dialog.getByText("Dodaj nowe zadanie do projektu")
+    ).toBeVisible()
+
+    // Submit empty form to check client-side validation
+    await dialog.getByRole("button", { name: "Utwórz zadanie" }).click()
+    await expect(dialog.getByText("Tytuł zadania jest wymagany")).toBeVisible()
+    await expect(dialog.getByText("Typ zadania jest wymagany")).toBeVisible()
+    await expect(dialog.getByText("Status jest wymagany")).toBeVisible()
+
+    // Fill all fields
+    await dialog.getByLabel("Tytuł *").fill("Nowe zadanie testowe")
+
+    await dialog.locator("#create-issue-type").click()
+    await page.getByRole("option", { name: "Błąd" }).click()
+
+    await dialog.locator("#create-issue-status").click()
+    await page.getByRole("option", { name: "W trakcie" }).click()
+
+    await dialog.locator("#create-issue-priority").click()
+    await page.getByRole("option", { name: "Krytyczny" }).click()
+
+    await dialog.getByLabel("Opis").fill("Szczegółowy opis błędu")
+
+    // Select parent issue
+    await dialog.locator("#create-issue-parent").click()
+    await page
+      .locator('[data-slot="popover-content"]')
+      .getByRole("button", { name: /WEB-1/ })
+      .click()
+
+    // Select related issue
+    await dialog.locator("#create-issue-related").click()
+    await page
+      .locator('[data-slot="popover-content"]')
+      .last()
+      .getByRole("button", { name: /WEB-2/ })
+      .click()
+    await page.keyboard.press("Escape")
+
+    await dialog.getByRole("button", { name: "Utwórz zadanie" }).click()
+
+    await expect(dialog).not.toBeVisible()
+    await expect(
+      page.getByText("Zadanie WEB-3 zostało utworzone.")
+    ).toBeVisible()
+    await expect(
+      page.getByTestId("kanban-column-2").getByText("Nowe zadanie testowe")
+    ).toBeVisible()
+
+    expect(mocks.recordedIssueCreates).toHaveLength(1)
+    expect(mocks.recordedIssueCreates[0]?.contentType).toContain(
+      "application/ld+json"
+    )
+    expect(mocks.recordedIssueCreates[0]?.body).toEqual({
+      title: "Nowe zadanie testowe",
+      description: "Szczegółowy opis błędu",
+      priority: "critical",
+      status: "/core-api/issue_statuses/2",
+      type: "/core-api/issue_types/2",
+      project: "/core-api/projects/11",
+      parentIssue: "/core-api/issues/101",
+      relatedIssues: ["/core-api/issues/102"],
+    })
+  })
+
+  test("allows creating an issue from the project sidebar on the Summary page", async ({
+    page,
+  }) => {
+    const mocks = await setupKanbanMocks(page, { projectRole: "DEVELOPER" })
+
+    await page.goto("./organizations/1/projects/11/summary")
+    await page
+      .locator(
+        'button[aria-label="Dodaj zadanie"]:visible, button:has-text("Dodaj zadanie"):visible'
+      )
+      .first()
+      .click()
+
+    const dialog = page.getByRole("dialog")
+    await expect(
+      dialog.getByText("Dodaj nowe zadanie do projektu")
+    ).toBeVisible()
+
+    await dialog.getByLabel("Tytuł *").fill("Zadanie z podsumowania")
+    await dialog.locator("#create-issue-type").click()
+    await page.getByRole("option", { name: "Zadanie" }).click()
+    await dialog.locator("#create-issue-status").click()
+    await page.getByRole("option", { name: "Do zrobienia" }).click()
+
+    await dialog.getByRole("button", { name: "Utwórz zadanie" }).click()
+    await expect(dialog).not.toBeVisible()
+    expect(mocks.recordedIssueCreates).toHaveLength(1)
+  })
+
+  test("hides Add issue triggers for EDITOR and VIEWER members", async ({
+    page,
+  }) => {
+    await setupKanbanMocks(page, { projectRole: "EDITOR" })
+
+    await page.goto("./organizations/1/projects/11/table")
+    await expect(page.getByText("WEB-1")).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Dodaj zadanie" })
+    ).toHaveCount(0)
   })
 })

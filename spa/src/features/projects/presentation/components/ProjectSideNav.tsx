@@ -34,6 +34,9 @@ export interface ProjectSideNavProps {
   readonly projectName?: string
   readonly isLoadingName?: boolean
   readonly canManage: boolean
+  readonly renderPrimaryAction?: (options: {
+    readonly compact: boolean
+  }) => React.ReactNode
 }
 
 function readInitialExpanded(): boolean {
@@ -57,6 +60,7 @@ export function ProjectSideNav({
   projectName,
   isLoadingName = false,
   canManage,
+  renderPrimaryAction,
 }: ProjectSideNavProps) {
   const [isExpanded, setIsExpanded] = React.useState<boolean>(() =>
     readInitialExpanded()
@@ -136,14 +140,17 @@ export function ProjectSideNav({
               </span>
             )}
           </div>
-          <Link
-            to="/organizations/$organizationId/projects"
-            params={{ organizationId: orgIdParam }}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>{m.project_nav_all_projects()}</span>
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            {renderPrimaryAction?.({ compact: true })}
+            <Link
+              to="/organizations/$organizationId/projects"
+              params={{ organizationId: orgIdParam }}
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span>{m.project_nav_all_projects()}</span>
+            </Link>
+          </div>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <Link
@@ -271,6 +278,12 @@ export function ProjectSideNav({
           </div>
 
           <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
+            {renderPrimaryAction && (
+              <div className={cn("mb-2", !isExpanded && "flex justify-center")}>
+                {renderPrimaryAction({ compact: !isExpanded })}
+              </div>
+            )}
+
             {renderDesktopItem(
               "all-projects",
               m.project_nav_all_projects(),

@@ -9,6 +9,7 @@ import {
   DeleteIssueStatusUseCase,
   UpdateIssueStatusLabelUseCase,
 } from "./board-metadata.use-cases"
+import { CreateIssueUseCase } from "./create-issue.use-case"
 import { ListProjectIssuesUseCase } from "./list-project-issues.use-case"
 import {
   CreateProjectSprintUseCase,
@@ -19,6 +20,7 @@ import { UpdateIssueStatusUseCase } from "./update-issue-status.use-case"
 function createMockGateway(): IssueGatewayPort {
   return {
     listProjectIssues: vi.fn(),
+    createIssue: vi.fn(),
     updateIssueStatus: vi.fn(),
     listIssueStatuses: vi.fn(),
     createIssueStatus: vi.fn(),
@@ -210,5 +212,91 @@ describe("issues application use cases", () => {
       startDate: CREATED_AT,
       endDate: CREATED_AT,
     })
+  })
+
+  it("normalizes title, optional fields, and deduplicates related issues when creating an issue", async () => {
+    const gateway = createMockGateway()
+    vi.mocked(gateway.createIssue).mockResolvedValue(
+      ok({
+        id: 201,
+        iri: "/core-api/issues/201",
+        key: "WEB-201",
+        title: "Create issue",
+        description: "Details",
+        statusIri: "/core-api/issue_statuses/1",
+        statusId: 1,
+        typeIri: "/core-api/issue_types/2",
+        resolutionIri: null,
+        priority: "high",
+        estimatedMinutes: null,
+        loggedMinutes: null,
+        startDate: null,
+        endDate: null,
+        createdAt: CREATED_AT,
+        reporter: null,
+        assignees: [],
+        isArchived: false,
+      })
+    )
+
+    const useCase = new CreateIssueUseCase(gateway)
+    const result = await useCase.execute({
+      projectId: 11,
+      title: "  Create issue  ",
+      description: "  Details  ",
+      priority: "high",
+      statusId: 1,
+      typeId: 2,
+      parentIssueIri: "  /core-api/issues/10  ",
+      relatedIssueIris: [
+        "/core-api/issues/11",
+        " ",
+        "/core-api/issues/11",
+        "/core-api/issues/12",
+      ],
+    })
+
+    expect(result.ok).toBe(true)
+    expect(gateway.createIssue).toHaveBeenCalledWith({
+      projectId: 11,
+      title: "Create issue",
+      description: "Details",
+      priority: "high",
+      statusId: 1,
+      typeId: 2,
+      parentIssueIri: "/core-api/issues/10",
+      relatedIssueIris: ["/core-api/issues/11", "/core-api/issues/12"],
+    })
+  })
+
+  it("omits blank optional fields when creating an issue and propagates gateway errors", async () => {
+    const gateway = createMockGateway()
+    vi.mocked(gateway.createIssue).mockResolvedValue(
+      err(createForbiddenIssueError("Denied"))
+    )
+
+    const useCase = new CreateIssueUseCase(gateway)
+    const result = await useCase.execute({
+      projectId: 11,
+      title: "  Minimal issue  ",
+      description: "   ",
+      priority: "medium",
+      statusId: 1,
+      typeId: 2,
+      parentIssueIri: "  ",
+      relatedIssueIris: [],
+    })
+
+    expect(gateway.createIssue).toHaveBeenCalledWith({
+      projectId: 11,
+      title: "Minimal issue",
+      priority: "medium",
+      statusId: 1,
+      typeId: 2,
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.kind).toBe("forbidden")
+    }
   })
 })

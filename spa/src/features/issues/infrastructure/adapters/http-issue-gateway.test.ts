@@ -73,6 +73,122 @@ describe("HttpIssueGateway", () => {
     }
   })
 
+  it("creates an issue via POST JSON-LD with required and optional fields", async () => {
+    const deps = createMockDependencies()
+    deps.apiFetch.mockResolvedValueOnce({
+      "@id": "/core-api/issues/201",
+      id: 201,
+      key: "WEB-201",
+      title: "Implement issue creation",
+      description: "Full modal",
+      status: "/core-api/issue_statuses/1",
+      type: "/core-api/issue_types/2",
+      priority: "high",
+      createdAt: "2026-12-07T10:00:00Z",
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.createIssue({
+      projectId: 11,
+      title: "Implement issue creation",
+      description: "Full modal",
+      priority: "high",
+      statusId: 1,
+      typeId: 2,
+      parentIssueIri: "/core-api/issues/10",
+      relatedIssueIris: ["/core-api/issues/11", "/core-api/issues/12"],
+    })
+
+    expect(deps.apiFetch).toHaveBeenCalledWith("/core-api/issues", {
+      method: "POST",
+      headers: { "Content-Type": "application/ld+json" },
+      body: {
+        title: "Implement issue creation",
+        description: "Full modal",
+        priority: "high",
+        status: "/core-api/issue_statuses/1",
+        type: "/core-api/issue_types/2",
+        project: "/core-api/projects/11",
+        parentIssue: "/core-api/issues/10",
+        relatedIssues: ["/core-api/issues/11", "/core-api/issues/12"],
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.id).toBe(201)
+      expect(result.value.key).toBe("WEB-201")
+      expect(result.value.priority).toBe("high")
+    }
+  })
+
+  it("creates an issue omitting unset optional fields and maps 403/422 errors", async () => {
+    const deps = createMockDependencies()
+    deps.apiFetch
+      .mockResolvedValueOnce({
+        "@id": "/core-api/issues/202",
+        id: 202,
+        key: "WEB-202",
+        title: "Minimal issue",
+        status: "/core-api/issue_statuses/1",
+        type: "/core-api/issue_types/2",
+        priority: "low",
+        createdAt: "2026-12-07T10:00:00Z",
+      })
+      .mockRejectedValueOnce(createApiError(403, { detail: "Forbidden" }))
+      .mockRejectedValueOnce(
+        createApiError(422, {
+          detail: "Validation failed",
+          violations: [{ propertyPath: "title", message: "Title required" }],
+        })
+      )
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const created = await gateway.createIssue({
+      projectId: 11,
+      title: "Minimal issue",
+      priority: "low",
+      statusId: 1,
+      typeId: 2,
+    })
+
+    expect(deps.apiFetch).toHaveBeenNthCalledWith(1, "/core-api/issues", {
+      method: "POST",
+      headers: { "Content-Type": "application/ld+json" },
+      body: {
+        title: "Minimal issue",
+        priority: "low",
+        status: "/core-api/issue_statuses/1",
+        type: "/core-api/issue_types/2",
+        project: "/core-api/projects/11",
+      },
+    })
+    expect(created.ok).toBe(true)
+
+    const forbidden = await gateway.createIssue({
+      projectId: 11,
+      title: "Denied",
+      priority: "medium",
+      statusId: 1,
+      typeId: 2,
+    })
+    expect(forbidden.ok).toBe(false)
+    if (!forbidden.ok) {
+      expect(forbidden.error.kind).toBe("forbidden")
+    }
+
+    const validation = await gateway.createIssue({
+      projectId: 11,
+      title: "",
+      priority: "medium",
+      statusId: 1,
+      typeId: 2,
+    })
+    expect(validation.ok).toBe(false)
+    if (!validation.ok) {
+      expect(validation.error.kind).toBe("validation")
+    }
+  })
+
   it("creates, updates, and deletes project-scoped issue statuses and types", async () => {
     const deps = createMockDependencies()
     deps.apiFetch
