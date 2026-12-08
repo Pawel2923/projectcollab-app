@@ -8,6 +8,7 @@ use App\Entity\Issue;
 use App\Entity\Project;
 use App\Exception\IncorrectProcessorDataException;
 use App\Exception\ProjectAbbreviationNotSetException;
+use App\Service\Issue\IssueIntegrityValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -19,11 +20,12 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class IssueCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private Security               $security,
-        private LoggerInterface        $logger,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer
+        private EntityManagerInterface  $entityManager,
+        private Security                $security,
+        private LoggerInterface         $logger,
+        private HubInterface            $hub,
+        private SerializerInterface     $serializer,
+        private IssueIntegrityValidator $issueIntegrityValidator,
     )
     {
     }
@@ -55,6 +57,8 @@ readonly class IssueCreateProcessor implements ProcessorInterface
         if (!$project instanceof Project) {
             throw new IncorrectProcessorDataException('Project is required to create an issue.');
         }
+
+        $this->issueIntegrityValidator->validate($data);
 
         if (!$data->getReporter()) {
             $this->logger->debug('IssueProcessor: reporter is not set. Setting now.');

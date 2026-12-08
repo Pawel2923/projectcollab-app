@@ -61,6 +61,43 @@ export interface BoardIssue {
   readonly isArchived: boolean
 }
 
+export interface IssueReference {
+  readonly id: number
+  readonly iri: string
+  readonly key: string
+  readonly title: string
+  readonly isArchived: boolean
+}
+
+export interface IssueAttachment {
+  readonly id: number
+  readonly iri: string
+  readonly type: string
+  readonly path: string
+  readonly filename: string
+  readonly uploadedAt: UtcIsoString
+}
+
+export interface IssueDetail extends BoardIssue {
+  readonly projectId: number
+  readonly updatedAt: UtcIsoString | null
+  readonly parentIssue: IssueReference | null
+  readonly children: readonly IssueReference[]
+  readonly relatedIssues: readonly IssueReference[]
+  readonly relatedByIssues: readonly IssueReference[]
+  readonly attachments: readonly IssueAttachment[]
+}
+
+export interface IssueComment {
+  readonly id: number
+  readonly iri: string
+  readonly content: string
+  readonly createdAt: UtcIsoString
+  readonly updatedAt: UtcIsoString | null
+  readonly isArchived: boolean
+  readonly commenter: IssueUserSummary | null
+}
+
 export type IssueSortField = "title" | "endDate" | "priority" | "createdAt"
 
 export type IssueSortDirection = "asc" | "desc"

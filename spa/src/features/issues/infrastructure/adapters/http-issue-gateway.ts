@@ -1,6 +1,7 @@
 import {
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
+  apiFetchBlob as defaultApiFetchBlob,
   isApiError,
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
@@ -15,6 +16,9 @@ import {
 } from "../../domain/errors/issue-error"
 import type {
   BoardIssue,
+  IssueAttachment,
+  IssueComment,
+  IssueDetail,
   IssueResolution,
   IssueStatus,
   IssueType,
@@ -22,18 +26,24 @@ import type {
 } from "../../domain/models/issue"
 import type {
   CreateIssueCommand,
+  CreateIssueCommentCommand,
   CreateIssueStatusCommand,
   CreateIssueTypeCommand,
   CreateProjectSprintCommand,
   IssueGatewayPort,
   ListProjectIssuesQuery,
+  UpdateIssueCommand,
+  UpdateIssueCommentCommand,
   UpdateIssueStatusCommand,
   UpdateIssueStatusLabelCommand,
   UpdateIssueTypeLabelCommand,
   UpdateSprintStatusCommand,
+  UploadIssueAttachmentCommand,
 } from "../../domain/ports/issue-gateway.port"
 import { buildProjectIssuesSearchParams } from "../../domain/services/issue-query-options"
 import type {
+  ApiAttachmentDto,
+  ApiCommentDto,
   ApiHydraCollectionDto,
   ApiIssueDto,
   ApiIssueStatusDto,
@@ -46,6 +56,7 @@ import { IssueMapper } from "../mappers/issue.mapper"
 interface HttpIssueGatewayDependencies {
   readonly apiClient?: typeof defaultApiClient
   readonly apiFetch?: typeof defaultApiFetch
+  readonly apiFetchBlob?: typeof defaultApiFetchBlob
 }
 
 function mapApiError(error: unknown, fallbackMessage: string): IssueError {
@@ -78,10 +89,12 @@ function mapApiError(error: unknown, fallbackMessage: string): IssueError {
 export class HttpIssueGateway implements IssueGatewayPort {
   private readonly client: typeof defaultApiClient
   private readonly fetcher: typeof defaultApiFetch
+  private readonly blobFetcher: typeof defaultApiFetchBlob
 
   constructor(dependencies: HttpIssueGatewayDependencies = {}) {
     this.client = dependencies.apiClient ?? defaultApiClient
     this.fetcher = dependencies.apiFetch ?? defaultApiFetch
+    this.blobFetcher = dependencies.apiFetchBlob ?? defaultApiFetchBlob
   }
 
   public async listProjectIssues(
@@ -132,6 +145,191 @@ export class HttpIssueGateway implements IssueGatewayPort {
       return ok(IssueMapper.toBoardIssue(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to create issue"))
+    }
+  }
+
+  public async getIssue(
+    issueId: number
+  ): Promise<Result<IssueDetail, IssueError>> {
+    try {
+      const response = await this.client.get<ApiIssueDto>(
+        `/core-api/issues/${issueId}`
+      )
+      return ok(IssueMapper.toIssueDetail(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load issue details"))
+    }
+  }
+
+  public async updateIssue(
+    command: UpdateIssueCommand
+  ): Promise<Result<IssueDetail, IssueError>> {
+    try {
+      const body: Record<string, unknown> = {}
+
+      if (command.title !== undefined) {
+        body.title = command.title
+      }
+      if (command.description !== undefined) {
+        body.description = command.description
+      }
+      if (command.statusId !== undefined) {
+        body.status = `/core-api/issue_statuses/${command.statusId}`
+      }
+      if (command.typeId !== undefined) {
+        body.type = `/core-api/issue_types/${command.typeId}`
+      }
+      if (command.priority !== undefined) {
+        body.priority = command.priority
+      }
+      if (command.resolutionId !== undefined) {
+        body.resolution =
+          command.resolutionId === null
+            ? null
+            : `/core-api/resolutions/${command.resolutionId}`
+      }
+      if (command.startDate !== undefined) {
+        body.startDate = command.startDate
+      }
+      if (command.endDate !== undefined) {
+        body.endDate = command.endDate
+      }
+      if (command.estimatedMinutes !== undefined) {
+        body.estimated = command.estimatedMinutes
+      }
+      if (command.loggedMinutes !== undefined) {
+        body.loggedTime = command.loggedMinutes
+      }
+      if (command.assigneeIris !== undefined) {
+        body.assignees = command.assigneeIris
+      }
+      if (command.parentIssueIri !== undefined) {
+        body.parentIssue = command.parentIssueIri
+      }
+      if (command.relatedIssueIris !== undefined) {
+        body.relatedIssues = command.relatedIssueIris
+      }
+
+      const response = await this.client.patch<ApiIssueDto>(
+        `/core-api/issues/${command.issueId}`,
+        body
+      )
+      return ok(IssueMapper.toIssueDetail(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to update issue"))
+    }
+  }
+
+  public async archiveIssue(
+    issueId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.patch(`/core-api/issues/${issueId}`, {
+        isArchived: true,
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to archive issue"))
+    }
+  }
+
+  public async uploadIssueAttachment(
+    command: UploadIssueAttachmentCommand
+  ): Promise<Result<IssueAttachment, IssueError>> {
+    try {
+      const formData = new FormData()
+      formData.append("file", command.file)
+      formData.append("issue", command.issueIri)
+
+      const response = await this.client.post<ApiAttachmentDto>(
+        "/core-api/attachments",
+        formData
+      )
+      return ok(IssueMapper.toIssueAttachment(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to upload attachment"))
+    }
+  }
+
+  public async downloadIssueAttachment(
+    attachmentId: number
+  ): Promise<Result<Blob, IssueError>> {
+    try {
+      const blob = await this.blobFetcher(
+        `/core-api/attachments/${attachmentId}/download`
+      )
+      return ok(blob)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to download attachment"))
+    }
+  }
+
+  public async deleteIssueAttachment(
+    attachmentId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.delete(`/core-api/attachments/${attachmentId}`)
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to delete attachment"))
+    }
+  }
+
+  public async listIssueComments(
+    issueId: number
+  ): Promise<Result<readonly IssueComment[], IssueError>> {
+    try {
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiCommentDto>
+      >(`/core-api/comments?issueId=${issueId}&pagination=false`)
+      return ok(IssueMapper.toIssueComments(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load issue comments"))
+    }
+  }
+
+  public async createIssueComment(
+    command: CreateIssueCommentCommand
+  ): Promise<Result<IssueComment, IssueError>> {
+    try {
+      const response = await this.fetcher<ApiCommentDto>("/core-api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/ld+json" },
+        body: {
+          content: command.content,
+          issue: `/core-api/issues/${command.issueId}`,
+        },
+      })
+      return ok(IssueMapper.toIssueComment(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to create comment"))
+    }
+  }
+
+  public async updateIssueComment(
+    command: UpdateIssueCommentCommand
+  ): Promise<Result<IssueComment, IssueError>> {
+    try {
+      const response = await this.client.patch<ApiCommentDto>(
+        `/core-api/comments/${command.commentId}`,
+        { content: command.content }
+      )
+      return ok(IssueMapper.toIssueComment(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to update comment"))
+    }
+  }
+
+  public async archiveIssueComment(
+    commentId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.patch(`/core-api/comments/${commentId}`, {
+        isArchived: true,
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to delete comment"))
     }
   }
 

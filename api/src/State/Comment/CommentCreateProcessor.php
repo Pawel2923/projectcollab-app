@@ -11,6 +11,7 @@ use App\Exception\IncorrectProcessorDataException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -31,7 +32,7 @@ readonly class CommentCreateProcessor implements ProcessorInterface
     /** @param Comment|object $data
      * @throws ExceptionInterface
      */
-    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): void
+    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Comment
     {
         if (!$data instanceof Comment) {
             $this->logger->error('CommentCreateProcessor: data is not instance of Comment', [
@@ -40,11 +41,16 @@ readonly class CommentCreateProcessor implements ProcessorInterface
             throw new IncorrectProcessorDataException();
         }
 
-        if (!($data->getIssue() instanceof Issue)) {
+        $issue = $data->getIssue();
+        if (!($issue instanceof Issue)) {
             $this->logger->error('CommentCreateProcessor: issue is not instance of Issue', [
-                'issue' => $data->getIssue(),
+                'issue' => $issue,
             ]);
             throw new IncorrectProcessorDataException();
+        }
+
+        if ($issue->isArchived()) {
+            throw new UnprocessableEntityHttpException('Cannot add a comment to an archived issue.');
         }
 
         /** @var User|null $user */
@@ -60,6 +66,8 @@ readonly class CommentCreateProcessor implements ProcessorInterface
         $this->entityManager->flush();
 
         $this->publishMercureUpdate($data);
+
+        return $data;
     }
 
     /**

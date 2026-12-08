@@ -1,11 +1,11 @@
 import * as React from "react"
 import { useDraggable } from "@dnd-kit/core"
+import { Link } from "@tanstack/react-router"
 import {
   Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
-import { getLegacyProjectIssueUrl } from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import { formatUtcDateTime } from "@/shared/datetime"
 import { cn } from "@/shared/lib/utils"
@@ -135,23 +135,24 @@ export function KanbanIssueCard({
   issue,
   canMove,
 }: KanbanIssueCardProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: issue.iri,
-      disabled: !canMove,
-    })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: issue.iri,
+    disabled: !canMove,
+  })
 
   const style: React.CSSProperties = {
-    transform: transform
-      ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
-      : undefined,
     opacity: isDragging ? 0.35 : undefined,
   }
 
   return (
-    <a
+    <Link
       ref={setNodeRef}
-      href={getLegacyProjectIssueUrl(organizationId, projectId, issue.id)}
+      to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
+      params={{
+        organizationId: String(organizationId),
+        projectId: String(projectId),
+        issueId: String(issue.id),
+      }}
       data-testid={`kanban-issue-${issue.id}`}
       data-issue-key={issue.key}
       style={style}
@@ -163,6 +164,6 @@ export function KanbanIssueCard({
       {...attributes}
     >
       <KanbanIssueCardContent issue={issue} />
-    </a>
+    </Link>
   )
 }

@@ -2,6 +2,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
@@ -196,6 +197,24 @@ interface MoveIssueStatusContext {
   readonly previousIssues?: readonly BoardIssue[]
 }
 
+export function applyOptimisticBoardMoveToCache(
+  queryClient: QueryClient,
+  boardKey: ReturnType<typeof issueKeys.boardIssues>,
+  issueId: number,
+  targetStatus: IssueStatus
+): readonly BoardIssue[] | undefined {
+  const previousIssues =
+    queryClient.getQueryData<readonly BoardIssue[]>(boardKey)
+  if (previousIssues) {
+    queryClient.setQueryData<readonly BoardIssue[]>(
+      boardKey,
+      applyOptimisticIssueStatusMove(previousIssues, issueId, targetStatus)
+    )
+  }
+  void queryClient.cancelQueries({ queryKey: boardKey })
+  return previousIssues
+}
+
 export function useUpdateIssueStatusMutation(
   projectId: number,
   sortOptions: readonly IssueSortOption[],
@@ -215,16 +234,13 @@ export function useUpdateIssueStatusMutation(
         issueId,
         statusId: targetStatus.id,
       }),
-    onMutate: async ({ issueId, targetStatus }) => {
-      await queryClient.cancelQueries({ queryKey: boardKey })
-      const previousIssues =
-        queryClient.getQueryData<readonly BoardIssue[]>(boardKey)
-      if (previousIssues) {
-        queryClient.setQueryData<readonly BoardIssue[]>(
-          boardKey,
-          applyOptimisticIssueStatusMove(previousIssues, issueId, targetStatus)
-        )
-      }
+    onMutate: ({ issueId, targetStatus }) => {
+      const previousIssues = applyOptimisticBoardMoveToCache(
+        queryClient,
+        boardKey,
+        issueId,
+        targetStatus
+      )
       return { previousIssues }
     },
     onSuccess: (result, _variables, context) => {
@@ -237,13 +253,12 @@ export function useUpdateIssueStatusMutation(
         queryClient.setQueryData(boardKey, context.previousIssues)
       }
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: issueKeys.projectIssues(projectId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: projectKeys.overview(projectId),
-      })
+    onSettled: (_data, _error, variables) => {
+      invalidateQueriesForIssueStatusMove(
+        queryClient,
+        projectId,
+        variables.issueId
+      )
     },
   })
 }
@@ -416,6 +431,76 @@ export function useSetActiveProjectSprintMutation(
   })
 }
 
+export function extractIssueIdFromMercurePayload(
+  payload: unknown
+): number | null {
+  if (!payload || typeof payload !== "object") {
+    return null
+  }
+
+  const record = payload as { readonly "@id"?: unknown; readonly id?: unknown }
+  if (
+    typeof record.id === "number" &&
+    Number.isSafeInteger(record.id) &&
+    record.id > 0
+  ) {
+    return record.id
+  }
+
+  if (typeof record["@id"] === "string") {
+    const match = record["@id"].match(/^\/core-api\/issues\/(\d+)(?:\/)?$/)
+    if (match?.[1]) {
+      const parsed = Number.parseInt(match[1], 10)
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+    }
+  }
+
+  return null
+}
+
+export function invalidateQueriesForIssueStatusMove(
+  queryClient: QueryClient,
+  projectId: number,
+  issueId: number
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: issueKeys.projectIssues(projectId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: issueKeys.detail(issueId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: projectKeys.overview(projectId),
+  })
+}
+
+export function invalidateQueriesForProjectIssueEvent(
+  queryClient: QueryClient,
+  projectId: number,
+  payload: unknown
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: issueKeys.projectIssues(projectId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: issueKeys.sprints(projectId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: projectKeys.overview(projectId),
+  })
+
+  const issueId = extractIssueIdFromMercurePayload(payload)
+  if (issueId !== null) {
+    void queryClient.invalidateQueries({
+      queryKey: issueKeys.detail(issueId),
+    })
+  } else {
+    void queryClient.invalidateQueries({
+      queryKey: issueKeys.details(),
+    })
+  }
+}
+
 export function useProjectIssuesRealtimeSync(
   projectId: number,
   enabled: boolean = true
@@ -425,16 +510,8 @@ export function useProjectIssuesRealtimeSync(
   useMercureSubscription({
     topics: [`/projects/${projectId}/issues`, `/sprints?project=${projectId}`],
     enabled,
-    onMessage: () => {
-      void queryClient.invalidateQueries({
-        queryKey: issueKeys.projectIssues(projectId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: issueKeys.sprints(projectId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: projectKeys.overview(projectId),
-      })
+    onMessage: (payload) => {
+      invalidateQueriesForProjectIssueEvent(queryClient, projectId, payload)
     },
   })
 }

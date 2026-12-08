@@ -6,6 +6,7 @@ use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
+use App\Entity\Attachment;
 use App\Entity\Chat;
 use App\Entity\ChatMember;
 use App\Entity\Comment;
@@ -134,14 +135,14 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
                         $queryBuilder->expr()->andX(
                             'om_ext.member = :currentUser',
                             'om_ext.isBlocked = :false',
-                            'orgr_ext.value = :orgAdminRole'
+                            'orgr_ext.value IN (:orgAdminRoles)'
                         )
                     )
                 )
                 ->setParameter('currentUser', $userId)
                 ->setParameter('false', false)
                 ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                ->setParameter('orgAdminRole', 'ADMIN');
+                ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
         }
 
         if ($resourceClass === Issue::class || $resourceClass === Sprint::class) {
@@ -162,14 +163,14 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
                         $queryBuilder->expr()->andX(
                             'om_ext.member = :currentUser',
                             'om_ext.isBlocked = :false',
-                            'orgr_ext.value = :orgAdminRole'
+                            'orgr_ext.value IN (:orgAdminRoles)'
                         )
                     )
                 )
                 ->setParameter('currentUser', $userId)
                 ->setParameter('false', false)
                 ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                ->setParameter('orgAdminRole', 'ADMIN');
+                ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
         }
 
         if ($resourceClass === Chat::class) {
@@ -190,8 +191,8 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
                 ->setParameter('currentUser', $userId);
         }
 
-        if ($resourceClass === Comment::class) {
-            // Comment -> Issue -> Project ...
+        if ($resourceClass === Comment::class || $resourceClass === Attachment::class) {
+            // Comment / Attachment -> Issue -> Project ...
             $queryBuilder
                 ->join("$rootAlias.issue", 'i_ext')
                 ->join('i_ext.project', 'p_ext')
@@ -210,14 +211,14 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
                         $queryBuilder->expr()->andX(
                             'om_ext.member = :currentUser',
                             'om_ext.isBlocked = :false',
-                            'orgr_ext.value = :orgAdminRole'
+                            'orgr_ext.value IN (:orgAdminRoles)'
                         )
                     )
                 )
                 ->setParameter('currentUser', $userId)
                 ->setParameter('false', false)
-                    ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                    ->setParameter('orgAdminRole', 'ADMIN');
+                ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
+                ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
         }
     }
 

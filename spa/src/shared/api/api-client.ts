@@ -150,10 +150,11 @@ function handleAuthRedirection(skipAuthRedirect?: boolean): void {
   }
 }
 
-export async function apiFetch<T = unknown>(
+async function executeApiRequest(
   endpoint: string,
-  options: ApiRequestOptions = {}
-): Promise<T> {
+  options: ApiRequestOptions = {},
+  defaultAccept?: string
+): Promise<Response> {
   const {
     body,
     headers: customHeaders = {},
@@ -170,8 +171,8 @@ export async function apiFetch<T = unknown>(
 
   const headers = new Headers(customHeaders as HeadersInit)
 
-  if (!headers.has("Accept")) {
-    headers.set("Accept", "application/ld+json, application/json")
+  if (defaultAccept && !headers.has("Accept")) {
+    headers.set("Accept", defaultAccept)
   }
 
   if (!headers.has("X-Requested-With")) {
@@ -191,10 +192,14 @@ export async function apiFetch<T = unknown>(
     if (!skipAuthRefresh) {
       const refreshed = await refreshTokens()
       if (refreshed) {
-        return apiFetch<T>(endpoint, {
-          ...options,
-          skipAuthRefresh: true,
-        })
+        return executeApiRequest(
+          endpoint,
+          {
+            ...options,
+            skipAuthRefresh: true,
+          },
+          defaultAccept
+        )
       }
     }
 
@@ -203,27 +208,59 @@ export async function apiFetch<T = unknown>(
     throw createApiError(401, null, "Session expired")
   }
 
-  if (response.status === 204) {
-    return null as T
-  }
+  return response
+}
 
+async function parseResponsePayload(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type") || ""
   const normalizedContentType = contentType.toLowerCase()
-  let responseData: unknown
   if (
     normalizedContentType.includes("application/json") ||
     normalizedContentType.includes("+json")
   ) {
-    responseData = await response.json().catch(() => null)
-  } else {
-    responseData = await response.text().catch(() => null)
+    return response.json().catch(() => null)
   }
+  return response.text().catch(() => null)
+}
+
+export async function apiFetch<T = unknown>(
+  endpoint: string,
+  options: ApiRequestOptions = {}
+): Promise<T> {
+  const response = await executeApiRequest(
+    endpoint,
+    options,
+    "application/ld+json, application/json"
+  )
+
+  if (response.status === 204) {
+    return null as T
+  }
+
+  const responseData = await parseResponsePayload(response)
 
   if (!response.ok) {
     throw createApiError(response.status, responseData)
   }
 
   return responseData as T
+}
+
+export async function apiFetchBlob(
+  endpoint: string,
+  options: ApiRequestOptions = {}
+): Promise<Blob> {
+  const response = await executeApiRequest(endpoint, {
+    method: "GET",
+    ...options,
+  })
+
+  if (!response.ok) {
+    const responseData = await parseResponsePayload(response)
+    throw createApiError(response.status, responseData)
+  }
+
+  return response.blob()
 }
 
 export const apiClient = {

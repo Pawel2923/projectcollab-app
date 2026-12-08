@@ -24,11 +24,11 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('ROLE_USER')"
         ),
         new Get(
-            security: "is_granted('ROLE_USER')"
+            security: "is_granted('ISSUE_VIEW', object.getIssue())"
         ),
         new Post(
             controller: CreateAttachmentController::class,
-            securityPostDenormalize: "is_granted('PROJECT_MEMBER', object.getProject())",
+            security: "is_granted('ROLE_USER')",
             validationContext: ['groups' => ['Default', 'attachment:create']],
             deserialize: false
         ),
@@ -44,6 +44,7 @@ class Attachment
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['attachment:read', 'issue:read:item'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]

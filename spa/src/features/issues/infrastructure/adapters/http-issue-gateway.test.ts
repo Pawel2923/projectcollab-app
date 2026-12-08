@@ -12,7 +12,8 @@ function createMockDependencies() {
     delete: vi.fn(),
   }
   const apiFetch = vi.fn()
-  return { apiClient, apiFetch }
+  const apiFetchBlob = vi.fn()
+  return { apiClient, apiFetch, apiFetchBlob }
 }
 
 describe("HttpIssueGateway", () => {
@@ -367,5 +368,183 @@ describe("HttpIssueGateway", () => {
     if (!validation.ok) {
       expect(validation.error.kind).toBe("validation")
     }
+  })
+
+  it("loads issue detail via GET /core-api/issues/:id", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.get.mockResolvedValueOnce({
+      "@id": "/core-api/issues/10",
+      id: 10,
+      key: "WEB-10",
+      title: "Fix bug",
+      status: "/core-api/issue_statuses/1",
+      type: "/core-api/issue_types/2",
+      project: "/core-api/projects/11",
+      priority: "high",
+      createdAt: "2026-12-01T10:00:00Z",
+      updatedAt: "2026-12-02T10:00:00Z",
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.getIssue(10)
+
+    expect(deps.apiClient.get).toHaveBeenCalledWith("/core-api/issues/10")
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.projectId).toBe(11)
+      expect(result.value.updatedAt).toBe("2026-12-02T10:00:00Z")
+    }
+  })
+
+  it("patches issue properties including explicit null clears", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.patch.mockResolvedValueOnce({
+      "@id": "/core-api/issues/10",
+      id: 10,
+      key: "WEB-10",
+      title: "Updated",
+      status: "/core-api/issue_statuses/2",
+      type: "/core-api/issue_types/3",
+      project: "/core-api/projects/11",
+      priority: "low",
+      createdAt: "2026-12-01T10:00:00Z",
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.updateIssue({
+      issueId: 10,
+      title: "Updated",
+      resolutionId: null,
+      startDate: null,
+      endDate: "2026-12-10T12:00:00Z" as UtcIsoString,
+      estimatedMinutes: 90,
+      loggedMinutes: null,
+      assigneeIris: ["/core-api/users/4"],
+      parentIssueIri: null,
+      relatedIssueIris: ["/core-api/issues/11", "/core-api/issues/12"],
+    })
+
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/issues/10", {
+      title: "Updated",
+      resolution: null,
+      startDate: null,
+      endDate: "2026-12-10T12:00:00Z",
+      estimated: 90,
+      loggedTime: null,
+      assignees: ["/core-api/users/4"],
+      parentIssue: null,
+      relatedIssues: ["/core-api/issues/11", "/core-api/issues/12"],
+    })
+    expect(result.ok).toBe(true)
+  })
+
+  it("uploads, downloads, and deletes issue attachments", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.post.mockResolvedValueOnce({
+      "@id": "/core-api/attachments/9",
+      id: 9,
+      type: "text/plain",
+      path: "notes-123.txt",
+      uploadedAt: "2026-12-08T10:00:00Z",
+    })
+    const blob = new Blob(["secret"], { type: "text/plain" })
+    deps.apiFetchBlob.mockResolvedValueOnce(blob)
+    deps.apiClient.delete.mockResolvedValueOnce(null)
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const file = new File(["secret"], "notes.txt", { type: "text/plain" })
+
+    const uploaded = await gateway.uploadIssueAttachment({
+      issueId: 10,
+      issueIri: "/core-api/issues/10",
+      file,
+    })
+    expect(uploaded.ok).toBe(true)
+    if (uploaded.ok) {
+      expect(uploaded.value.id).toBe(9)
+      expect(uploaded.value.filename).toBe("notes-123.txt")
+    }
+    const [uploadUrl, uploadBody] = deps.apiClient.post.mock.calls[0] ?? []
+    expect(uploadUrl).toBe("/core-api/attachments")
+    expect(uploadBody).toBeInstanceOf(FormData)
+    expect((uploadBody as FormData).get("issue")).toBe("/core-api/issues/10")
+    expect((uploadBody as FormData).get("file")).toBe(file)
+
+    const downloaded = await gateway.downloadIssueAttachment(9)
+    expect(deps.apiFetchBlob).toHaveBeenCalledWith(
+      "/core-api/attachments/9/download"
+    )
+    expect(downloaded.ok).toBe(true)
+
+    const deleted = await gateway.deleteIssueAttachment(9)
+    expect(deps.apiClient.delete).toHaveBeenCalledWith(
+      "/core-api/attachments/9"
+    )
+    expect(deleted.ok).toBe(true)
+  })
+
+  it("archives an issue via PATCH { isArchived: true }", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.patch.mockResolvedValueOnce({})
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.archiveIssue(10)
+
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/issues/10", {
+      isArchived: true,
+    })
+    expect(result.ok).toBe(true)
+  })
+
+  it("lists, creates, updates, and archives issue comments", async () => {
+    const deps = createMockDependencies()
+    const commentDto = {
+      "@id": "/core-api/comments/5",
+      id: 5,
+      content: "Hello",
+      createdAt: "2026-12-01T10:00:00Z",
+      updatedAt: null,
+      isArchived: false,
+      commenter: { "@id": "/core-api/users/1", id: 1, email: "a@b.com" },
+    }
+    deps.apiClient.get.mockResolvedValueOnce({ member: [commentDto] })
+    deps.apiFetch.mockResolvedValueOnce(commentDto)
+    deps.apiClient.patch
+      .mockResolvedValueOnce({ ...commentDto, content: "Edited" })
+      .mockResolvedValueOnce({ ...commentDto, isArchived: true })
+
+    const gateway = new HttpIssueGateway(deps as never)
+
+    const listed = await gateway.listIssueComments(10)
+    expect(deps.apiClient.get).toHaveBeenCalledWith(
+      "/core-api/comments?issueId=10&pagination=false"
+    )
+    expect(listed.ok).toBe(true)
+
+    const created = await gateway.createIssueComment({
+      issueId: 10,
+      content: "Hello",
+    })
+    expect(deps.apiFetch).toHaveBeenCalledWith("/core-api/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/ld+json" },
+      body: { content: "Hello", issue: "/core-api/issues/10" },
+    })
+    expect(created.ok).toBe(true)
+
+    const updated = await gateway.updateIssueComment({
+      commentId: 5,
+      content: "Edited",
+    })
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/comments/5", {
+      content: "Edited",
+    })
+    expect(updated.ok).toBe(true)
+
+    const archived = await gateway.archiveIssueComment(5)
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/comments/5", {
+      isArchived: true,
+    })
+    expect(archived.ok).toBe(true)
   })
 })

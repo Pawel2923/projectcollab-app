@@ -1,6 +1,7 @@
 export {
   apiClient,
   apiFetch,
+  apiFetchBlob,
   formatApiUrl,
   notifyAuthFailure,
   notifyTokenRefreshed,
