@@ -88,7 +88,20 @@ export interface ApiIssueDto {
   readonly startDate?: string | null
   readonly endDate?: string | null
   readonly createdAt: string
+  readonly updatedAt?: string | null
+  readonly project?: string | { readonly "@id"?: string; readonly id?: number }
   readonly reporter?: string | ApiIssueUserDto | null
   readonly assignees?: readonly (string | ApiIssueUserDto)[]
   readonly isArchived?: boolean
+}
+
+export interface ApiCommentDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id?: number
+  readonly content: string
+  readonly createdAt: string
+  readonly updatedAt?: string | null
+  readonly isArchived?: boolean
+  readonly commenter?: string | ApiIssueUserDto | null
 }

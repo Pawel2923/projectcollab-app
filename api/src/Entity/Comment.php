@@ -17,22 +17,26 @@ use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ApiResource(
     operations: [
         new GetCollection(
             normalizationContext: ['groups' => ['comment:read']],
+            order: ['createdAt' => 'ASC'],
             security: "is_granted('ROLE_USER')",
             parameters: [
                 'issueId' => new QueryParameter(filter: new ExactFilter(), property: 'issue'),
             ]
         ),
         new Post(
+            normalizationContext: ['groups' => ['comment:read']],
             denormalizationContext: ['groups' => ['comment:create']],
             securityPostDenormalize: "is_granted('COMMENT_CREATE', object)",
             processor: CommentCreateProcessor::class,
         ),
         new Patch(
+            normalizationContext: ['groups' => ['comment:read']],
             denormalizationContext: ['groups' => ['comment:update']],
             security: "is_granted('COMMENT_EDIT', object)",
             processor: CommentUpdateProcessor::class,
@@ -52,6 +56,7 @@ class Comment
 
     #[ORM\Column(type: Types::TEXT)]
     #[Groups(['comment:create', 'comment:read', 'comment:update'])]
+    #[Assert\NotBlank(message: 'Comment content cannot be empty.')]
     private ?string $content = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
@@ -68,6 +73,7 @@ class Comment
 
     #[Groups(['comment:create'])]
     #[ORM\ManyToOne(inversedBy: 'comments')]
+    #[Assert\NotNull(message: 'Issue is required.')]
     private ?Issue $issue = null;
 
     #[ORM\ManyToOne(inversedBy: 'comments')]

@@ -29,6 +29,14 @@ readonly class IssueSoftDeleteService implements SoftDeleteInterface
             $comment->setIsArchived(true);
         }
 
+        foreach ($entity->getIssueSprints() as $issueSprint) {
+            $issueSprint->setIsArchived(true);
+        }
+
+        foreach ($entity->getChildren()->toArray() as $child) {
+            $entity->removeChild($child);
+        }
+
         foreach ($entity->getAttachments() as $attachment) {
             $this->entityManager->remove($attachment);
         }

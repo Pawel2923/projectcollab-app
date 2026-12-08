@@ -5,6 +5,8 @@ import {
 } from "@/shared/datetime"
 import type {
   BoardIssue,
+  IssueComment,
+  IssueDetail,
   IssuePriority,
   IssueResolution,
   IssueStatus,
@@ -14,6 +16,7 @@ import type {
   SprintStatus,
 } from "../../domain/models/issue"
 import type {
+  ApiCommentDto,
   ApiHydraCollectionDto,
   ApiIssueDto,
   ApiIssueStatusDto,
@@ -202,6 +205,43 @@ export class IssueMapper {
   ): readonly BoardIssue[] {
     return Object.freeze(
       extractCollectionItems(dto).map((item) => IssueMapper.toBoardIssue(item))
+    )
+  }
+
+  public static toIssueDetail(dto: ApiIssueDto): IssueDetail {
+    const base = IssueMapper.toBoardIssue(dto)
+    const projectId = parseNumericIdFromRef(dto.project)
+
+    return Object.freeze({
+      ...base,
+      projectId,
+      updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
+    })
+  }
+
+  public static toIssueComment(dto: ApiCommentDto): IssueComment {
+    const id =
+      typeof dto.id === "number" ? dto.id : parseNumericIdFromRef(dto["@id"])
+    const iri = dto["@id"] ?? `/core-api/comments/${id}`
+
+    return Object.freeze({
+      id,
+      iri,
+      content: dto.content,
+      createdAt: requireUtcIsoString(dto.createdAt, "createdAt"),
+      updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
+      isArchived: Boolean(dto.isArchived),
+      commenter: mapUserSummary(dto.commenter),
+    })
+  }
+
+  public static toIssueComments(
+    dto: ApiHydraCollectionDto<ApiCommentDto>
+  ): readonly IssueComment[] {
+    return Object.freeze(
+      extractCollectionItems(dto)
+        .map((item) => IssueMapper.toIssueComment(item))
+        .filter((comment) => !comment.isArchived)
     )
   }
 

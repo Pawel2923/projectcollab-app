@@ -3,6 +3,8 @@ import type { Result } from "@/shared/result"
 import type { IssueError } from "../errors/issue-error"
 import type {
   BoardIssue,
+  IssueComment,
+  IssueDetail,
   IssueFilterOption,
   IssuePriority,
   IssueResolution,
@@ -33,6 +35,31 @@ export interface CreateIssueCommand {
 export interface UpdateIssueStatusCommand {
   readonly issueId: number
   readonly statusId: number
+}
+
+export interface UpdateIssueCommand {
+  readonly issueId: number
+  readonly title?: string
+  readonly description?: string | null
+  readonly statusId?: number
+  readonly typeId?: number
+  readonly priority?: IssuePriority
+  readonly resolutionId?: number | null
+  readonly startDate?: UtcIsoString | null
+  readonly endDate?: UtcIsoString | null
+  readonly estimatedMinutes?: number | null
+  readonly loggedMinutes?: number | null
+  readonly assigneeIris?: readonly string[]
+}
+
+export interface CreateIssueCommentCommand {
+  readonly issueId: number
+  readonly content: string
+}
+
+export interface UpdateIssueCommentCommand {
+  readonly commentId: number
+  readonly content: string
 }
 
 export interface CreateIssueStatusCommand {
@@ -72,12 +99,27 @@ export interface IssueGatewayPort {
   listProjectIssues(
     query: ListProjectIssuesQuery
   ): Promise<Result<readonly BoardIssue[], IssueError>>
+  getIssue(issueId: number): Promise<Result<IssueDetail, IssueError>>
   createIssue(
     command: CreateIssueCommand
   ): Promise<Result<BoardIssue, IssueError>>
+  updateIssue(
+    command: UpdateIssueCommand
+  ): Promise<Result<IssueDetail, IssueError>>
   updateIssueStatus(
     command: UpdateIssueStatusCommand
   ): Promise<Result<BoardIssue, IssueError>>
+  archiveIssue(issueId: number): Promise<Result<void, IssueError>>
+  listIssueComments(
+    issueId: number
+  ): Promise<Result<readonly IssueComment[], IssueError>>
+  createIssueComment(
+    command: CreateIssueCommentCommand
+  ): Promise<Result<IssueComment, IssueError>>
+  updateIssueComment(
+    command: UpdateIssueCommentCommand
+  ): Promise<Result<IssueComment, IssueError>>
+  archiveIssueComment(commentId: number): Promise<Result<void, IssueError>>
   listIssueStatuses(
     projectId: number
   ): Promise<Result<readonly IssueStatus[], IssueError>>

@@ -15,6 +15,8 @@ import {
 } from "../../domain/errors/issue-error"
 import type {
   BoardIssue,
+  IssueComment,
+  IssueDetail,
   IssueResolution,
   IssueStatus,
   IssueType,
@@ -22,11 +24,14 @@ import type {
 } from "../../domain/models/issue"
 import type {
   CreateIssueCommand,
+  CreateIssueCommentCommand,
   CreateIssueStatusCommand,
   CreateIssueTypeCommand,
   CreateProjectSprintCommand,
   IssueGatewayPort,
   ListProjectIssuesQuery,
+  UpdateIssueCommand,
+  UpdateIssueCommentCommand,
   UpdateIssueStatusCommand,
   UpdateIssueStatusLabelCommand,
   UpdateIssueTypeLabelCommand,
@@ -34,6 +39,7 @@ import type {
 } from "../../domain/ports/issue-gateway.port"
 import { buildProjectIssuesSearchParams } from "../../domain/services/issue-query-options"
 import type {
+  ApiCommentDto,
   ApiHydraCollectionDto,
   ApiIssueDto,
   ApiIssueStatusDto,
@@ -132,6 +138,143 @@ export class HttpIssueGateway implements IssueGatewayPort {
       return ok(IssueMapper.toBoardIssue(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to create issue"))
+    }
+  }
+
+  public async getIssue(
+    issueId: number
+  ): Promise<Result<IssueDetail, IssueError>> {
+    try {
+      const response = await this.client.get<ApiIssueDto>(
+        `/core-api/issues/${issueId}`
+      )
+      return ok(IssueMapper.toIssueDetail(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load issue details"))
+    }
+  }
+
+  public async updateIssue(
+    command: UpdateIssueCommand
+  ): Promise<Result<IssueDetail, IssueError>> {
+    try {
+      const body: Record<string, unknown> = {}
+
+      if (command.title !== undefined) {
+        body.title = command.title
+      }
+      if (command.description !== undefined) {
+        body.description = command.description
+      }
+      if (command.statusId !== undefined) {
+        body.status = `/core-api/issue_statuses/${command.statusId}`
+      }
+      if (command.typeId !== undefined) {
+        body.type = `/core-api/issue_types/${command.typeId}`
+      }
+      if (command.priority !== undefined) {
+        body.priority = command.priority
+      }
+      if (command.resolutionId !== undefined) {
+        body.resolution =
+          command.resolutionId === null
+            ? null
+            : `/core-api/resolutions/${command.resolutionId}`
+      }
+      if (command.startDate !== undefined) {
+        body.startDate = command.startDate
+      }
+      if (command.endDate !== undefined) {
+        body.endDate = command.endDate
+      }
+      if (command.estimatedMinutes !== undefined) {
+        body.estimated = command.estimatedMinutes
+      }
+      if (command.loggedMinutes !== undefined) {
+        body.loggedTime = command.loggedMinutes
+      }
+      if (command.assigneeIris !== undefined) {
+        body.assignees = command.assigneeIris
+      }
+
+      const response = await this.client.patch<ApiIssueDto>(
+        `/core-api/issues/${command.issueId}`,
+        body
+      )
+      return ok(IssueMapper.toIssueDetail(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to update issue"))
+    }
+  }
+
+  public async archiveIssue(
+    issueId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.patch(`/core-api/issues/${issueId}`, {
+        isArchived: true,
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to archive issue"))
+    }
+  }
+
+  public async listIssueComments(
+    issueId: number
+  ): Promise<Result<readonly IssueComment[], IssueError>> {
+    try {
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiCommentDto>
+      >(`/core-api/comments?issueId=${issueId}&pagination=false`)
+      return ok(IssueMapper.toIssueComments(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load issue comments"))
+    }
+  }
+
+  public async createIssueComment(
+    command: CreateIssueCommentCommand
+  ): Promise<Result<IssueComment, IssueError>> {
+    try {
+      const response = await this.fetcher<ApiCommentDto>("/core-api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/ld+json" },
+        body: {
+          content: command.content,
+          issue: `/core-api/issues/${command.issueId}`,
+        },
+      })
+      return ok(IssueMapper.toIssueComment(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to create comment"))
+    }
+  }
+
+  public async updateIssueComment(
+    command: UpdateIssueCommentCommand
+  ): Promise<Result<IssueComment, IssueError>> {
+    try {
+      const response = await this.client.patch<ApiCommentDto>(
+        `/core-api/comments/${command.commentId}`,
+        { content: command.content }
+      )
+      return ok(IssueMapper.toIssueComment(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to update comment"))
+    }
+  }
+
+  public async archiveIssueComment(
+    commentId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.patch(`/core-api/comments/${commentId}`, {
+        isArchived: true,
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to delete comment"))
     }
   }
 
