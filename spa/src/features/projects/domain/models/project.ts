@@ -12,6 +12,18 @@ export type ProjectRoleValue =
   | "MEMBER"
   | "VIEWER"
 
+export const PROJECT_ASSIGNABLE_ROLES = [
+  "ADMIN",
+  "PRODUCT_OWNER",
+  "SCRUM_MASTER",
+  "DEVELOPER",
+  "VIEWER",
+] as const
+
+export type ProjectAssignableRole = (typeof PROJECT_ASSIGNABLE_ROLES)[number]
+
+export const DEFAULT_INVITE_PROJECT_ROLE: ProjectAssignableRole = "DEVELOPER"
+
 export type ProjectIssuePriority = "low" | "medium" | "high" | "critical"
 
 export interface Project {
@@ -33,6 +45,13 @@ export interface ProjectMemberUser {
   readonly id: number
   readonly email: string
   readonly username?: string
+}
+
+export interface ProjectMemberCandidate {
+  readonly userId: number
+  readonly email: string
+  readonly username?: string
+  readonly isBlocked: boolean
 }
 
 export interface ProjectMember {

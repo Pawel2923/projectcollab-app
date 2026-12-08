@@ -76,6 +76,107 @@ describe("HttpProjectGateway", () => {
     }
   })
 
+  it("renames a project with a JSON Merge Patch request", async () => {
+    const apiFetch = vi.fn().mockResolvedValue({
+      id: 11,
+      name: "Renamed",
+      organization: "/core-api/organizations/3",
+      isArchived: false,
+    })
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.updateProjectName({
+      projectId: 11,
+      name: "Renamed",
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/projects/11", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/merge-patch+json",
+      },
+      body: { name: "Renamed" },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.name).toBe("Renamed")
+    }
+  })
+
+  it("archives a project using JSON Merge Patch", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(null)
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    expect(await gateway.archiveProject(11)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/projects/11", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/merge-patch+json",
+      },
+      body: { isArchived: true },
+    })
+  })
+
+  it("updates member roles using the API role IRI and JSON Merge Patch", async () => {
+    const get = vi.fn().mockResolvedValue({
+      member: [{ "@id": "/core-api/project_roles/4", value: "VIEWER" }],
+    })
+    const apiFetch = vi.fn().mockResolvedValue({
+      id: 27,
+      project: "/core-api/projects/11",
+      member: { id: 8, email: "member@example.com" },
+      role: { "@id": "/core-api/project_roles/4", value: "VIEWER" },
+      joinedAt: "2026-10-01T10:00:00Z",
+    })
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.updateProjectMemberRole({
+      memberId: 27,
+      role: "VIEWER",
+    })
+
+    expect(get).toHaveBeenCalledWith("/core-api/project_roles?pagination=false")
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members/27", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/merge-patch+json",
+      },
+      body: { role: "/core-api/project_roles/4" },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.role).toBe("VIEWER")
+    }
+  })
+
+  it("removes a project member with DELETE", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(null)
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    expect(await gateway.removeProjectMember(27)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members/27", {
+      method: "DELETE",
+    })
+  })
+
   it("fetches project issues and statuses with pagination=false in parallel", async () => {
     const get = vi
       .fn()
@@ -166,6 +267,135 @@ describe("HttpProjectGateway", () => {
     expect(validation.ok).toBe(false)
     if (!validation.ok) {
       expect(validation.error.kind).toBe("validation_error")
+    }
+  })
+
+  it("invites a project member by resolving role IRI and posting JSON-LD to /core-api/project_members", async () => {
+    const get = vi.fn().mockResolvedValueOnce({
+      member: [
+        { "@id": "/core-api/project_roles/4", id: 4, value: "DEVELOPER" },
+        { "@id": "/core-api/project_roles/5", id: 5, value: "VIEWER" },
+      ],
+    })
+    const apiFetch = vi.fn().mockResolvedValueOnce({
+      "@id": "/core-api/project_members/77",
+      id: 77,
+      project: "/core-api/projects/11",
+      member: {
+        "@id": "/core-api/users/8",
+        id: 8,
+        email: "dev@example.com",
+        username: "devuser",
+      },
+      role: { "@id": "/core-api/project_roles/4", id: 4, value: "DEVELOPER" },
+      isBlocked: false,
+      joinedAt: "2026-10-05T12:00:00Z",
+    })
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.inviteProjectMember({
+      projectId: 11,
+      userId: 8,
+      role: "DEVELOPER",
+    })
+
+    expect(get).toHaveBeenCalledWith("/core-api/project_roles?pagination=false")
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/ld+json",
+      },
+      body: {
+        project: "/core-api/projects/11",
+        member: "/core-api/users/8",
+        role: "/core-api/project_roles/4",
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value).toEqual({
+        id: 77,
+        projectId: 11,
+        member: {
+          id: 8,
+          email: "dev@example.com",
+          username: "devuser",
+        },
+        role: "DEVELOPER",
+        isBlocked: false,
+        joinedAt: "2026-10-05T12:00:00Z",
+      })
+    }
+  })
+
+  it("maps already-member 400, 403, 422, and 429 invite errors to InviteProjectMemberError variants", async () => {
+    const get = vi.fn().mockResolvedValue({
+      member: [
+        { "@id": "/core-api/project_roles/4", id: 4, value: "DEVELOPER" },
+      ],
+    })
+    const apiFetch = vi
+      .fn()
+      .mockRejectedValueOnce(
+        createApiError(400, {}, "User is already a member of this project")
+      )
+      .mockRejectedValueOnce(createApiError(403, {}, "Forbidden"))
+      .mockRejectedValueOnce(
+        createApiError(
+          422,
+          { violations: [{ propertyPath: "member", message: "Invalid" }] },
+          "Validation failed"
+        )
+      )
+      .mockRejectedValueOnce(createApiError(429, {}, "Too many requests"))
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { get } as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const alreadyMember = await gateway.inviteProjectMember({
+      projectId: 11,
+      userId: 8,
+      role: "DEVELOPER",
+    })
+    expect(alreadyMember.ok).toBe(false)
+    if (!alreadyMember.ok) {
+      expect(alreadyMember.error.kind).toBe("member_already_in_project")
+    }
+
+    const forbidden = await gateway.inviteProjectMember({
+      projectId: 11,
+      userId: 8,
+      role: "DEVELOPER",
+    })
+    expect(forbidden.ok).toBe(false)
+    if (!forbidden.ok) {
+      expect(forbidden.error.kind).toBe("forbidden")
+    }
+
+    const validation = await gateway.inviteProjectMember({
+      projectId: 11,
+      userId: 8,
+      role: "DEVELOPER",
+    })
+    expect(validation.ok).toBe(false)
+    if (!validation.ok) {
+      expect(validation.error.kind).toBe("validation_error")
+    }
+
+    const rateLimited = await gateway.inviteProjectMember({
+      projectId: 11,
+      userId: 8,
+      role: "DEVELOPER",
+    })
+    expect(rateLimited.ok).toBe(false)
+    if (!rateLimited.ok) {
+      expect(rateLimited.error.kind).toBe("too_many_requests")
     }
   })
 })

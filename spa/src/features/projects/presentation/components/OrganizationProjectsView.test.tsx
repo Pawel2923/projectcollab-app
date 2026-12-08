@@ -2,8 +2,10 @@ import * as React from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
+import { UserContext } from "@/features/authentication"
 import { organizationKeys } from "@/features/organizations"
 import { m } from "@/paraglide/messages"
+import type { UtcIsoString } from "@/shared/datetime"
 import { projectKeys } from "../../application/project-keys"
 import { OrganizationProjectsView } from "./OrganizationProjectsView"
 
@@ -115,5 +117,109 @@ describe("OrganizationProjectsView", () => {
 
     expect(html).toContain(m.projects_empty_title())
     expect(html).toContain(m.projects_empty_subtitle())
+  })
+
+  it("renders project card action menu for organization managers and hides it for non-managing members", () => {
+    const queryClient = createSeededQueryClient()
+    queryClient.setQueryData(organizationKeys.detail(5), {
+      id: 5,
+      name: "Acme Engineering",
+    })
+    queryClient.setQueryData(organizationKeys.members(5), [
+      {
+        id: 1,
+        organizationId: 5,
+        member: { id: 42, email: "admin@example.com", username: "Admin" },
+        role: "ADMIN",
+        isBlocked: false,
+        joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+      },
+      {
+        id: 2,
+        organizationId: 5,
+        member: { id: 99, email: "member@example.com", username: "Member" },
+        role: "MEMBER",
+        isBlocked: false,
+        joinedAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+      },
+    ])
+    queryClient.setQueryData(projectKeys.list(5, 1, 12), {
+      items: [
+        {
+          id: 11,
+          organizationId: 5,
+          name: "Web Platform",
+          isArchived: false,
+          memberCount: 3,
+        },
+      ],
+      totalItems: 1,
+      page: 1,
+      itemsPerPage: 12,
+    })
+    queryClient.setQueryData(projectKeys.members(11), [
+      {
+        id: 50,
+        projectId: 11,
+        member: { id: 99, email: "member@example.com", username: "Member" },
+        role: "DEVELOPER",
+        isBlocked: false,
+        joinedAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+      },
+    ])
+
+    const managerHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider
+          value={{
+            user: {
+              id: 42,
+              email: "admin@example.com",
+              username: "Admin",
+              roles: ["ROLE_USER"],
+              isVerified: true,
+              registeredAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+            },
+            setUser: vi.fn(),
+            isLoading: false,
+            isLoggingOut: false,
+            logout: vi.fn(),
+          }}
+        >
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+
+    expect(managerHtml).toContain(
+      m.projects_menu_aria_label({ name: "Web Platform" })
+    )
+
+    const developerHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider
+          value={{
+            user: {
+              id: 99,
+              email: "member@example.com",
+              username: "Member",
+              roles: ["ROLE_USER"],
+              isVerified: true,
+              registeredAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+            },
+            setUser: vi.fn(),
+            isLoading: false,
+            isLoggingOut: false,
+            logout: vi.fn(),
+          }}
+        >
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+
+    expect(developerHtml).not.toContain(
+      m.projects_menu_aria_label({ name: "Web Platform" })
+    )
   })
 })

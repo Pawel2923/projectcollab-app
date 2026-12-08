@@ -395,7 +395,7 @@ test.describe("Projects List & Overview", () => {
     ).toHaveAttribute("href", "/organizations/1/projects/11/sprints")
     await expect(
       projectNav.getByRole("link", { name: "Ustawienia" })
-    ).toHaveAttribute("href", "/organizations/1/projects/11/settings")
+    ).toHaveAttribute("href", "/spa/organizations/1/projects/11/settings")
 
     // Overview KPI metrics & lists
     await expect(
@@ -440,5 +440,247 @@ test.describe("Projects List & Overview", () => {
     await expect(
       page.getByRole("heading", { name: "Nie znaleziono projektu" })
     ).toBeVisible()
+  })
+
+  test("manages project settings: renames, enforces read-only current user row, edits/removes another member, and archives", async ({
+    page,
+    isMobile,
+  }) => {
+    await setupProjectsMocks(page, {
+      organizationRole: "MEMBER",
+      projectRole: "ADMIN",
+    })
+
+    let projectName = "Web Platform"
+    let projectArchived = false
+    const patchRequests: Array<{
+      url: string
+      contentType: string | undefined
+      body: unknown
+    }> = []
+    const deleteRequests: string[] = []
+
+    let projectMembers = [
+      {
+        "@id": "/core-api/project_members/1",
+        id: 1,
+        project: "/core-api/projects/11",
+        member: {
+          "@id": "/core-api/users/10",
+          id: 10,
+          email: "creator@example.com",
+          username: "Creator User",
+        },
+        role: { value: "CREATOR" },
+        isBlocked: false,
+        joinedAt: "2026-10-01T10:00:00Z",
+      },
+      {
+        "@id": "/core-api/project_members/2",
+        id: 2,
+        project: "/core-api/projects/11",
+        member: {
+          "@id": "/core-api/users/42",
+          id: 42,
+          email: "john.doe@example.com",
+          username: "John Doe",
+        },
+        role: { value: "ADMIN" },
+        isBlocked: false,
+        joinedAt: "2026-10-02T10:00:00Z",
+      },
+      {
+        "@id": "/core-api/project_members/3",
+        id: 3,
+        project: "/core-api/projects/11",
+        member: {
+          "@id": "/core-api/users/99",
+          id: 99,
+          email: "alice@example.com",
+          username: "Alice Dev",
+        },
+        role: { value: "DEVELOPER" },
+        isBlocked: false,
+        joinedAt: "2026-10-03T10:00:00Z",
+      },
+    ]
+
+    await page.route(/\/core-api\/projects\/11$/, async (route) => {
+      if (route.request().method() === "PATCH") {
+        const body = route.request().postDataJSON() as {
+          name?: string
+          isArchived?: boolean
+        }
+        patchRequests.push({
+          url: route.request().url(),
+          contentType: route.request().headers()["content-type"],
+          body,
+        })
+        if (typeof body.name === "string") {
+          projectName = body.name
+        }
+        if (typeof body.isArchived === "boolean") {
+          projectArchived = body.isArchived
+        }
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          "@id": "/core-api/projects/11",
+          "@type": "Project",
+          id: 11,
+          name: projectName,
+          organization: "/core-api/organizations/1",
+          isArchived: projectArchived,
+          projectMembers: projectMembers.map((entry) => entry["@id"]),
+        }),
+      })
+    })
+
+    await page.route(/\/core-api\/project_members\?/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          member: projectMembers,
+          totalItems: projectMembers.length,
+        }),
+      })
+    })
+
+    await page.route(/\/core-api\/project_roles\?/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          member: [
+            { "@id": "/core-api/project_roles/1", value: "CREATOR" },
+            { "@id": "/core-api/project_roles/2", value: "ADMIN" },
+            { "@id": "/core-api/project_roles/3", value: "PRODUCT_OWNER" },
+            { "@id": "/core-api/project_roles/4", value: "SCRUM_MASTER" },
+            { "@id": "/core-api/project_roles/5", value: "DEVELOPER" },
+            { "@id": "/core-api/project_roles/6", value: "VIEWER" },
+          ],
+          totalItems: 6,
+        }),
+      })
+    })
+
+    await page.route(/\/core-api\/project_members\/3$/, async (route) => {
+      if (route.request().method() === "PATCH") {
+        const body = route.request().postDataJSON() as { role: string }
+        patchRequests.push({
+          url: route.request().url(),
+          contentType: route.request().headers()["content-type"],
+          body,
+        })
+        projectMembers = projectMembers.map((entry) =>
+          entry.id === 3 ? { ...entry, role: { value: "VIEWER" } } : entry
+        )
+        const updated = projectMembers.find((entry) => entry.id === 3)
+        await route.fulfill({
+          status: 200,
+          contentType: "application/ld+json",
+          body: JSON.stringify(updated),
+        })
+        return
+      }
+
+      if (route.request().method() === "DELETE") {
+        deleteRequests.push(route.request().url())
+        projectMembers = projectMembers.filter((entry) => entry.id !== 3)
+        await route.fulfill({ status: 204, body: "" })
+        return
+      }
+
+      await route.continue()
+    })
+
+    await page.goto("./organizations/1/projects/11/summary")
+    const projectNav = getProjectNav(page, isMobile)
+    await projectNav.getByRole("link", { name: "Ustawienia" }).click()
+
+    await expect(page).toHaveURL(
+      /\/spa\/organizations\/1\/projects\/11\/settings$/
+    )
+    await expect(
+      page.getByRole("heading", { name: "Ustawienia projektu" })
+    ).toBeVisible()
+
+    // Rename project
+    const nameInput = page.getByLabel("Nazwa projektu")
+    await nameInput.fill("Core Web Platform")
+    await page.getByRole("button", { name: "Zapisz zmiany" }).click()
+
+    await expect(
+      page.getByText("Nazwa projektu została zmieniona")
+    ).toBeVisible()
+    expect(patchRequests[0]?.contentType).toContain(
+      "application/merge-patch+json"
+    )
+    expect(patchRequests[0]?.body).toEqual({ name: "Core Web Platform" })
+
+    // Switch to Members tab
+    await page.getByRole("tab", { name: "Członkowie" }).click()
+    await expect(page.getByText("John Doe")).toBeVisible()
+    await expect(page.getByText("(Ty)")).toBeVisible()
+
+    // Current user (ADMIN) and CREATOR rows are read-only (no role combobox, no remove button)
+    await expect(
+      page.getByRole("combobox", { name: "Rola: John Doe" })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Usuń członka John Doe" })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("combobox", { name: "Rola: Creator User" })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Usuń członka Creator User" })
+    ).toHaveCount(0)
+
+    // Another member's role can be updated
+    await page.getByRole("combobox", { name: "Rola: Alice Dev" }).click()
+    await page.getByRole("option", { name: "Obserwator" }).click()
+    await expect(page.getByText("Rola członka została zmieniona")).toBeVisible()
+    expect(patchRequests[1]?.contentType).toContain(
+      "application/merge-patch+json"
+    )
+    expect(patchRequests[1]?.body).toEqual({
+      role: "/core-api/project_roles/6",
+    })
+
+    // Another member can be removed
+    await page.getByRole("button", { name: "Usuń członka Alice Dev" }).click()
+    await page.getByRole("button", { name: "Usuń", exact: true }).click()
+    await expect(page.getByText("Alice Dev")).toHaveCount(0)
+    expect(deleteRequests).toHaveLength(1)
+
+    // Switch back to General tab and archive project
+    await page.getByRole("tab", { name: "Ogólne" }).click()
+    await page.getByRole("button", { name: "Zarchiwizuj projekt" }).click()
+    await page.getByRole("button", { name: "Zarchiwizuj", exact: true }).click()
+
+    await expect(page).toHaveURL(/\/spa\/organizations\/1\/projects$/)
+    expect(patchRequests[2]?.contentType).toContain(
+      "application/merge-patch+json"
+    )
+    expect(patchRequests[2]?.body).toEqual({ isArchived: true })
+  })
+
+  test("redirects regular MEMBER away from project settings to project summary", async ({
+    page,
+  }) => {
+    await setupProjectsMocks(page, {
+      organizationRole: "MEMBER",
+      projectRole: "MEMBER",
+    })
+
+    await page.goto("./organizations/1/projects/11/settings")
+    await expect(page).toHaveURL(
+      /\/spa\/organizations\/1\/projects\/11\/summary$/
+    )
   })
 })

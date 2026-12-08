@@ -72,6 +72,11 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You do not have permission to invite members to this project');
         }
 
+        // CREATOR is a system-assigned read-only role and cannot be assigned manually
+        if ($data->getRole()?->getValue() === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role cannot be assigned manually');
+        }
+
         // Check if invited user is already a member
         $existingMember = $this->projectMemberRepository->findOneBy([
             'project' => $project,
@@ -128,7 +133,7 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
 
         $projectId = $member->getProject()->getId();
         $topic = "/project_members?projectId=$projectId";
-        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['project_member:read']]);
+        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['projectMember:read']]);
 
         $update = new Update(
             $topic,

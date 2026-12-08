@@ -23,7 +23,6 @@ import {
 import {
   generateProjectAcronym,
   getLegacyProjectIssueListUrl,
-  getLegacyProjectSettingsUrl,
   getLegacyProjectSprintsUrl,
 } from "../../domain/services/project-filtering"
 
@@ -86,11 +85,6 @@ export function ProjectSideNav({
 
   const legacyListUrl = getLegacyProjectIssueListUrl(organizationId, projectId)
   const legacySprintsUrl = getLegacyProjectSprintsUrl(organizationId, projectId)
-  const legacySettingsUrl = getLegacyProjectSettingsUrl(
-    organizationId,
-    projectId
-  )
-
   const spaNavItemBase =
     "flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
   const spaNavItemInactive =
@@ -199,15 +193,26 @@ export function ProjectSideNav({
             <span className="whitespace-nowrap">{m.project_nav_sprints()}</span>
           </a>
           {canManage && (
-            <a
-              href={legacySettingsUrl}
-              className={cn(mobileNavItemBase, mobileNavItemInactive)}
+            <Link
+              to="/organizations/$organizationId/projects/$projectId/settings"
+              params={{
+                organizationId: orgIdParam,
+                projectId: projectIdParam,
+              }}
+              className={mobileNavItemBase}
+              activeProps={{
+                className: mobileNavItemActive,
+                "aria-current": "page",
+              }}
+              inactiveProps={{
+                className: mobileNavItemInactive,
+              }}
             >
               <Settings className="size-4" aria-hidden="true" />
               <span className="whitespace-nowrap">
                 {m.project_nav_settings()}
               </span>
-            </a>
+            </Link>
           )}
         </div>
       </nav>
@@ -396,13 +401,23 @@ export function ProjectSideNav({
               renderDesktopItem(
                 "settings",
                 m.project_nav_settings(),
-                <a
-                  href={legacySettingsUrl}
+                <Link
+                  to="/organizations/$organizationId/projects/$projectId/settings"
+                  params={{
+                    organizationId: orgIdParam,
+                    projectId: projectIdParam,
+                  }}
                   className={cn(
                     spaNavItemBase,
-                    spaNavItemInactive,
                     !isExpanded && "justify-center px-0"
                   )}
+                  activeProps={{
+                    className: spaNavItemActive,
+                    "aria-current": "page",
+                  }}
+                  inactiveProps={{
+                    className: spaNavItemInactive,
+                  }}
                   aria-label={
                     !isExpanded ? m.project_nav_settings() : undefined
                   }
@@ -411,7 +426,7 @@ export function ProjectSideNav({
                   {isExpanded && (
                     <span className="truncate">{m.project_nav_settings()}</span>
                   )}
-                </a>
+                </Link>
               )}
           </div>
         </aside>

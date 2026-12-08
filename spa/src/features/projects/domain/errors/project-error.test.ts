@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   createForbiddenProjectError,
+  createProjectMemberAlreadyExistsError,
   createProjectNotFoundError,
   createProjectValidationError,
   createTooManyRequestsProjectError,
@@ -43,6 +44,19 @@ describe("project-error", () => {
     expect(notFound.kind).toBe("not_found")
     expect(rateLimited.kind).toBe("too_many_requests")
     expect(unexpected.kind).toBe("unexpected_error")
+  })
+
+  it("creates frozen member_already_in_project error instance", () => {
+    const error = createProjectMemberAlreadyExistsError(
+      "User is already a member of this project"
+    )
+
+    expect(error).toEqual({
+      kind: "member_already_in_project",
+      message: "User is already a member of this project",
+    })
+    expect(Object.isFrozen(error)).toBe(true)
+    expect(isProjectError(error)).toBe(true)
   })
 
   it("rejects non-project errors in isProjectError", () => {
