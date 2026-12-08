@@ -40,6 +40,7 @@ import {
   removeIssueSort,
 } from "../../domain/services/issue-query-options"
 import {
+  canCreateProjectIssues,
   canEditProjectIssues,
   findActiveProjectSprint,
   groupIssuesByStatus,
@@ -64,6 +65,7 @@ import { useKanbanSensors } from "../hooks/use-kanban-sensors"
 import { ActiveIssueFilters } from "./ActiveIssueFilters"
 import { ActiveSprintBanner } from "./ActiveSprintBanner"
 import { BoardSettingsDialog } from "./BoardSettingsDialog"
+import { CreateIssueDialog } from "./CreateIssueDialog"
 import { IssueFilterDialog } from "./IssueFilterDialog"
 import { IssueSortPopover } from "./IssueSortPopover"
 import { KanbanColumn } from "./KanbanColumn"
@@ -198,6 +200,19 @@ export function KanbanBoardView({
     })
   }, [organizationMembersQuery.data, projectMembers, userContext?.user])
 
+  const canCreateIssues = React.useMemo(() => {
+    const currentUser = userContext?.user
+    return canCreateProjectIssues({
+      projectMembers,
+      currentUserId: currentUser?.id ?? null,
+      currentUserRoles: currentUser?.roles,
+      canManageOrganization: canManageOrganization(
+        organizationMembersQuery.data ?? [],
+        currentUser
+      ),
+    })
+  }, [organizationMembersQuery.data, projectMembers, userContext?.user])
+
   const columns = React.useMemo(
     () => groupIssuesByStatus(statuses, issues),
     [statuses, issues]
@@ -269,11 +284,25 @@ export function KanbanBoardView({
         title={m.kanban_page_title()}
         description={m.kanban_page_description()}
         actions={
-          <BoardSettingsDialog
-            projectId={projectId}
-            orderedStatuses={statuses}
-            onReorderStatuses={handleReorderStatuses}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreateIssues && (
+              <CreateIssueDialog
+                organizationId={organizationId}
+                projectId={projectId}
+                onCreated={(issue) =>
+                  setFeedback({
+                    variant: "success",
+                    message: m.issue_create_success({ key: issue.key }),
+                  })
+                }
+              />
+            )}
+            <BoardSettingsDialog
+              projectId={projectId}
+              orderedStatuses={statuses}
+              onReorderStatuses={handleReorderStatuses}
+            />
+          </div>
         }
       />
 

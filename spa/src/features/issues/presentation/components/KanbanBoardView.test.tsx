@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
+import { UserContext } from "@/features/authentication"
+import { projectKeys } from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import type { UtcIsoString } from "@/shared/datetime"
 import { issueKeys } from "../../application/issue-keys"
@@ -125,5 +127,83 @@ describe("KanbanBoardView", () => {
     expect(html).toContain('data-testid="kanban-active-sprint"')
     expect(html).toContain("Sprint 1")
     expect(html).toContain("Deliver Kanban board")
+  })
+
+  it("shows the Add issue trigger for DEVELOPER+ members and hides it for EDITOR/VIEWER", () => {
+    const devClient = createSeededQueryClient()
+    devClient.setQueryData(issueKeys.statuses(11), STATUSES)
+    devClient.setQueryData(issueKeys.boardIssues(11, [], []), ISSUES)
+    devClient.setQueryData(projectKeys.members(11), [
+      {
+        id: 1,
+        projectId: 11,
+        member: { id: 42, email: "dev@example.com", username: "Dev" },
+        role: "DEVELOPER",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+    ])
+
+    const devHtml = renderToString(
+      <QueryClientProvider client={devClient}>
+        <UserContext.Provider
+          value={{
+            user: {
+              id: 42,
+              email: "dev@example.com",
+              username: "Dev",
+              roles: ["ROLE_USER"],
+              isVerified: true,
+            },
+            setUser: () => {},
+            isLoading: false,
+            isLoggingOut: false,
+            logout: async () => undefined,
+          }}
+        >
+          <KanbanBoardView organizationId={1} projectId={11} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+
+    expect(devHtml).toContain(m.issue_create_button())
+
+    const editorClient = createSeededQueryClient()
+    editorClient.setQueryData(issueKeys.statuses(11), STATUSES)
+    editorClient.setQueryData(issueKeys.boardIssues(11, [], []), ISSUES)
+    editorClient.setQueryData(projectKeys.members(11), [
+      {
+        id: 2,
+        projectId: 11,
+        member: { id: 42, email: "editor@example.com", username: "Editor" },
+        role: "EDITOR",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+    ])
+
+    const editorHtml = renderToString(
+      <QueryClientProvider client={editorClient}>
+        <UserContext.Provider
+          value={{
+            user: {
+              id: 42,
+              email: "editor@example.com",
+              username: "Editor",
+              roles: ["ROLE_USER"],
+              isVerified: true,
+            },
+            setUser: () => {},
+            isLoading: false,
+            isLoggingOut: false,
+            logout: async () => undefined,
+          }}
+        >
+          <KanbanBoardView organizationId={1} projectId={11} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+
+    expect(editorHtml).not.toContain(m.issue_create_button())
   })
 })

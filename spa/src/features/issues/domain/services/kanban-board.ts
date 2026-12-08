@@ -15,6 +15,14 @@ const EDIT_ISSUES_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
   "EDITOR",
 ])
 
+const CREATE_ISSUES_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
+  "CREATOR",
+  "PRODUCT_OWNER",
+  "ADMIN",
+  "SCRUM_MASTER",
+  "DEVELOPER",
+])
+
 export interface CanEditProjectIssuesParams {
   readonly projectMembers: readonly ProjectMember[]
   readonly currentUserId: number | null | undefined
@@ -114,6 +122,34 @@ export function canEditProjectIssues({
   }
 
   return EDIT_ISSUES_ROLES.has(membership.role)
+}
+
+export function canCreateProjectIssues({
+  projectMembers,
+  currentUserId,
+  currentUserRoles = [],
+  canManageOrganization = false,
+}: CanEditProjectIssuesParams): boolean {
+  if (currentUserRoles.includes("ROLE_ADMIN")) {
+    return true
+  }
+
+  if (canManageOrganization) {
+    return true
+  }
+
+  if (typeof currentUserId !== "number") {
+    return false
+  }
+
+  const membership = projectMembers.find(
+    (entry) => entry.member.id === currentUserId
+  )
+  if (!membership || membership.isBlocked || membership.role === null) {
+    return false
+  }
+
+  return CREATE_ISSUES_ROLES.has(membership.role)
 }
 
 export function orderIssueStatuses(

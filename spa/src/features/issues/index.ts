@@ -23,6 +23,7 @@ export {
 } from "./domain/services/estimated-time"
 export {
   applyOptimisticIssueStatusMove,
+  canCreateProjectIssues,
   canEditProjectIssues,
   findActiveProjectSprint,
   groupIssuesByStatus,
@@ -35,6 +36,10 @@ export {
 export { issueKeys } from "./application/issue-keys"
 
 // Presentation
+export {
+  CreateIssueDialog,
+  type CreateIssueDialogProps,
+} from "./presentation/components/CreateIssueDialog"
 export {
   KanbanBoardView,
   type KanbanBoardViewProps,

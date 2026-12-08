@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { CreateIssueDialog } from "@/features/issues"
 import { parseOrganizationId } from "@/features/organizations"
 import {
   ProjectDetailErrorState,
@@ -27,6 +28,15 @@ function ProjectDetailsRouteLayout() {
     <ProjectDetailsLayout
       organizationId={parsedOrgId}
       projectId={parsedProjectId}
+      renderPrimaryAction={({ compact }) => (
+        <CreateIssueDialog
+          organizationId={parsedOrgId}
+          projectId={parsedProjectId}
+          compact={compact}
+          fullWidth={!compact}
+          requireCreatePermission
+        />
+      )}
     >
       <Outlet />
     </ProjectDetailsLayout>
