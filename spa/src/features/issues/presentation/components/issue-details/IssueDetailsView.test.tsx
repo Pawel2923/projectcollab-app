@@ -1,0 +1,264 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { renderToString } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+import { UserContext } from "@/features/authentication"
+import { organizationKeys } from "@/features/organizations"
+import { projectKeys } from "@/features/projects"
+import { m } from "@/paraglide/messages"
+import type { UtcIsoString } from "@/shared/datetime"
+import { issueKeys } from "../../../application/issue-keys"
+import type {
+  IssueComment,
+  IssueDetail,
+  IssueStatus,
+  IssueType,
+} from "../../../domain/models/issue"
+import { formatIssuePriorityLabel } from "../../issue-labels"
+import { IssueDetailsForm } from "./IssueDetailsForm"
+import { IssueDetailsView } from "./IssueDetailsView"
+
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
+  Link: ({
+    to,
+    params,
+    children,
+    ...props
+  }: {
+    to: string
+    params?: Record<string, string>
+    children?: React.ReactNode
+    [key: string]: unknown
+  }) => {
+    const href = to.replace(
+      /\$(\w+)/g,
+      (_, key: string) => params?.[key] ?? `$${key}`
+    )
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    )
+  },
+}))
+
+function createSeededQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        staleTime: Infinity,
+      },
+    },
+  })
+}
+
+const SAMPLE_ISSUE: IssueDetail = {
+  id: 42,
+  iri: "/core-api/issues/42",
+  projectId: 11,
+  key: "WEB-42",
+  title: "Implement dedicated issue details page",
+  description: "Full edit forms, comments, and danger zone",
+  statusIri: "/core-api/issue_statuses/1",
+  statusId: 1,
+  typeIri: "/core-api/issue_types/1",
+  resolutionIri: null,
+  priority: "high",
+  estimatedMinutes: 120,
+  loggedMinutes: 60,
+  startDate: null,
+  endDate: null,
+  createdAt: "2026-12-01T10:00:00Z" as UtcIsoString,
+  updatedAt: "2026-12-02T10:00:00Z" as UtcIsoString,
+  reporter: {
+    id: 1,
+    iri: "/core-api/users/1",
+    email: "admin@example.com",
+    username: "Admin",
+  },
+  assignees: [],
+  isArchived: false,
+}
+
+const SAMPLE_STATUSES: readonly IssueStatus[] = [
+  { id: 1, iri: "/core-api/issue_statuses/1", value: "In Progress" },
+]
+
+const SAMPLE_TYPES: readonly IssueType[] = [
+  { id: 1, iri: "/core-api/issue_types/1", value: "Task" },
+]
+
+const SAMPLE_COMMENTS: readonly IssueComment[] = [
+  {
+    id: 9,
+    iri: "/core-api/comments/9",
+    content: "First comment on this issue",
+    createdAt: "2026-12-02T11:00:00Z" as UtcIsoString,
+    updatedAt: null,
+    isArchived: false,
+    commenter: {
+      id: 1,
+      iri: "/core-api/users/1",
+      email: "admin@example.com",
+      username: "Admin",
+    },
+  },
+]
+
+function seedQueries(
+  queryClient: QueryClient,
+  role: "ADMIN" | "DEVELOPER" | "MEMBER" | "VIEWER",
+  issue: IssueDetail = SAMPLE_ISSUE
+) {
+  queryClient.setQueryData(issueKeys.detail(issue.id), issue)
+  queryClient.setQueryData(issueKeys.statuses(11), SAMPLE_STATUSES)
+  queryClient.setQueryData(issueKeys.types(11), SAMPLE_TYPES)
+  queryClient.setQueryData(issueKeys.resolutions(11), [])
+  queryClient.setQueryData(issueKeys.comments(issue.id), SAMPLE_COMMENTS)
+  queryClient.setQueryData(projectKeys.members(11), [
+    {
+      id: 1,
+      projectId: 11,
+      member: { id: 1, email: "admin@example.com", username: "Admin" },
+      role,
+      isBlocked: false,
+      joinedAt: "2026-12-01T10:00:00Z" as UtcIsoString,
+    },
+  ])
+  queryClient.setQueryData(organizationKeys.members(1), [])
+}
+
+function renderView(queryClient: QueryClient) {
+  return renderToString(
+    <QueryClientProvider client={queryClient}>
+      <UserContext.Provider
+        value={{
+          user: {
+            id: 1,
+            email: "admin@example.com",
+            username: "Admin",
+            roles: ["ROLE_USER"],
+            isVerified: true,
+          },
+          setUser: () => {},
+          isLoading: false,
+          isLoggingOut: false,
+          logout: async () => undefined,
+        }}
+      >
+        <IssueDetailsView organizationId={1} projectId={11} issueId={42} />
+      </UserContext.Provider>
+    </QueryClientProvider>
+  )
+}
+
+describe("IssueDetailsView", () => {
+  it("renders a unified issue form, full-width comments after the form, and danger zone for project ADMIN", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "ADMIN")
+
+    const html = renderView(queryClient)
+
+    expect(html).toContain("WEB-42")
+    expect(html).toContain("Implement dedicated issue details page")
+    expect(html).toContain(m.issue_detail_title_label())
+    expect(html).toContain(m.issue_detail_description_label())
+    expect(html).toContain('rows="6"')
+    expect(html).toContain(m.issue_detail_status_label())
+    expect(html).toContain(m.issue_detail_save_changes())
+    expect(html).toContain(m.issue_comments_title())
+    expect(html).toContain("First comment on this issue")
+    expect(html).toContain(m.issue_danger_zone_title())
+
+    const formCloseIndex = html.indexOf("</form>")
+    const commentsIndex = html.indexOf(m.issue_comments_title())
+    const dangerZoneIndex = html.indexOf(m.issue_danger_zone_title())
+    expect(formCloseIndex).toBeGreaterThan(-1)
+    expect(commentsIndex).toBeGreaterThan(formCloseIndex)
+    expect(dangerZoneIndex).toBeGreaterThan(commentsIndex)
+  })
+
+  it("renders issue priority label once in header badge and once in priority select value", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "ADMIN")
+
+    const html = renderView(queryClient)
+    const priorityLabel = formatIssuePriorityLabel("high")
+    const occurrences = html.split(priorityLabel).length - 1
+
+    expect(occurrences).toBe(2)
+  })
+
+  it("renders Danger Zone for project DEVELOPER", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "DEVELOPER")
+
+    const html = renderView(queryClient)
+
+    expect(html).toContain(m.issue_detail_save_changes())
+    expect(html).toContain(m.issue_danger_zone_title())
+  })
+
+  it("renders read-only state and hides danger zone and comment composer for VIEWER", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "VIEWER")
+
+    const html = renderView(queryClient)
+
+    expect(html).toContain(m.issue_detail_read_only_notice())
+    expect(html).not.toContain(m.issue_danger_zone_title())
+    expect(html).not.toContain(m.issue_comment_add_submit())
+    expect(html).not.toContain(m.issue_detail_save_changes())
+  })
+
+  it("hides danger zone for MEMBER while still allowing comments", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "MEMBER")
+
+    const html = renderView(queryClient)
+
+    expect(html).not.toContain(m.issue_danger_zone_title())
+    expect(html).toContain(m.issue_comment_add_submit())
+    expect(html).not.toContain(m.issue_detail_save_changes())
+  })
+
+  it("renders left-column extension slots for linking, relations, and attachments below description", () => {
+    const queryClient = createSeededQueryClient()
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <IssueDetailsForm
+          projectId={11}
+          issue={SAMPLE_ISSUE}
+          statuses={SAMPLE_STATUSES}
+          types={SAMPLE_TYPES}
+          resolutions={[]}
+          projectMembers={[]}
+          canEdit={true}
+          linkingSlot={<div>Linking Slot Content</div>}
+          relationsSlot={<div>Relations Slot Content</div>}
+          attachmentsSlot={<div>Attachments Slot Content</div>}
+        />
+      </QueryClientProvider>
+    )
+
+    const descIndex = html.indexOf("issue-detail-description")
+    const linkingIndex = html.indexOf("Linking Slot Content")
+    const relationsIndex = html.indexOf("Relations Slot Content")
+    const attachmentsIndex = html.indexOf("Attachments Slot Content")
+
+    expect(descIndex).toBeGreaterThan(-1)
+    expect(linkingIndex).toBeGreaterThan(descIndex)
+    expect(relationsIndex).toBeGreaterThan(linkingIndex)
+    expect(attachmentsIndex).toBeGreaterThan(relationsIndex)
+  })
+
+  it("renders not-found error state when issue belongs to another project", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "ADMIN", { ...SAMPLE_ISSUE, projectId: 999 })
+
+    const html = renderView(queryClient)
+
+    expect(html).toContain(m.issue_detail_not_found_title())
+  })
+})

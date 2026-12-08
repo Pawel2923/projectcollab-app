@@ -1,7 +1,31 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { m } from "@/paraglide/messages"
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    to,
+    params,
+    children,
+    ...props
+  }: {
+    to: string
+    params?: Record<string, string>
+    children?: React.ReactNode
+    [key: string]: unknown
+  }) => {
+    const href = to.replace(
+      /\$(\w+)/g,
+      (_, key: string) => params?.[key] ?? `$${key}`
+    )
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    )
+  },
+}))
 import type { UtcIsoString } from "@/shared/datetime"
 import { projectKeys } from "../../application/project-keys"
 import { ProjectOverviewView } from "./ProjectOverviewView"

@@ -61,6 +61,21 @@ export interface BoardIssue {
   readonly isArchived: boolean
 }
 
+export interface IssueDetail extends BoardIssue {
+  readonly projectId: number
+  readonly updatedAt: UtcIsoString | null
+}
+
+export interface IssueComment {
+  readonly id: number
+  readonly iri: string
+  readonly content: string
+  readonly createdAt: UtcIsoString
+  readonly updatedAt: UtcIsoString | null
+  readonly isArchived: boolean
+  readonly commenter: IssueUserSummary | null
+}
+
 export type IssueSortField = "title" | "endDate" | "priority" | "createdAt"
 
 export type IssueSortDirection = "asc" | "desc"

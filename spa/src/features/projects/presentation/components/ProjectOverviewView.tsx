@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Link } from "@tanstack/react-router"
 import {
   AlertCircle,
   AlertTriangle,
@@ -29,7 +30,6 @@ import {
   TableRow,
 } from "@/shared/ui"
 import type { ProjectIssuePriority } from "../../domain/models/project"
-import { getLegacyProjectIssueUrl } from "../../domain/services/project-filtering"
 import {
   calculateProjectOverviewMetrics,
   formatTrackedDuration,
@@ -307,16 +307,17 @@ export function ProjectOverviewView({
                     {metrics.upcomingDeadlines.map((issue) => (
                       <TableRow key={issue.id}>
                         <TableCell className="font-medium">
-                          <a
-                            href={getLegacyProjectIssueUrl(
-                              organizationId,
-                              projectId,
-                              issue.id
-                            )}
+                          <Link
+                            to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
+                            params={{
+                              organizationId: String(organizationId),
+                              projectId: String(projectId),
+                              issueId: String(issue.id),
+                            }}
                             className="underline-offset-2 hover:underline"
                           >
                             {issue.key}
-                          </a>
+                          </Link>
                         </TableCell>
                         <TableCell>{issue.title}</TableCell>
                         <TableCell>
@@ -356,16 +357,17 @@ export function ProjectOverviewView({
                         key={issue.id}
                         className="flex items-center justify-between gap-2"
                       >
-                        <a
-                          href={getLegacyProjectIssueUrl(
-                            organizationId,
-                            projectId,
-                            issue.id
-                          )}
+                        <Link
+                          to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
+                          params={{
+                            organizationId: String(organizationId),
+                            projectId: String(projectId),
+                            issueId: String(issue.id),
+                          }}
                           className="truncate text-sm font-medium underline-offset-2 hover:underline"
                         >
                           {issue.title}
-                        </a>
+                        </Link>
                         <Badge variant="destructive">
                           {formatPriorityLabel(issue.priority)}
                         </Badge>
