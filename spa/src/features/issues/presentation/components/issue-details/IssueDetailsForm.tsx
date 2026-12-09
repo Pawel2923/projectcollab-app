@@ -53,6 +53,7 @@ export interface IssueDetailsFormProps {
   readonly linkingSlot?: React.ReactNode
   readonly relationsSlot?: React.ReactNode
   readonly attachmentsSlot?: React.ReactNode
+  readonly sprintsSlot?: React.ReactNode
 }
 
 const ALLOWED_FIELDS = [
@@ -132,6 +133,7 @@ export function IssueDetailsForm({
   linkingSlot,
   relationsSlot,
   attachmentsSlot,
+  sprintsSlot,
 }: IssueDetailsFormProps) {
   const [savedNotice, setSavedNotice] = React.useState(false)
   const updateMutation = useUpdateIssueMutation(projectId, issue.id)
@@ -266,7 +268,7 @@ export function IssueDetailsForm({
 
   return (
     <Card>
-      {/* Slot children (linkingSlot, relationsSlot, attachmentsSlot) render inside this form and must use type="button" triggers rather than nested <form> elements. */}
+      {/* Slot children (linkingSlot, relationsSlot, attachmentsSlot, sprintsSlot) render inside this form and must use type="button" triggers rather than nested <form> elements. */}
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
@@ -403,6 +405,10 @@ export function IssueDetailsForm({
                 canEdit={canEdit}
                 isDisabled={isDisabled}
               />
+
+              {sprintsSlot && (
+                <div data-slot="issue-sprints-slot">{sprintsSlot}</div>
+              )}
             </div>
           </div>
 

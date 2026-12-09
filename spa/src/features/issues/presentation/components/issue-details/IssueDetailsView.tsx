@@ -14,6 +14,7 @@ import {
   canDeleteProjectIssue,
 } from "../../../domain/services/issue-permissions"
 import { canEditProjectIssues } from "../../../domain/services/kanban-board"
+import { canManageProjectSprints } from "../../../domain/services/sprints"
 import {
   useIssueDetailQuery,
   useIssueDetailRealtimeSync,
@@ -22,6 +23,7 @@ import {
   useIssueResolutionsQuery,
   useIssueStatusesQuery,
   useIssueTypesQuery,
+  useProjectSprintsQuery,
 } from "../../hooks/use-issues"
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection"
 import { IssueCommentsSection } from "./IssueCommentsSection"
@@ -29,6 +31,7 @@ import { IssueDangerZoneCard } from "./IssueDangerZoneCard"
 import { IssueDetailErrorState } from "./IssueDetailErrorState"
 import { IssueDetailsForm } from "./IssueDetailsForm"
 import { IssueRelationsSection } from "./IssueRelationsSection"
+import { IssueSprintField } from "./IssueSprintField"
 
 export type IssueDetailSource = "board" | "list" | "sprints"
 
@@ -53,6 +56,7 @@ export function IssueDetailsView({
   const statusesQuery = useIssueStatusesQuery(projectId)
   const typesQuery = useIssueTypesQuery(projectId)
   const resolutionsQuery = useIssueResolutionsQuery(projectId)
+  const sprintsQuery = useProjectSprintsQuery(projectId)
   const projectMembersQuery = useProjectMembersQuery(projectId)
   const organizationMembersQuery = useOrganizationMembersQuery(organizationId)
 
@@ -76,6 +80,7 @@ export function IssueDetailsView({
   const canEdit = canEditProjectIssues(permissionContext)
   const canDelete = canDeleteProjectIssue(permissionContext)
   const canComment = canCreateIssueComment(permissionContext)
+  const canManageSprints = canManageProjectSprints(permissionContext)
 
   if (issueQuery.isLoading) {
     return (
@@ -122,6 +127,7 @@ export function IssueDetailsView({
   const statuses = statusesQuery.data ?? []
   const types = typesQuery.data ?? []
   const resolutions = resolutionsQuery.data ?? []
+  const sprints = sprintsQuery.data ?? []
   const projectMembers = projectMembersQuery.data ?? []
 
   return (
@@ -185,6 +191,16 @@ export function IssueDetailsView({
             issueIri={issue.iri}
             attachments={issue.attachments}
             canEdit={canEdit}
+          />
+        }
+        sprintsSlot={
+          <IssueSprintField
+            organizationId={organizationId}
+            projectId={projectId}
+            issue={issue}
+            sprints={sprints}
+            isLoadingSprints={sprintsQuery.isLoading}
+            canManageSprints={canManageSprints}
           />
         }
       />
