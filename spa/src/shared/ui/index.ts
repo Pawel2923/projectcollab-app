@@ -118,3 +118,9 @@ export {
   PopoverTrigger,
 } from "./popover"
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
+export {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "./accordion"
