@@ -6,7 +6,9 @@ import { issueKeys } from "../../application/issue-keys"
 import type { BoardIssue, IssueStatus } from "../../domain/models/issue"
 import {
   applyOptimisticBoardMoveToCache,
+  applyOptimisticReparentToCache,
   extractIssueIdFromMercurePayload,
+  invalidateQueriesForIssueReparent,
   invalidateQueriesForIssueStatusMove,
   invalidateQueriesForProjectIssueEvent,
 } from "./use-issues"
@@ -130,6 +132,7 @@ describe("issue cache invalidation after Kanban DnD and Mercure events", () => {
         createdAt: "2026-12-01T10:00:00Z" as UtcIsoString,
         reporter: null,
         assignees: [],
+        parentIssueIri: null,
         isArchived: false,
       },
     ]
@@ -147,5 +150,65 @@ describe("issue cache invalidation after Kanban DnD and Mercure events", () => {
     expect(previous).toEqual(initialIssues)
     expect(updated?.[0]?.statusId).toBe(3)
     expect(updated?.[0]?.statusIri).toBe("/core-api/issue_statuses/3")
+  })
+
+  it("applies optimistic reparenting synchronously to the board issues cache", () => {
+    const queryClient = new QueryClient()
+    const boardKey = issueKeys.boardIssues(2, [], [])
+    const initialIssues: readonly BoardIssue[] = [
+      {
+        id: 4,
+        iri: "/core-api/issues/4",
+        key: "D-4",
+        title: "Child issue",
+        description: null,
+        statusIri: "/core-api/issue_statuses/1",
+        statusId: 1,
+        typeIri: "/core-api/issue_types/1",
+        resolutionIri: null,
+        priority: "medium",
+        estimatedMinutes: null,
+        loggedMinutes: null,
+        startDate: null,
+        endDate: null,
+        createdAt: "2026-12-01T10:00:00Z" as UtcIsoString,
+        reporter: null,
+        assignees: [],
+        parentIssueIri: null,
+        isArchived: false,
+      },
+    ]
+
+    queryClient.setQueryData(boardKey, initialIssues)
+
+    const previous = applyOptimisticReparentToCache(
+      queryClient,
+      boardKey,
+      4,
+      "/core-api/issues/1"
+    )
+    const updated = queryClient.getQueryData<readonly BoardIssue[]>(boardKey)
+
+    expect(previous).toEqual(initialIssues)
+    expect(updated?.[0]?.parentIssueIri).toBe("/core-api/issues/1")
+  })
+
+  it("invalidates project issues, issue details, and project overview after reparenting", () => {
+    const queryClient = createQueryClientWithFreshQueries()
+
+    invalidateQueriesForIssueReparent(queryClient, 2)
+
+    expect(
+      queryClient.getQueryState(issueKeys.boardIssues(2, [], []))?.isInvalidated
+    ).toBe(true)
+    expect(queryClient.getQueryState(issueKeys.detail(4))?.isInvalidated).toBe(
+      true
+    )
+    expect(queryClient.getQueryState(issueKeys.detail(99))?.isInvalidated).toBe(
+      true
+    )
+    expect(
+      queryClient.getQueryState(projectKeys.overview(2))?.isInvalidated
+    ).toBe(true)
   })
 })

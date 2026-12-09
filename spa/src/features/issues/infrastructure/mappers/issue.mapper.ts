@@ -170,6 +170,9 @@ export class IssueMapper {
     const resolutionIri = dto.resolution
       ? resolveRefIri(dto.resolution, "resolutions") || null
       : null
+    const parentIssueIri = dto.parentIssue
+      ? resolveRefIri(dto.parentIssue, "issues") || null
+      : null
 
     const assignees = Object.freeze(
       (dto.assignees ?? [])
@@ -201,6 +204,7 @@ export class IssueMapper {
       createdAt: requireUtcIsoString(dto.createdAt, "createdAt"),
       reporter: mapUserSummary(dto.reporter),
       assignees,
+      parentIssueIri,
       isArchived: Boolean(dto.isArchived),
     })
   }

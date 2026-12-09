@@ -245,6 +245,7 @@ describe("issues application use cases", () => {
         createdAt: CREATED_AT,
         reporter: null,
         assignees: [],
+        parentIssueIri: null,
         isArchived: false,
       })
     )

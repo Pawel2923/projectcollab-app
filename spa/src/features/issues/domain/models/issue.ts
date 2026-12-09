@@ -58,6 +58,7 @@ export interface BoardIssue {
   readonly createdAt: UtcIsoString
   readonly reporter: IssueUserSummary | null
   readonly assignees: readonly IssueUserSummary[]
+  readonly parentIssueIri: string | null
   readonly isArchived: boolean
 }
 
