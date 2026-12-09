@@ -24,7 +24,6 @@ export {
   getLegacyProjectBoardUrl,
   getLegacyProjectIssueListUrl,
   getLegacyProjectIssueUrl,
-  getLegacyProjectSprintsUrl,
   normalizeProjectsPage,
   parseProjectId,
 } from "./domain/services/project-filtering"

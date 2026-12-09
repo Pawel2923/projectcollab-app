@@ -20,10 +20,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/ui"
-import {
-  generateProjectAcronym,
-  getLegacyProjectSprintsUrl,
-} from "../../domain/services/project-filtering"
+import { generateProjectAcronym } from "../../domain/services/project-filtering"
 
 const PROJECT_SIDE_NAV_STORAGE_KEY = "pc_project_sidenav_expanded"
 
@@ -86,7 +83,6 @@ export function ProjectSideNav({
   const projectIdParam = String(projectId)
   const acronym = projectName ? generateProjectAcronym(projectName) : ""
 
-  const legacySprintsUrl = getLegacyProjectSprintsUrl(organizationId, projectId)
   const spaNavItemBase =
     "flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
   const spaNavItemInactive =
@@ -198,13 +194,21 @@ export function ProjectSideNav({
               {m.project_nav_issues_list()}
             </span>
           </Link>
-          <a
-            href={legacySprintsUrl}
-            className={cn(mobileNavItemBase, mobileNavItemInactive)}
+          <Link
+            to="/organizations/$organizationId/projects/$projectId/sprints"
+            params={{ organizationId: orgIdParam, projectId: projectIdParam }}
+            className={mobileNavItemBase}
+            activeProps={{
+              className: mobileNavItemActive,
+              "aria-current": "page",
+            }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
+            }}
           >
             <RefreshCcw className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.project_nav_sprints()}</span>
-          </a>
+          </Link>
           {canManage && (
             <Link
               to="/organizations/$organizationId/projects/$projectId/settings"
@@ -410,20 +414,30 @@ export function ProjectSideNav({
             {renderDesktopItem(
               "sprints",
               m.project_nav_sprints(),
-              <a
-                href={legacySprintsUrl}
+              <Link
+                to="/organizations/$organizationId/projects/$projectId/sprints"
+                params={{
+                  organizationId: orgIdParam,
+                  projectId: projectIdParam,
+                }}
                 className={cn(
                   spaNavItemBase,
-                  spaNavItemInactive,
                   !isExpanded && "justify-center px-0"
                 )}
+                activeProps={{
+                  className: spaNavItemActive,
+                  "aria-current": "page",
+                }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
                 aria-label={!isExpanded ? m.project_nav_sprints() : undefined}
               >
                 <RefreshCcw className="size-4 shrink-0" aria-hidden="true" />
                 {isExpanded && (
                   <span className="truncate">{m.project_nav_sprints()}</span>
                 )}
-              </a>
+              </Link>
             )}
 
             {canManage &&
