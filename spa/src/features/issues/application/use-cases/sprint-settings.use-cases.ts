@@ -1,9 +1,10 @@
 import type { Result } from "@/shared/result"
 import type { IssueError } from "../../domain/errors/issue-error"
-import type { ProjectSprint } from "../../domain/models/issue"
+import type { BoardIssue, ProjectSprint } from "../../domain/models/issue"
 import type {
   CreateProjectSprintCommand,
   IssueGatewayPort,
+  UpdateSprintStatusCommand,
 } from "../../domain/ports/issue-gateway.port"
 import { issueGateway as defaultIssueGateway } from "../../infrastructure/adapters/http-issue-gateway"
 
@@ -81,6 +82,66 @@ export class SetActiveProjectSprintUseCase {
   }
 }
 
+export class UpdateProjectSprintStatusUseCase {
+  private readonly gateway: IssueGatewayPort
+
+  constructor(gateway: IssueGatewayPort = defaultIssueGateway) {
+    this.gateway = gateway
+  }
+
+  public execute(
+    command: UpdateSprintStatusCommand
+  ): Promise<Result<ProjectSprint, IssueError>> {
+    return this.gateway.updateSprintStatus(command)
+  }
+}
+
+export class ArchiveProjectSprintUseCase {
+  private readonly gateway: IssueGatewayPort
+
+  constructor(gateway: IssueGatewayPort = defaultIssueGateway) {
+    this.gateway = gateway
+  }
+
+  public execute(sprintId: number): Promise<Result<void, IssueError>> {
+    return this.gateway.archiveProjectSprint(sprintId)
+  }
+}
+
+export class ListSprintIssuesUseCase {
+  private readonly gateway: IssueGatewayPort
+
+  constructor(gateway: IssueGatewayPort = defaultIssueGateway) {
+    this.gateway = gateway
+  }
+
+  public execute(
+    projectId: number,
+    sprintIri: string
+  ): Promise<Result<readonly BoardIssue[], IssueError>> {
+    return this.gateway.listSprintIssues(projectId, sprintIri)
+  }
+}
+
+export class ListBacklogIssuesUseCase {
+  private readonly gateway: IssueGatewayPort
+
+  constructor(gateway: IssueGatewayPort = defaultIssueGateway) {
+    this.gateway = gateway
+  }
+
+  public execute(
+    projectId: number
+  ): Promise<Result<readonly BoardIssue[], IssueError>> {
+    return this.gateway.listBacklogIssues(projectId)
+  }
+}
+
 export const listProjectSprintsUseCase = new ListProjectSprintsUseCase()
 export const createProjectSprintUseCase = new CreateProjectSprintUseCase()
 export const setActiveProjectSprintUseCase = new SetActiveProjectSprintUseCase()
+export const updateProjectSprintStatusUseCase =
+  new UpdateProjectSprintStatusUseCase()
+export const archiveProjectSprintUseCase = new ArchiveProjectSprintUseCase()
+export const listSprintIssuesUseCase = new ListSprintIssuesUseCase()
+export const listBacklogIssuesUseCase = new ListBacklogIssuesUseCase()

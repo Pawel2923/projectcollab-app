@@ -110,6 +110,33 @@ export function buildIssueListTree(
   }
 }
 
+export function collectIssueSubtree(
+  rootIssue: BoardIssue,
+  issues: readonly BoardIssue[]
+): readonly BoardIssue[] {
+  const tree = buildIssueListTree([
+    ...issues.filter((issue) => issue.id !== rootIssue.id),
+    rootIssue,
+  ])
+  const subtree = [rootIssue]
+  const visited = new Set<string>([rootIssue.iri])
+
+  const visitChildren = (parentIri: string) => {
+    for (const child of tree.childrenByParentIri.get(parentIri) ?? []) {
+      if (visited.has(child.iri)) {
+        continue
+      }
+
+      visited.add(child.iri)
+      subtree.push(child)
+      visitChildren(child.iri)
+    }
+  }
+
+  visitChildren(rootIssue.iri)
+  return subtree
+}
+
 export function flattenVisibleIssueTree(
   tree: IssueListTree,
   expandedIssueIds: ReadonlySet<number>

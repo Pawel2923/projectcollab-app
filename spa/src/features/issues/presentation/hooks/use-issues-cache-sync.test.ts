@@ -133,6 +133,7 @@ describe("issue cache invalidation after Kanban DnD and Mercure events", () => {
         reporter: null,
         assignees: [],
         parentIssueIri: null,
+        sprintAssignments: [],
         isArchived: false,
       },
     ]
@@ -175,6 +176,7 @@ describe("issue cache invalidation after Kanban DnD and Mercure events", () => {
         reporter: null,
         assignees: [],
         parentIssueIri: null,
+        sprintAssignments: [],
         isArchived: false,
       },
     ]

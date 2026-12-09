@@ -11,6 +11,7 @@ import type {
   IssuePriority,
   IssueReference,
   IssueResolution,
+  IssueSprintAssignment,
   IssueStatus,
   IssueType,
   IssueUserSummary,
@@ -24,6 +25,7 @@ import type {
   ApiHydraCollectionDto,
   ApiIssueDto,
   ApiIssueReferenceDto,
+  ApiIssueSprintDto,
   ApiIssueStatusDto,
   ApiIssueTypeDto,
   ApiIssueUserDto,
@@ -152,6 +154,31 @@ function mapUserSummary(
   })
 }
 
+function mapIssueSprintAssignment(
+  raw: string | ApiIssueSprintDto
+): IssueSprintAssignment | null {
+  const id =
+    typeof raw === "string"
+      ? parseNumericIdFromRef(raw)
+      : typeof raw.id === "number"
+        ? raw.id
+        : parseNumericIdFromRef(raw["@id"])
+  const sprint = typeof raw === "string" ? undefined : raw.sprint
+  const sprintId = parseNumericIdFromRef(sprint)
+  const sprintIri = resolveRefIri(sprint, "sprints")
+
+  if (id <= 0 || sprintId <= 0 || sprintIri.length === 0) {
+    return null
+  }
+
+  return Object.freeze({
+    id,
+    sprintId,
+    sprintIri,
+    isArchived: typeof raw === "string" ? false : Boolean(raw.isArchived),
+  })
+}
+
 function requireUtcIsoString(raw: string, fieldName: string): UtcIsoString {
   const normalized = toUtcIsoString(raw)
   if (!normalized.ok) {
@@ -179,6 +206,11 @@ export class IssueMapper {
         .map((entry) => mapUserSummary(entry))
         .filter((entry): entry is IssueUserSummary => entry !== null)
     )
+    const sprintAssignments = Object.freeze(
+      (dto.issueSprints ?? [])
+        .map(mapIssueSprintAssignment)
+        .filter((entry): entry is IssueSprintAssignment => entry !== null)
+    )
 
     return Object.freeze({
       id: dto.id,
@@ -205,6 +237,7 @@ export class IssueMapper {
       reporter: mapUserSummary(dto.reporter),
       assignees,
       parentIssueIri,
+      sprintAssignments,
       isArchived: Boolean(dto.isArchived),
     })
   }
@@ -399,6 +432,8 @@ export class IssueMapper {
       isArchived: Boolean(dto.isArchived),
       startDate: asOptionalUtcIsoString(dto.startDate) ?? null,
       endDate: asOptionalUtcIsoString(dto.endDate) ?? null,
+      createdAt: asOptionalUtcIsoString(dto.createdAt) ?? null,
+      updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
     })
   }
 

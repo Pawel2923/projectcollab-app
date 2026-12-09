@@ -79,6 +79,7 @@ const ISSUES: readonly BoardIssue[] = [
       },
     ],
     parentIssueIri: null,
+    sprintAssignments: [],
     isArchived: false,
   },
 ]
