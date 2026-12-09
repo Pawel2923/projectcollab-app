@@ -12,6 +12,7 @@ import type {
   IssueDetail,
   IssueStatus,
   IssueType,
+  ProjectSprint,
 } from "../../../domain/models/issue"
 import { formatIssuePriorityLabel } from "../../issue-labels"
 import { IssueDetailsForm } from "./IssueDetailsForm"
@@ -135,6 +136,19 @@ const SAMPLE_TYPES: readonly IssueType[] = [
   { id: 1, iri: "/core-api/issue_types/1", value: "Task" },
 ]
 
+const SAMPLE_SPRINTS: readonly ProjectSprint[] = [
+  {
+    id: 5,
+    iri: "/core-api/sprints/5",
+    name: "Sprint 5",
+    goal: "Deliver sprint assignment",
+    status: "started",
+    isArchived: false,
+    startDate: "2026-12-01T10:00:00Z" as UtcIsoString,
+    endDate: "2026-12-15T10:00:00Z" as UtcIsoString,
+  },
+]
+
 const SAMPLE_COMMENTS: readonly IssueComment[] = [
   {
     id: 9,
@@ -161,6 +175,7 @@ function seedQueries(
   queryClient.setQueryData(issueKeys.statuses(11), SAMPLE_STATUSES)
   queryClient.setQueryData(issueKeys.types(11), SAMPLE_TYPES)
   queryClient.setQueryData(issueKeys.resolutions(11), [])
+  queryClient.setQueryData(issueKeys.sprints(11), SAMPLE_SPRINTS)
   queryClient.setQueryData(issueKeys.comments(issue.id), SAMPLE_COMMENTS)
   queryClient.setQueryData(projectKeys.members(11), [
     {
@@ -392,5 +407,45 @@ describe("IssueDetailsView", () => {
     const directHtml = renderWithSource(undefined)
     expect(directHtml).toContain(m.issue_detail_back_to_summary())
     expect(directHtml).toContain('href="/organizations/1/projects/11/summary"')
+  })
+
+  it("renders sprint assignment controls for ADMIN and read-only sprint display for DEVELOPER and VIEWER", () => {
+    const assignedIssue: IssueDetail = {
+      ...SAMPLE_ISSUE,
+      sprintAssignments: [
+        {
+          id: 99,
+          sprintId: 5,
+          sprintIri: "/core-api/sprints/5",
+          isArchived: false,
+        },
+      ],
+    }
+
+    const adminClient = createSeededQueryClient()
+    seedQueries(adminClient, "ADMIN", assignedIssue)
+    const adminHtml = renderView(adminClient)
+    expect(adminHtml).toContain("Sprint 5")
+    expect(adminHtml).toContain(m.issue_detail_sprint_change())
+    expect(adminHtml).toContain(
+      m.issue_detail_sprint_remove_aria({ name: "Sprint 5" })
+    )
+
+    const developerClient = createSeededQueryClient()
+    seedQueries(developerClient, "DEVELOPER", assignedIssue)
+    const developerHtml = renderView(developerClient)
+    expect(developerHtml).toContain("Sprint 5")
+    expect(developerHtml).toContain(m.issue_detail_save_changes())
+    expect(developerHtml).not.toContain(m.issue_detail_sprint_change())
+    expect(developerHtml).not.toContain(m.issue_detail_sprint_assign())
+    expect(developerHtml).not.toContain(
+      m.issue_detail_sprint_remove_aria({ name: "Sprint 5" })
+    )
+
+    const viewerClient = createSeededQueryClient()
+    seedQueries(viewerClient, "VIEWER", SAMPLE_ISSUE)
+    const viewerHtml = renderView(viewerClient)
+    expect(viewerHtml).toContain(m.issue_detail_sprint_unassigned())
+    expect(viewerHtml).not.toContain(m.issue_detail_sprint_assign())
   })
 })
