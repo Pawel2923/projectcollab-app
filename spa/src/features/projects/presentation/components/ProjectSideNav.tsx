@@ -22,7 +22,6 @@ import {
 } from "@/shared/ui"
 import {
   generateProjectAcronym,
-  getLegacyProjectIssueListUrl,
   getLegacyProjectSprintsUrl,
 } from "../../domain/services/project-filtering"
 
@@ -87,7 +86,6 @@ export function ProjectSideNav({
   const projectIdParam = String(projectId)
   const acronym = projectName ? generateProjectAcronym(projectName) : ""
 
-  const legacyListUrl = getLegacyProjectIssueListUrl(organizationId, projectId)
   const legacySprintsUrl = getLegacyProjectSprintsUrl(organizationId, projectId)
   const spaNavItemBase =
     "flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
@@ -183,15 +181,23 @@ export function ProjectSideNav({
             <Kanban className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">{m.project_nav_kanban()}</span>
           </Link>
-          <a
-            href={legacyListUrl}
-            className={cn(mobileNavItemBase, mobileNavItemInactive)}
+          <Link
+            to="/organizations/$organizationId/projects/$projectId/list"
+            params={{ organizationId: orgIdParam, projectId: projectIdParam }}
+            className={mobileNavItemBase}
+            activeProps={{
+              className: mobileNavItemActive,
+              "aria-current": "page",
+            }}
+            inactiveProps={{
+              className: mobileNavItemInactive,
+            }}
           >
             <ListTodo className="size-4" aria-hidden="true" />
             <span className="whitespace-nowrap">
               {m.project_nav_issues_list()}
             </span>
-          </a>
+          </Link>
           <a
             href={legacySprintsUrl}
             className={cn(mobileNavItemBase, mobileNavItemInactive)}
@@ -371,13 +377,23 @@ export function ProjectSideNav({
             {renderDesktopItem(
               "issues-list",
               m.project_nav_issues_list(),
-              <a
-                href={legacyListUrl}
+              <Link
+                to="/organizations/$organizationId/projects/$projectId/list"
+                params={{
+                  organizationId: orgIdParam,
+                  projectId: projectIdParam,
+                }}
                 className={cn(
                   spaNavItemBase,
-                  spaNavItemInactive,
                   !isExpanded && "justify-center px-0"
                 )}
+                activeProps={{
+                  className: spaNavItemActive,
+                  "aria-current": "page",
+                }}
+                inactiveProps={{
+                  className: spaNavItemInactive,
+                }}
                 aria-label={
                   !isExpanded ? m.project_nav_issues_list() : undefined
                 }
@@ -388,7 +404,7 @@ export function ProjectSideNav({
                     {m.project_nav_issues_list()}
                   </span>
                 )}
-              </a>
+              </Link>
             )}
 
             {renderDesktopItem(

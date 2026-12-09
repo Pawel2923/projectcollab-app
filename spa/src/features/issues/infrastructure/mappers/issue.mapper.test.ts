@@ -129,4 +129,35 @@ describe("IssueMapper (details & comments)", () => {
     expect(comments[0]?.commenter?.id).toBe(5)
     expect(comments[0]?.updatedAt).toBe("2026-05-01T11:00:00Z")
   })
+
+  it("maps parentIssueIri on BoardIssue from string IRI, embedded object, or null", () => {
+    const withStringParent = IssueMapper.toBoardIssue({
+      id: 1,
+      key: "APP-1",
+      title: "Child from string",
+      status: "/core-api/issue_statuses/1",
+      createdAt: "2026-05-01T08:00:00Z",
+      parentIssue: "/core-api/issues/10",
+    })
+    const withObjectParent = IssueMapper.toBoardIssue({
+      id: 2,
+      key: "APP-2",
+      title: "Child from object",
+      status: "/core-api/issue_statuses/1",
+      createdAt: "2026-05-01T08:00:00Z",
+      parentIssue: { "@id": "/core-api/issues/20", id: 20 },
+    })
+    const withoutParent = IssueMapper.toBoardIssue({
+      id: 3,
+      key: "APP-3",
+      title: "Top level",
+      status: "/core-api/issue_statuses/1",
+      createdAt: "2026-05-01T08:00:00Z",
+      parentIssue: null,
+    })
+
+    expect(withStringParent.parentIssueIri).toBe("/core-api/issues/10")
+    expect(withObjectParent.parentIssueIri).toBe("/core-api/issues/20")
+    expect(withoutParent.parentIssueIri).toBeNull()
+  })
 })

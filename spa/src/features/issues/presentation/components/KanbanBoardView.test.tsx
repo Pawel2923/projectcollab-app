@@ -78,6 +78,7 @@ const ISSUES: readonly BoardIssue[] = [
         username: "Anna",
       },
     ],
+    parentIssueIri: null,
     isArchived: false,
   },
 ]

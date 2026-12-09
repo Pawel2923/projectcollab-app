@@ -58,6 +58,7 @@ const sampleIssue: IssueDetail = {
   updatedAt: "2026-01-02T10:00:00Z" as UtcIsoString,
   reporter: null,
   assignees: [],
+  parentIssueIri: null,
   isArchived: false,
   parentIssue: null,
   children: [],

@@ -78,6 +78,7 @@ const SAMPLE_ISSUE: IssueDetail = {
     username: "Admin",
   },
   assignees: [],
+  parentIssueIri: "/core-api/issues/10",
   isArchived: false,
   parentIssue: {
     id: 10,
@@ -341,5 +342,54 @@ describe("IssueDetailsView", () => {
     const html = renderView(queryClient)
 
     expect(html).toContain(m.issue_detail_not_found_title())
+  })
+
+  it("navigates back to board, list, sprints, or summary depending on entry source", () => {
+    const queryClient = createSeededQueryClient()
+    seedQueries(queryClient, "ADMIN")
+
+    const renderWithSource = (from?: "board" | "list" | "sprints") =>
+      renderToString(
+        <UserContext.Provider
+          value={{
+            user: {
+              id: 1,
+              email: "admin@example.com",
+              username: "Admin",
+              roles: ["ROLE_USER"],
+              isVerified: true,
+            },
+            setUser: () => {},
+            isLoading: false,
+            isLoggingOut: false,
+            logout: async () => undefined,
+          }}
+        >
+          <QueryClientProvider client={queryClient}>
+            <IssueDetailsView
+              organizationId={1}
+              projectId={11}
+              issueId={42}
+              from={from}
+            />
+          </QueryClientProvider>
+        </UserContext.Provider>
+      )
+
+    const boardHtml = renderWithSource("board")
+    expect(boardHtml).toContain(m.issue_detail_back_to_board())
+    expect(boardHtml).toContain('href="/organizations/1/projects/11/table"')
+
+    const listHtml = renderWithSource("list")
+    expect(listHtml).toContain(m.issue_detail_back_to_list())
+    expect(listHtml).toContain('href="/organizations/1/projects/11/list"')
+
+    const sprintsHtml = renderWithSource("sprints")
+    expect(sprintsHtml).toContain(m.issue_detail_back_to_sprints())
+    expect(sprintsHtml).toContain('href="/organizations/1/projects/11/sprints"')
+
+    const directHtml = renderWithSource(undefined)
+    expect(directHtml).toContain(m.issue_detail_back_to_summary())
+    expect(directHtml).toContain('href="/organizations/1/projects/11/summary"')
   })
 })

@@ -49,6 +49,7 @@ describe("CreateIssueForm", () => {
               createdAt: "2026-12-07T10:00:00Z" as never,
               reporter: null,
               assignees: [],
+              parentIssueIri: null,
               isArchived: false,
             })
           }
