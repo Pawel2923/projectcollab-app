@@ -6,10 +6,7 @@ import {
   canManageOrganization,
   useOrganizationMembersQuery,
 } from "@/features/organizations"
-import {
-  getLegacyProjectSprintsUrl,
-  useProjectMembersQuery,
-} from "@/features/projects"
+import { useProjectMembersQuery } from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
 import {
@@ -130,49 +127,39 @@ export function IssueDetailsView({
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 md:p-6">
       <div>
-        {from === "sprints" ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 px-2 text-muted-foreground"
-            render={
-              <a href={getLegacyProjectSprintsUrl(organizationId, projectId)} />
-            }
-          >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
-            <span>{m.issue_detail_back_to_sprints()}</span>
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 px-2 text-muted-foreground"
-            render={
-              <Link
-                to={
-                  from === "board"
-                    ? "/organizations/$organizationId/projects/$projectId/table"
-                    : from === "list"
-                      ? "/organizations/$organizationId/projects/$projectId/list"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2 text-muted-foreground"
+          render={
+            <Link
+              to={
+                from === "board"
+                  ? "/organizations/$organizationId/projects/$projectId/table"
+                  : from === "list"
+                    ? "/organizations/$organizationId/projects/$projectId/list"
+                    : from === "sprints"
+                      ? "/organizations/$organizationId/projects/$projectId/sprints"
                       : "/organizations/$organizationId/projects/$projectId/summary"
-                }
-                params={{
-                  organizationId: String(organizationId),
-                  projectId: String(projectId),
-                }}
-              />
-            }
-          >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
-            <span>
-              {from === "board"
-                ? m.issue_detail_back_to_board()
-                : from === "list"
-                  ? m.issue_detail_back_to_list()
+              }
+              params={{
+                organizationId: String(organizationId),
+                projectId: String(projectId),
+              }}
+            />
+          }
+        >
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          <span>
+            {from === "board"
+              ? m.issue_detail_back_to_board()
+              : from === "list"
+                ? m.issue_detail_back_to_list()
+                : from === "sprints"
+                  ? m.issue_detail_back_to_sprints()
                   : m.issue_detail_back_to_summary()}
-            </span>
-          </Button>
-        )}
+          </span>
+        </Button>
       </div>
 
       <IssueDetailsForm
