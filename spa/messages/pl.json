@@ -1022,5 +1022,14 @@
   "sprints_product_backlog_error": "Nie udało się załadować backlogu produktu.",
   "sprints_loading": "Ładowanie sprintów...",
   "sprints_load_error_title": "Nie udało się załadować sprintów",
-  "sprints_load_error_description": "Wystąpił błąd podczas ładowania sprintów projektu. Spróbuj ponownie."
+  "sprints_load_error_description": "Wystąpił błąd podczas ładowania sprintów projektu. Spróbuj ponownie.",
+  "issue_detail_sprint_label": "Sprint",
+  "issue_detail_sprint_unassigned": "Product Backlog",
+  "issue_detail_sprint_assign": "Przypisz do sprintu",
+  "issue_detail_sprint_change": "Zmień sprint",
+  "issue_detail_sprint_search_placeholder": "Szukaj sprintu...",
+  "issue_detail_sprint_empty_assignable": "Brak dostępnych sprintów do przypisania.",
+  "issue_detail_sprint_move_to_backlog": "Przenieś do backlogu produktu",
+  "issue_detail_sprint_remove_aria": "Usuń ze sprintu {name}",
+  "issue_detail_sprint_loading": "Ładowanie sprintów..."
 }
