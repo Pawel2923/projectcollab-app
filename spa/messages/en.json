@@ -1022,5 +1022,14 @@
   "sprints_product_backlog_error": "Failed to load product backlog.",
   "sprints_loading": "Loading sprints...",
   "sprints_load_error_title": "Unable to load sprints",
-  "sprints_load_error_description": "Something went wrong while loading project sprints. Please try again."
+  "sprints_load_error_description": "Something went wrong while loading project sprints. Please try again.",
+  "issue_detail_sprint_label": "Sprint",
+  "issue_detail_sprint_unassigned": "Product Backlog",
+  "issue_detail_sprint_assign": "Assign to sprint",
+  "issue_detail_sprint_change": "Change sprint",
+  "issue_detail_sprint_search_placeholder": "Search sprints...",
+  "issue_detail_sprint_empty_assignable": "No assignable sprints available.",
+  "issue_detail_sprint_move_to_backlog": "Move to Product Backlog",
+  "issue_detail_sprint_remove_aria": "Remove from sprint {name}",
+  "issue_detail_sprint_loading": "Loading sprints..."
 }
