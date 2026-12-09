@@ -106,6 +106,7 @@ const ISSUES: readonly BoardIssue[] = [
       },
     ],
     parentIssueIri: null,
+    sprintAssignments: [],
     isArchived: false,
   },
   {
@@ -127,6 +128,7 @@ const ISSUES: readonly BoardIssue[] = [
     reporter: null,
     assignees: [],
     parentIssueIri: "/core-api/issues/101",
+    sprintAssignments: [],
     isArchived: false,
   },
 ]

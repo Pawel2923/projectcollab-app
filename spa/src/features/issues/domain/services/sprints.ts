@@ -69,6 +69,13 @@ export function canActivateSprintStatus(
   return !hasActiveSprint || sprint.status === "started"
 }
 
+export function canAssignIssuesToSprint(sprint: ProjectSprint): boolean {
+  return (
+    !sprint.isArchived &&
+    (sprint.status === "created" || sprint.status === "started")
+  )
+}
+
 export function canManageProjectSprints({
   projectMembers,
   currentUserId,

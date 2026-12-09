@@ -42,6 +42,13 @@ export interface ProjectSprint {
   readonly updatedAt?: UtcIsoString | null
 }
 
+export interface IssueSprintAssignment {
+  readonly id: number
+  readonly sprintId: number
+  readonly sprintIri: string
+  readonly isArchived: boolean
+}
+
 export interface BoardIssue {
   readonly id: number
   readonly iri: string
@@ -61,6 +68,7 @@ export interface BoardIssue {
   readonly reporter: IssueUserSummary | null
   readonly assignees: readonly IssueUserSummary[]
   readonly parentIssueIri: string | null
+  readonly sprintAssignments: readonly IssueSprintAssignment[]
   readonly isArchived: boolean
 }
 

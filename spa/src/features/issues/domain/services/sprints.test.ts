@@ -3,6 +3,7 @@ import type { ProjectMember, ProjectRoleValue } from "@/features/projects"
 import type { UtcIsoString } from "@/shared/datetime"
 import type { ProjectSprint } from "../models/issue"
 import {
+  canAssignIssuesToSprint,
   canActivateSprintStatus,
   canManageProjectSprints,
   hasActiveProjectSprint,
@@ -106,6 +107,25 @@ describe("canActivateSprintStatus", () => {
     expect(canActivateSprintStatus(created, true)).toBe(false)
     expect(canActivateSprintStatus(started, true)).toBe(true)
     expect(canActivateSprintStatus(archived, false)).toBe(false)
+  })
+})
+
+describe("canAssignIssuesToSprint", () => {
+  it("allows created and active sprints but rejects completed or archived sprints", () => {
+    expect(canAssignIssuesToSprint(makeSprint({ status: "created" }))).toBe(
+      true
+    )
+    expect(canAssignIssuesToSprint(makeSprint({ status: "started" }))).toBe(
+      true
+    )
+    expect(canAssignIssuesToSprint(makeSprint({ status: "completed" }))).toBe(
+      false
+    )
+    expect(
+      canAssignIssuesToSprint(
+        makeSprint({ status: "started", isArchived: true })
+      )
+    ).toBe(false)
   })
 })
 
