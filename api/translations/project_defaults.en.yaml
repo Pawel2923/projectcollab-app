@@ -1,0 +1,15 @@
+project_defaults:
+    statuses:
+        todo: 'To Do'
+        in_progress: 'In Progress'
+        done: 'Done'
+    types:
+        task: 'Task'
+        subtask: 'Subtask'
+        bug: 'Bug'
+    resolutions:
+        implemented: 'Implemented'
+        abandoned: 'Abandoned'
+        duplicate: 'Duplicate'
+        wont_fix: "Won't Fix"
+        cannot_reproduce: 'Cannot Reproduce'

@@ -96,6 +96,9 @@ class Project
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $nameAbbreviation = null;
 
+    #[Groups(['project:create'])]
+    private ?string $locale = null;
+
     public function __construct()
     {
         $this->sprints = new ArrayCollection();
@@ -255,6 +258,18 @@ class Project
     public function setNameAbbreviation(?string $nameAbbreviation): static
     {
         $this->nameAbbreviation = $nameAbbreviation;
+
+        return $this;
+    }
+
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?string $locale): static
+    {
+        $this->locale = $locale;
 
         return $this;
     }
