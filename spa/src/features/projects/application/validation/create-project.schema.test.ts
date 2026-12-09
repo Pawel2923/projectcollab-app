@@ -33,4 +33,29 @@ describe("createProjectSchema", () => {
       )
     }
   })
+
+  it("accepts optional supported locale and rejects unsupported locale", () => {
+    const withEnglish = createProjectSchema.safeParse({
+      name: "Web Platform",
+      locale: "en",
+    })
+    expect(withEnglish.success).toBe(true)
+    if (withEnglish.success) {
+      expect(withEnglish.data.locale).toBe("en")
+    }
+
+    const withOmittedLocale = createProjectSchema.safeParse({
+      name: "Web Platform",
+    })
+    expect(withOmittedLocale.success).toBe(true)
+    if (withOmittedLocale.success) {
+      expect(withOmittedLocale.data.locale).toBeUndefined()
+    }
+
+    const withUnsupported = createProjectSchema.safeParse({
+      name: "Web Platform",
+      locale: "de",
+    })
+    expect(withUnsupported.success).toBe(false)
+  })
 })

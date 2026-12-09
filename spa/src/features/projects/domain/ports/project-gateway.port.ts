@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/shared/i18n"
 import type { Result } from "@/shared/result"
 import type {
   CreateProjectError,
@@ -21,6 +22,7 @@ export interface ListOrganizationProjectsParams {
 export interface CreateProjectCommand {
   readonly organizationId: number
   readonly name: string
+  readonly locale?: AppLocale
 }
 
 export interface UpdateProjectNameCommand {
