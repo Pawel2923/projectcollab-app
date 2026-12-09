@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest"
 import type { ProjectMember, ProjectRoleValue } from "@/features/projects"
 import type { UtcIsoString } from "@/shared/datetime"
-import type { ProjectSprint } from "../models/issue"
+import type { IssueSprintAssignment, ProjectSprint } from "../models/issue"
 import {
   canAssignIssuesToSprint,
   canActivateSprintStatus,
   canManageProjectSprints,
+  getAssignableProjectSprints,
   hasActiveProjectSprint,
+  resolveIssueAssignedSprint,
   segregateSprintsByStatus,
 } from "./sprints"
 
@@ -194,5 +196,144 @@ describe("canManageProjectSprints", () => {
         currentUserId: 5,
       })
     ).toBe(false)
+  })
+})
+
+function makeAssignment(
+  overrides: Partial<IssueSprintAssignment> = {}
+): IssueSprintAssignment {
+  return {
+    id: 100,
+    sprintId: 1,
+    sprintIri: "/core-api/sprints/1",
+    isArchived: false,
+    ...overrides,
+  }
+}
+
+describe("resolveIssueAssignedSprint", () => {
+  it("returns null when an issue has no active non-archived sprint assignments", () => {
+    const activeSprint = makeSprint({ id: 1, status: "started" })
+    const archivedSprint = makeSprint({
+      id: 2,
+      iri: "/core-api/sprints/2",
+      status: "started",
+      isArchived: true,
+    })
+
+    expect(resolveIssueAssignedSprint([], [activeSprint])).toBeNull()
+    expect(
+      resolveIssueAssignedSprint(
+        [makeAssignment({ sprintId: 1, isArchived: true })],
+        [activeSprint]
+      )
+    ).toBeNull()
+    expect(
+      resolveIssueAssignedSprint(
+        [makeAssignment({ sprintId: 2, sprintIri: "/core-api/sprints/2" })],
+        [archivedSprint]
+      )
+    ).toBeNull()
+  })
+
+  it("resolves an assigned sprint including completed non-archived sprints", () => {
+    const completedSprint = makeSprint({
+      id: 3,
+      iri: "/core-api/sprints/3",
+      name: "Sprint 3",
+      status: "completed",
+    })
+
+    expect(
+      resolveIssueAssignedSprint(
+        [makeAssignment({ sprintId: 3, sprintIri: "/core-api/sprints/3" })],
+        [completedSprint]
+      )
+    ).toEqual(completedSprint)
+  })
+
+  it("prioritizes started over created over completed when multiple non-archived assignments exist", () => {
+    const completed = makeSprint({
+      id: 1,
+      iri: "/core-api/sprints/1",
+      status: "completed",
+    })
+    const created = makeSprint({
+      id: 2,
+      iri: "/core-api/sprints/2",
+      status: "created",
+    })
+    const started = makeSprint({
+      id: 3,
+      iri: "/core-api/sprints/3",
+      status: "started",
+    })
+
+    expect(
+      resolveIssueAssignedSprint(
+        [
+          makeAssignment({ id: 10, sprintId: 1, sprintIri: completed.iri }),
+          makeAssignment({ id: 11, sprintId: 2, sprintIri: created.iri }),
+          makeAssignment({ id: 12, sprintId: 3, sprintIri: started.iri }),
+        ],
+        [completed, created, started]
+      )
+    ).toEqual(started)
+
+    expect(
+      resolveIssueAssignedSprint(
+        [
+          makeAssignment({ id: 10, sprintId: 1, sprintIri: completed.iri }),
+          makeAssignment({ id: 11, sprintId: 2, sprintIri: created.iri }),
+        ],
+        [completed, created]
+      )
+    ).toEqual(created)
+  })
+})
+
+describe("getAssignableProjectSprints", () => {
+  it("returns only non-archived started and created sprints with started sprints first", () => {
+    const createdFirst = makeSprint({
+      id: 1,
+      iri: "/core-api/sprints/1",
+      name: "Planned A",
+      status: "created",
+    })
+    const completed = makeSprint({
+      id: 2,
+      iri: "/core-api/sprints/2",
+      name: "Completed",
+      status: "completed",
+    })
+    const started = makeSprint({
+      id: 3,
+      iri: "/core-api/sprints/3",
+      name: "Active",
+      status: "started",
+    })
+    const archived = makeSprint({
+      id: 4,
+      iri: "/core-api/sprints/4",
+      name: "Archived",
+      status: "created",
+      isArchived: true,
+    })
+    const createdSecond = makeSprint({
+      id: 5,
+      iri: "/core-api/sprints/5",
+      name: "Planned B",
+      status: "created",
+    })
+
+    expect(
+      getAssignableProjectSprints([
+        createdFirst,
+        completed,
+        started,
+        archived,
+        createdSecond,
+      ])
+    ).toEqual([started, createdFirst, createdSecond])
   })
 })

@@ -1,5 +1,9 @@
 import type { ProjectRoleValue } from "@/features/projects"
-import type { ProjectSprint } from "../models/issue"
+import type {
+  IssueSprintAssignment,
+  ProjectSprint,
+  SprintStatus,
+} from "../models/issue"
 import type { IssuePermissionContext } from "./issue-permissions"
 
 const MANAGE_SPRINTS_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
@@ -74,6 +78,66 @@ export function canAssignIssuesToSprint(sprint: ProjectSprint): boolean {
     !sprint.isArchived &&
     (sprint.status === "created" || sprint.status === "started")
   )
+}
+
+const SPRINT_STATUS_PRIORITY: Readonly<Record<SprintStatus, number>> = {
+  started: 0,
+  created: 1,
+  completed: 2,
+}
+
+export function resolveIssueAssignedSprint(
+  sprintAssignments: readonly IssueSprintAssignment[],
+  sprints: readonly ProjectSprint[]
+): ProjectSprint | null {
+  let bestMatch: ProjectSprint | null = null
+
+  for (const assignment of sprintAssignments) {
+    if (assignment.isArchived) {
+      continue
+    }
+
+    const sprint = sprints.find(
+      (candidate) =>
+        !candidate.isArchived &&
+        (candidate.id === assignment.sprintId ||
+          candidate.iri === assignment.sprintIri)
+    )
+    if (!sprint) {
+      continue
+    }
+
+    if (
+      bestMatch === null ||
+      SPRINT_STATUS_PRIORITY[sprint.status] <
+        SPRINT_STATUS_PRIORITY[bestMatch.status]
+    ) {
+      bestMatch = sprint
+    }
+  }
+
+  return bestMatch
+}
+
+export function getAssignableProjectSprints(
+  sprints: readonly ProjectSprint[]
+): readonly ProjectSprint[] {
+  const started: ProjectSprint[] = []
+  const created: ProjectSprint[] = []
+
+  for (const sprint of sprints) {
+    if (!canAssignIssuesToSprint(sprint)) {
+      continue
+    }
+
+    if (sprint.status === "started") {
+      started.push(sprint)
+    } else {
+      created.push(sprint)
+    }
+  }
+
+  return Object.freeze([...started, ...created])
 }
 
 export function canManageProjectSprints({
