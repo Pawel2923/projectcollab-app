@@ -14,9 +14,15 @@ import {
   listSprintIssuesUseCase,
   updateProjectSprintStatusUseCase,
 } from "../../application/use-cases/sprint-settings.use-cases"
+import { moveIssueToSprintUseCase } from "../../application/use-cases/move-issue-to-sprint.use-case"
+import type { MoveIssueToSprintCommand } from "../../application/use-cases/move-issue-to-sprint.use-case"
 import type { IssueError } from "../../domain/errors/issue-error"
 import type { BoardIssue, ProjectSprint } from "../../domain/models/issue"
 import type { UpdateSprintStatusCommand } from "../../domain/ports/issue-gateway.port"
+import {
+  applyOptimisticSprintAssignment,
+  restoreOptimisticSprintAssignment,
+} from "./sprint-assignment-cache"
 
 export function useSprintIssuesQuery(
   projectId: number,
@@ -50,6 +56,48 @@ export function useBacklogIssuesQuery(
         throw result.error
       }
       return result.value
+    },
+  })
+}
+
+export function useMoveIssueToSprintMutation(
+  projectId: number
+): UseMutationResult<
+  Result<void, IssueError>,
+  unknown,
+  MoveIssueToSprintCommand
+> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (command) => moveIssueToSprintUseCase.execute(command),
+    onMutate: async (command) => {
+      await Promise.all([
+        queryClient.cancelQueries({
+          queryKey: issueKeys.projectIssues(projectId),
+        }),
+        queryClient.cancelQueries({
+          queryKey: issueKeys.details(),
+        }),
+      ])
+      return applyOptimisticSprintAssignment(queryClient, command)
+    },
+    onSuccess: (result, _command, snapshot) => {
+      if (!result.ok && snapshot) {
+        restoreOptimisticSprintAssignment(queryClient, snapshot)
+      }
+    },
+    onError: (_error, _command, snapshot) => {
+      if (snapshot) {
+        restoreOptimisticSprintAssignment(queryClient, snapshot)
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: issueKeys.projectIssues(projectId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: issueKeys.details(),
+      })
     },
   })
 }

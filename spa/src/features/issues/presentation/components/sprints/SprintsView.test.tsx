@@ -137,6 +137,7 @@ function makeIssue(overrides: Partial<BoardIssue> = {}): BoardIssue {
     reporter: null,
     assignees: [],
     parentIssueIri: null,
+    sprintAssignments: [],
     isArchived: false,
     ...overrides,
   }
@@ -254,6 +255,34 @@ describe("SprintsView", () => {
     expect(html).toContain(m.sprints_activate_button())
   })
 
+  it("shows sprint drag handles and enabled targets to sprint managers", () => {
+    const html = renderSprintsView({
+      sprints: [
+        ACTIVE_SPRINT,
+        CREATED_SPRINT,
+        COMPLETED_SPRINT,
+        ARCHIVED_SPRINT,
+      ],
+      sprintIssuesBySprintId: {
+        5: [makeIssue({ id: 101, key: "WEB-1" })],
+        6: [],
+        7: [],
+        8: [],
+      },
+      backlogIssues: [makeIssue({ id: 202, key: "WEB-2" })],
+      role: "SCRUM_MASTER",
+    })
+
+    expect(html).toContain(m.sprints_issue_drag_handle_aria({ key: "WEB-1" }))
+    expect(html).toContain(m.sprints_issue_drag_handle_aria({ key: "WEB-2" }))
+    expect(html).toContain('data-sprint-drop-target="5"')
+    expect(html).toContain('data-sprint-drop-target="6"')
+    expect(html).toContain('data-drop-enabled="true"')
+    expect(html).toMatch(
+      /data-testid="product-backlog-drop-target" data-drop-enabled="true"/
+    )
+  })
+
   it("hides sprint creation, activation, status select, and actions menu for VIEWER role", () => {
     const html = renderSprintsView({
       sprints: [CREATED_SPRINT],
@@ -268,6 +297,12 @@ describe("SprintsView", () => {
     expect(html).not.toContain(m.sprints_activate_button())
     expect(html).not.toContain(m.sprints_status_select_aria())
     expect(html).not.toContain(m.sprints_actions_menu_aria())
+    expect(html).toMatch(
+      /data-testid="product-backlog-drop-target" data-drop-enabled="false"/
+    )
+    expect(html).not.toContain(
+      m.sprints_issue_drag_handle_aria({ key: "WEB-1" })
+    )
   })
 
   it("renders empty sprints message while still displaying product backlog", () => {

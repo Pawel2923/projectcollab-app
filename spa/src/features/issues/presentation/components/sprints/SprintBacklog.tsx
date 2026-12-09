@@ -14,6 +14,7 @@ export interface SprintBacklogProps {
   readonly organizationId: number
   readonly projectId: number
   readonly sprint: ProjectSprint
+  readonly canManageSprints: boolean
   readonly statuses: readonly IssueStatus[]
   readonly resolutions: readonly IssueResolution[]
 }
@@ -22,6 +23,7 @@ export function SprintBacklog({
   organizationId,
   projectId,
   sprint,
+  canManageSprints,
   statuses,
   resolutions,
 }: SprintBacklogProps) {
@@ -94,6 +96,9 @@ export function SprintBacklog({
           onToggleExpand={handleToggleExpand}
           canEdit={false}
           allowReorder={false}
+          canDragIssues={canManageSprints}
+          dragPurpose="sprint-assignment"
+          dragSourceSprintId={sprint.id}
           activeDropZone={null}
           activeDragIssue={null}
           detailSource="sprints"

@@ -33,6 +33,9 @@ export interface IssueListRowProps {
   readonly resolutionLabel: string | null
   readonly canEdit: boolean
   readonly allowReorder: boolean
+  readonly canDragIssues?: boolean
+  readonly dragPurpose?: "issue-list" | "sprint-assignment"
+  readonly dragSourceSprintId?: number | null
   readonly isValidParentTarget: boolean
   readonly overDropZone: IssueRowDropZone | null
   readonly onToggleExpand: (issueId: number) => void
@@ -114,6 +117,9 @@ export function IssueListRow({
   resolutionLabel,
   canEdit,
   allowReorder,
+  canDragIssues,
+  dragPurpose = "issue-list",
+  dragSourceSprintId = null,
   isValidParentTarget,
   overDropZone,
   onToggleExpand,
@@ -121,8 +127,9 @@ export function IssueListRow({
 }: IssueListRowProps) {
   const { issue, depth, hasChildren, isExpanded } = row
   const navigate = useNavigate()
-  const canDrag = canEdit || allowReorder
-  const canDropOnRow = allowReorder || isValidParentTarget
+  const canDrag = canDragIssues ?? (canEdit || allowReorder)
+  const canDropOnRow =
+    dragPurpose === "issue-list" && (allowReorder || isValidParentTarget)
 
   const {
     attributes: dragAttributes,
@@ -133,6 +140,10 @@ export function IssueListRow({
   } = useDraggable({
     id: issue.iri,
     disabled: !canDrag,
+    data:
+      dragPurpose === "sprint-assignment"
+        ? { issue, sourceSprintId: dragSourceSprintId }
+        : undefined,
   })
 
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({
@@ -222,7 +233,11 @@ export function IssueListRow({
               ref={setActivatorNodeRef}
               type="button"
               className="cursor-grab rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing"
-              aria-label={m.issues_list_drag_handle_aria({ key: issue.key })}
+              aria-label={
+                dragPurpose === "sprint-assignment"
+                  ? m.sprints_issue_drag_handle_aria({ key: issue.key })
+                  : m.issues_list_drag_handle_aria({ key: issue.key })
+              }
               onClick={(event) => event.stopPropagation()}
               {...dragListeners}
               {...dragAttributes}
