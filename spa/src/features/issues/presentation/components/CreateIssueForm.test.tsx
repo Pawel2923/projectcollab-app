@@ -50,6 +50,7 @@ describe("CreateIssueForm", () => {
               reporter: null,
               assignees: [],
               parentIssueIri: null,
+              sprintAssignments: [],
               isArchived: false,
             })
           }

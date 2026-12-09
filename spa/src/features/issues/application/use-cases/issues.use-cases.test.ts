@@ -43,6 +43,8 @@ function createMockGateway(): IssueGatewayPort {
     listIssueResolutions: vi.fn(),
     listProjectSprints: vi.fn(),
     createProjectSprint: vi.fn(),
+    createIssueSprint: vi.fn(),
+    deleteIssueSprint: vi.fn(),
     updateSprintStatus: vi.fn(),
     archiveProjectSprint: vi.fn(),
     listSprintIssues: vi.fn(),
@@ -249,6 +251,7 @@ describe("issues application use cases", () => {
         reporter: null,
         assignees: [],
         parentIssueIri: null,
+        sprintAssignments: [],
         isArchived: false,
       })
     )

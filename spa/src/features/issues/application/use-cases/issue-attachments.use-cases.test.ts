@@ -38,6 +38,8 @@ function createMockGateway(
     listIssueResolutions: vi.fn(),
     listProjectSprints: vi.fn(),
     createProjectSprint: vi.fn(),
+    createIssueSprint: vi.fn(),
+    deleteIssueSprint: vi.fn(),
     updateSprintStatus: vi.fn(),
     archiveProjectSprint: vi.fn(),
     listSprintIssues: vi.fn(),

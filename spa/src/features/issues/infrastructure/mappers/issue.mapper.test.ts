@@ -161,6 +161,37 @@ describe("IssueMapper (details & comments)", () => {
     expect(withoutParent.parentIssueIri).toBeNull()
   })
 
+  it("maps issue sprint assignment identifiers from embedded API relations", () => {
+    const issue = IssueMapper.toBoardIssue({
+      id: 4,
+      key: "APP-4",
+      title: "Assigned issue",
+      status: "/core-api/issue_statuses/1",
+      createdAt: "2026-05-01T08:00:00Z",
+      issueSprints: [
+        {
+          "@id": "/core-api/issue_sprints/27",
+          id: 27,
+          sprint: {
+            "@id": "/core-api/sprints/8",
+            id: 8,
+          },
+          isArchived: false,
+        },
+      ],
+    })
+
+    expect(issue.sprintAssignments).toEqual([
+      {
+        id: 27,
+        sprintId: 8,
+        sprintIri: "/core-api/sprints/8",
+        isArchived: false,
+      },
+    ])
+    expect(Object.isFrozen(issue.sprintAssignments)).toBe(true)
+  })
+
   it("maps createdAt and updatedAt timestamps on ProjectSprint", () => {
     const sprint = IssueMapper.toProjectSprint({
       "@id": "/core-api/sprints/7",

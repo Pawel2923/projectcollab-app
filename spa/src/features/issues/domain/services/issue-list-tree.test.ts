@@ -5,6 +5,7 @@ import {
   ISSUE_LIST_ROOT_DROP_ID,
   applyOptimisticIssueReparent,
   buildIssueListTree,
+  collectIssueSubtree,
   flattenVisibleIssueTree,
   isDescendantIssue,
   orderIssuesByIds,
@@ -35,6 +36,7 @@ function makeIssue(overrides: Partial<BoardIssue> = {}): BoardIssue {
     reporter: null,
     assignees: [],
     parentIssueIri: null,
+    sprintAssignments: [],
     isArchived: false,
     ...overrides,
   }
@@ -126,6 +128,23 @@ describe("buildIssueListTree and flattenVisibleIssueTree", () => {
     const tree = buildIssueListTree([a, b])
     const rows = flattenVisibleIssueTree(tree, new Set([1, 2]))
     expect(rows.map((r) => r.issue.id).sort()).toEqual([1, 2])
+  })
+})
+
+describe("collectIssueSubtree", () => {
+  it("returns active descendants at every depth and excludes archived issues", () => {
+    const root = makeIssue({ id: 1 })
+    const child = makeIssue({ id: 2, parentIssueIri: root.iri })
+    const grandchild = makeIssue({ id: 3, parentIssueIri: child.iri })
+    const archivedChild = makeIssue({
+      id: 4,
+      parentIssueIri: root.iri,
+      isArchived: true,
+    })
+
+    expect(
+      collectIssueSubtree(root, [root, child, grandchild, archivedChild])
+    ).toEqual([root, child, grandchild])
   })
 })
 

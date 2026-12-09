@@ -79,6 +79,7 @@ const SAMPLE_ISSUE: IssueDetail = {
   },
   assignees: [],
   parentIssueIri: "/core-api/issues/10",
+  sprintAssignments: [],
   isArchived: false,
   parentIssue: {
     id: 10,
