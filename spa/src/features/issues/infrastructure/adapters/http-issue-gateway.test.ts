@@ -547,4 +547,61 @@ describe("HttpIssueGateway", () => {
     })
     expect(archived.ok).toBe(true)
   })
+
+  it("archives a sprint via PATCH /core-api/sprints/:id with isArchived true", async () => {
+    const deps = createMockDependencies()
+    deps.apiClient.patch.mockResolvedValueOnce({
+      "@id": "/core-api/sprints/9",
+      id: 9,
+      name: "Sprint 9",
+      isArchived: true,
+    })
+
+    const gateway = new HttpIssueGateway(deps as never)
+    const result = await gateway.archiveProjectSprint(9)
+
+    expect(deps.apiClient.patch).toHaveBeenCalledWith("/core-api/sprints/9", {
+      isArchived: true,
+    })
+    expect(result.ok).toBe(true)
+  })
+
+  it("lists issues assigned to a sprint and issues in product backlog", async () => {
+    const deps = createMockDependencies()
+    const issueDto = {
+      "@id": "/core-api/issues/42",
+      id: 42,
+      key: "WEB-42",
+      title: "Sprint task",
+      status: "/core-api/issue_statuses/1",
+      createdAt: "2026-12-01T10:00:00Z",
+    }
+    deps.apiClient.get
+      .mockResolvedValueOnce({ member: [issueDto] })
+      .mockResolvedValueOnce({ member: [issueDto] })
+
+    const gateway = new HttpIssueGateway(deps as never)
+
+    const sprintIssues = await gateway.listSprintIssues(
+      11,
+      "/core-api/sprints/7"
+    )
+    expect(deps.apiClient.get).toHaveBeenCalledWith(
+      "/core-api/issues?projectId=11&issueSprints.sprint=%2Fcore-api%2Fsprints%2F7&pagination=false"
+    )
+    expect(sprintIssues.ok).toBe(true)
+    if (sprintIssues.ok) {
+      expect(sprintIssues.value).toHaveLength(1)
+      expect(sprintIssues.value[0]?.id).toBe(42)
+    }
+
+    const backlogIssues = await gateway.listBacklogIssues(11)
+    expect(deps.apiClient.get).toHaveBeenCalledWith(
+      "/core-api/issues?projectId=11&backlog=true&pagination=false"
+    )
+    expect(backlogIssues.ok).toBe(true)
+    if (backlogIssues.ok) {
+      expect(backlogIssues.value).toHaveLength(1)
+    }
+  })
 })

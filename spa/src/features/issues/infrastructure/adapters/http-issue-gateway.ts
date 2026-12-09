@@ -533,6 +533,54 @@ export class HttpIssueGateway implements IssueGatewayPort {
       return err(mapApiError(error, "Failed to update sprint status"))
     }
   }
+
+  public async archiveProjectSprint(
+    sprintId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.patch(`/core-api/sprints/${sprintId}`, {
+        isArchived: true,
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to archive sprint"))
+    }
+  }
+
+  public async listSprintIssues(
+    projectId: number,
+    sprintIri: string
+  ): Promise<Result<readonly BoardIssue[], IssueError>> {
+    try {
+      const params = new URLSearchParams()
+      params.set("projectId", String(projectId))
+      params.set("issueSprints.sprint", sprintIri)
+      params.set("pagination", "false")
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiIssueDto>
+      >(`/core-api/issues?${params.toString()}`)
+      return ok(IssueMapper.toBoardIssues(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load sprint issues"))
+    }
+  }
+
+  public async listBacklogIssues(
+    projectId: number
+  ): Promise<Result<readonly BoardIssue[], IssueError>> {
+    try {
+      const params = new URLSearchParams()
+      params.set("projectId", String(projectId))
+      params.set("backlog", "true")
+      params.set("pagination", "false")
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiIssueDto>
+      >(`/core-api/issues?${params.toString()}`)
+      return ok(IssueMapper.toBoardIssues(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load backlog issues"))
+    }
+  }
 }
 
 export const issueGateway = new HttpIssueGateway()

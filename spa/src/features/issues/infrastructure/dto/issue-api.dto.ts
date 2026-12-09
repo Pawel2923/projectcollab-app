@@ -49,6 +49,8 @@ export interface ApiSprintDto {
   readonly isArchived?: boolean
   readonly startDate?: string | null
   readonly endDate?: string | null
+  readonly createdAt?: string | null
+  readonly updatedAt?: string | null
   readonly project?: string | { readonly "@id"?: string; readonly id?: number }
 }
 

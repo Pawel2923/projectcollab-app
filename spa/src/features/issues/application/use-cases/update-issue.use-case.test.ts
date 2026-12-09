@@ -34,6 +34,9 @@ function createMockGateway(
     listProjectSprints: vi.fn(),
     createProjectSprint: vi.fn(),
     updateSprintStatus: vi.fn(),
+    archiveProjectSprint: vi.fn(),
+    listSprintIssues: vi.fn(),
+    listBacklogIssues: vi.fn(),
     ...overrides,
   }
 }

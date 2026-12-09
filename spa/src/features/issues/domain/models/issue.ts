@@ -38,6 +38,8 @@ export interface ProjectSprint {
   readonly isArchived: boolean
   readonly startDate: UtcIsoString | null
   readonly endDate: UtcIsoString | null
+  readonly createdAt?: UtcIsoString | null
+  readonly updatedAt?: UtcIsoString | null
 }
 
 export interface BoardIssue {

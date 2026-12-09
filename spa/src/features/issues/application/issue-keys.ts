@@ -16,6 +16,10 @@ export const issueKeys = {
     ] as const,
   searchIssues: (projectId: number, search: string) =>
     [...issueKeys.projectIssues(projectId), "search", search] as const,
+  sprintIssues: (projectId: number, sprintId: number) =>
+    [...issueKeys.projectIssues(projectId), "sprint", sprintId] as const,
+  backlogIssues: (projectId: number) =>
+    [...issueKeys.projectIssues(projectId), "backlog"] as const,
   statuses: (projectId: number) =>
     [...issueKeys.all, "statuses", projectId] as const,
   types: (projectId: number) => [...issueKeys.all, "types", projectId] as const,
