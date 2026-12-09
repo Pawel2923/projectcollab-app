@@ -23,7 +23,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: SprintRepository::class)]
@@ -226,8 +225,12 @@ class Sprint
         return $this;
     }
 
-    #[Groups(['sprint:read', 'sprint:create', 'sprint:update', 'issue:read:item', 'issue:read'])]
-    #[SerializedName('isArchived')]
+    public function getIsArchived(): bool
+    {
+        return $this->isArchived;
+    }
+
+    #[Ignore]
     public function isArchived(): bool
     {
         return $this->isArchived;
