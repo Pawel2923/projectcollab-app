@@ -88,13 +88,6 @@ export function getLegacyProjectIssueListUrl(
   return `/organizations/${organizationId}/projects/${projectId}/list`
 }
 
-export function getLegacyProjectSprintsUrl(
-  organizationId: number,
-  projectId: number
-): string {
-  return `/organizations/${organizationId}/projects/${projectId}/sprints`
-}
-
 export function getLegacyProjectIssueUrl(
   organizationId: number,
   projectId: number,

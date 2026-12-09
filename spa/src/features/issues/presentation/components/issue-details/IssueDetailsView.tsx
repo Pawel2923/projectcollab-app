@@ -6,10 +6,7 @@ import {
   canManageOrganization,
   useOrganizationMembersQuery,
 } from "@/features/organizations"
-import {
-  getLegacyProjectSprintsUrl,
-  useProjectMembersQuery,
-} from "@/features/projects"
+import { useProjectMembersQuery } from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import { Button } from "@/shared/ui"
 import {
@@ -17,6 +14,7 @@ import {
   canDeleteProjectIssue,
 } from "../../../domain/services/issue-permissions"
 import { canEditProjectIssues } from "../../../domain/services/kanban-board"
+import { canManageProjectSprints } from "../../../domain/services/sprints"
 import {
   useIssueDetailQuery,
   useIssueDetailRealtimeSync,
@@ -25,6 +23,7 @@ import {
   useIssueResolutionsQuery,
   useIssueStatusesQuery,
   useIssueTypesQuery,
+  useProjectSprintsQuery,
 } from "../../hooks/use-issues"
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection"
 import { IssueCommentsSection } from "./IssueCommentsSection"
@@ -32,6 +31,7 @@ import { IssueDangerZoneCard } from "./IssueDangerZoneCard"
 import { IssueDetailErrorState } from "./IssueDetailErrorState"
 import { IssueDetailsForm } from "./IssueDetailsForm"
 import { IssueRelationsSection } from "./IssueRelationsSection"
+import { IssueSprintField } from "./IssueSprintField"
 
 export type IssueDetailSource = "board" | "list" | "sprints"
 
@@ -56,6 +56,7 @@ export function IssueDetailsView({
   const statusesQuery = useIssueStatusesQuery(projectId)
   const typesQuery = useIssueTypesQuery(projectId)
   const resolutionsQuery = useIssueResolutionsQuery(projectId)
+  const sprintsQuery = useProjectSprintsQuery(projectId)
   const projectMembersQuery = useProjectMembersQuery(projectId)
   const organizationMembersQuery = useOrganizationMembersQuery(organizationId)
 
@@ -79,6 +80,7 @@ export function IssueDetailsView({
   const canEdit = canEditProjectIssues(permissionContext)
   const canDelete = canDeleteProjectIssue(permissionContext)
   const canComment = canCreateIssueComment(permissionContext)
+  const canManageSprints = canManageProjectSprints(permissionContext)
 
   if (issueQuery.isLoading) {
     return (
@@ -125,54 +127,45 @@ export function IssueDetailsView({
   const statuses = statusesQuery.data ?? []
   const types = typesQuery.data ?? []
   const resolutions = resolutionsQuery.data ?? []
+  const sprints = sprintsQuery.data ?? []
   const projectMembers = projectMembersQuery.data ?? []
 
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 md:p-6">
       <div>
-        {from === "sprints" ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 px-2 text-muted-foreground"
-            render={
-              <a href={getLegacyProjectSprintsUrl(organizationId, projectId)} />
-            }
-          >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
-            <span>{m.issue_detail_back_to_sprints()}</span>
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 px-2 text-muted-foreground"
-            render={
-              <Link
-                to={
-                  from === "board"
-                    ? "/organizations/$organizationId/projects/$projectId/table"
-                    : from === "list"
-                      ? "/organizations/$organizationId/projects/$projectId/list"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2 text-muted-foreground"
+          render={
+            <Link
+              to={
+                from === "board"
+                  ? "/organizations/$organizationId/projects/$projectId/table"
+                  : from === "list"
+                    ? "/organizations/$organizationId/projects/$projectId/list"
+                    : from === "sprints"
+                      ? "/organizations/$organizationId/projects/$projectId/sprints"
                       : "/organizations/$organizationId/projects/$projectId/summary"
-                }
-                params={{
-                  organizationId: String(organizationId),
-                  projectId: String(projectId),
-                }}
-              />
-            }
-          >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
-            <span>
-              {from === "board"
-                ? m.issue_detail_back_to_board()
-                : from === "list"
-                  ? m.issue_detail_back_to_list()
+              }
+              params={{
+                organizationId: String(organizationId),
+                projectId: String(projectId),
+              }}
+            />
+          }
+        >
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          <span>
+            {from === "board"
+              ? m.issue_detail_back_to_board()
+              : from === "list"
+                ? m.issue_detail_back_to_list()
+                : from === "sprints"
+                  ? m.issue_detail_back_to_sprints()
                   : m.issue_detail_back_to_summary()}
-            </span>
-          </Button>
-        )}
+          </span>
+        </Button>
       </div>
 
       <IssueDetailsForm
@@ -198,6 +191,16 @@ export function IssueDetailsView({
             issueIri={issue.iri}
             attachments={issue.attachments}
             canEdit={canEdit}
+          />
+        }
+        sprintsSlot={
+          <IssueSprintField
+            organizationId={organizationId}
+            projectId={projectId}
+            issue={issue}
+            sprints={sprints}
+            isLoadingSprints={sprintsQuery.isLoading}
+            canManageSprints={canManageSprints}
           />
         }
       />

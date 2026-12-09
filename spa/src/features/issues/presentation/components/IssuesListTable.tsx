@@ -28,11 +28,16 @@ export interface IssuesListTableProps {
   readonly onToggleExpand: (issueId: number) => void
   readonly canEdit: boolean
   readonly allowReorder: boolean
+  readonly canDragIssues?: boolean
+  readonly dragPurpose?: "issue-list" | "sprint-assignment"
+  readonly dragSourceSprintId?: number | null
   readonly activeDropZone: {
     readonly overId: string
     readonly zone: IssueRowDropZone
   } | null
   readonly activeDragIssue: BoardIssue | null
+  readonly detailSource?: "board" | "list" | "sprints"
+  readonly emptyMessage?: string
 }
 
 function IssueListRootDropZone({ visible }: { readonly visible: boolean }) {
@@ -72,8 +77,13 @@ export function IssuesListTable({
   onToggleExpand,
   canEdit,
   allowReorder,
+  canDragIssues,
+  dragPurpose = "issue-list",
+  dragSourceSprintId = null,
   activeDropZone,
   activeDragIssue,
+  detailSource = "list",
+  emptyMessage,
 }: IssuesListTableProps) {
   const statusByIri = React.useMemo(() => {
     const map = new Map<string, string>()
@@ -101,7 +111,7 @@ export function IssuesListTable({
       <div className="rounded-lg border border-border bg-background p-8 text-center text-muted-foreground">
         <div className="flex flex-col items-center gap-2">
           <Inbox className="size-10 opacity-60" aria-hidden="true" />
-          <p className="text-sm">{m.issues_list_empty()}</p>
+          <p className="text-sm">{emptyMessage ?? m.issues_list_empty()}</p>
         </div>
       </div>
     )
@@ -173,6 +183,7 @@ export function IssuesListTable({
                     : null
                 }
                 canEdit={canEdit}
+                canDragIssues={canDragIssues}
                 allowReorder={
                   allowReorder &&
                   activeDragIssue !== null &&
@@ -182,6 +193,9 @@ export function IssuesListTable({
                 isValidParentTarget={isValidParentTarget}
                 overDropZone={rowOverZone}
                 onToggleExpand={onToggleExpand}
+                dragPurpose={dragPurpose}
+                dragSourceSprintId={dragSourceSprintId}
+                detailSource={detailSource}
               />
             )
           })}

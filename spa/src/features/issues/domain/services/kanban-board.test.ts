@@ -41,6 +41,7 @@ function makeIssue(overrides: Partial<BoardIssue> = {}): BoardIssue {
     reporter: null,
     assignees: [],
     parentIssueIri: null,
+    sprintAssignments: [],
     isArchived: false,
     ...overrides,
   }

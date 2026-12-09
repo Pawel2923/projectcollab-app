@@ -27,6 +27,7 @@ import type {
 import type {
   CreateIssueCommand,
   CreateIssueCommentCommand,
+  CreateIssueSprintCommand,
   CreateIssueStatusCommand,
   CreateIssueTypeCommand,
   CreateProjectSprintCommand,
@@ -46,6 +47,7 @@ import type {
   ApiCommentDto,
   ApiHydraCollectionDto,
   ApiIssueDto,
+  ApiIssueSprintDto,
   ApiIssueStatusDto,
   ApiIssueTypeDto,
   ApiResolutionDto,
@@ -531,6 +533,83 @@ export class HttpIssueGateway implements IssueGatewayPort {
       return ok(IssueMapper.toProjectSprint(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to update sprint status"))
+    }
+  }
+
+  public async archiveProjectSprint(
+    sprintId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.patch(`/core-api/sprints/${sprintId}`, {
+        isArchived: true,
+      })
+      return ok(undefined)
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to archive sprint"))
+    }
+  }
+
+  public async createIssueSprint(
+    command: CreateIssueSprintCommand
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.fetcher<ApiIssueSprintDto>("/core-api/issue_sprints", {
+        method: "POST",
+        headers: { "Content-Type": "application/ld+json" },
+        body: {
+          issue: command.issueIri,
+          sprint: command.sprintIri,
+        },
+      })
+      return ok()
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to assign issue to sprint"))
+    }
+  }
+
+  public async deleteIssueSprint(
+    issueSprintId: number
+  ): Promise<Result<void, IssueError>> {
+    try {
+      await this.client.delete(`/core-api/issue_sprints/${issueSprintId}`)
+      return ok()
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to remove issue from sprint"))
+    }
+  }
+
+  public async listSprintIssues(
+    projectId: number,
+    sprintIri: string
+  ): Promise<Result<readonly BoardIssue[], IssueError>> {
+    try {
+      const params = new URLSearchParams()
+      params.set("projectId", String(projectId))
+      params.set("issueSprints.sprint", sprintIri)
+      params.set("pagination", "false")
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiIssueDto>
+      >(`/core-api/issues?${params.toString()}`)
+      return ok(IssueMapper.toBoardIssues(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load sprint issues"))
+    }
+  }
+
+  public async listBacklogIssues(
+    projectId: number
+  ): Promise<Result<readonly BoardIssue[], IssueError>> {
+    try {
+      const params = new URLSearchParams()
+      params.set("projectId", String(projectId))
+      params.set("backlog", "true")
+      params.set("pagination", "false")
+      const response = await this.client.get<
+        ApiHydraCollectionDto<ApiIssueDto>
+      >(`/core-api/issues?${params.toString()}`)
+      return ok(IssueMapper.toBoardIssues(response))
+    } catch (error: unknown) {
+      return err(mapApiError(error, "Failed to load backlog issues"))
     }
   }
 }

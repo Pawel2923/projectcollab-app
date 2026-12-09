@@ -104,10 +104,22 @@ export interface UpdateSprintStatusCommand {
   readonly status: SprintStatus
 }
 
-export interface IssueGatewayPort {
+export interface CreateIssueSprintCommand {
+  readonly issueIri: string
+  readonly sprintIri: string
+}
+
+export interface IssueSprintAssignmentGatewayPort {
   listProjectIssues(
     query: ListProjectIssuesQuery
   ): Promise<Result<readonly BoardIssue[], IssueError>>
+  createIssueSprint(
+    command: CreateIssueSprintCommand
+  ): Promise<Result<void, IssueError>>
+  deleteIssueSprint(issueSprintId: number): Promise<Result<void, IssueError>>
+}
+
+export interface IssueGatewayPort extends IssueSprintAssignmentGatewayPort {
   getIssue(issueId: number): Promise<Result<IssueDetail, IssueError>>
   createIssue(
     command: CreateIssueCommand
@@ -168,4 +180,12 @@ export interface IssueGatewayPort {
   updateSprintStatus(
     command: UpdateSprintStatusCommand
   ): Promise<Result<ProjectSprint, IssueError>>
+  archiveProjectSprint(sprintId: number): Promise<Result<void, IssueError>>
+  listSprintIssues(
+    projectId: number,
+    sprintIri: string
+  ): Promise<Result<readonly BoardIssue[], IssueError>>
+  listBacklogIssues(
+    projectId: number
+  ): Promise<Result<readonly BoardIssue[], IssueError>>
 }

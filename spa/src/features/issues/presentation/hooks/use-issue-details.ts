@@ -271,4 +271,17 @@ export function useIssueDetailRealtimeSync(
       })
     },
   })
+
+  useMercureSubscription({
+    topics: [`/sprints?project=${projectId}`],
+    enabled: projectId > 0 && issueId > 0,
+    onMessage: () => {
+      void queryClient.invalidateQueries({
+        queryKey: issueKeys.sprints(projectId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: issueKeys.detail(issueId),
+      })
+    },
+  })
 }

@@ -142,6 +142,19 @@ export function ChatMentionChip({
         data-mention-kind={segment.target.kind}
       />
     )
+  } else if (destination.kind === "spa-sprint") {
+    triggerElement = (
+      <Link
+        to="/organizations/$organizationId/projects/$projectId/sprints"
+        params={{
+          organizationId: String(destination.organizationId),
+          projectId: String(destination.projectId),
+        }}
+        className={linkClassName}
+        onClick={handleStopPropagation}
+        data-mention-kind={segment.target.kind}
+      />
+    )
   } else if (destination.kind === "legacy-href") {
     // Temporary fallback until Issues/Sprints views are migrated to /spa,
     // after which this branch must use TanStack Router <Link> for client-side navigation.

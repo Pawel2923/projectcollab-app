@@ -652,9 +652,9 @@ export function getMentionDestination(
         return Object.freeze({ kind: "none" })
       }
       return Object.freeze({
-        kind: "legacy-href",
-        resourceKind: "sprint",
-        href: `/organizations/${target.organizationId}/projects/${target.projectId}/sprints`,
+        kind: "spa-sprint",
+        organizationId: target.organizationId,
+        projectId: target.projectId,
       })
 
     case "user":
