@@ -46,6 +46,26 @@ function createSeededQueryClient() {
   })
 }
 
+function createUserContextValue(
+  id: number,
+  roles: readonly string[] = ["ROLE_USER"]
+) {
+  return {
+    user: {
+      id,
+      email: `user-${id}@example.com`,
+      username: `User ${id}`,
+      roles,
+      isVerified: true,
+      registeredAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+    },
+    setUser: vi.fn(),
+    isLoading: false,
+    isLoggingOut: false,
+    logout: vi.fn(),
+  }
+}
+
 describe("OrganizationProjectsView", () => {
   it("renders organization projects grid with SPA links to project summary and pagination when totalItems exceeds page size", () => {
     const queryClient = createSeededQueryClient()
@@ -53,6 +73,16 @@ describe("OrganizationProjectsView", () => {
       id: 5,
       name: "Acme Engineering",
     })
+    queryClient.setQueryData(organizationKeys.members(5), [
+      {
+        id: 1,
+        organizationId: 5,
+        member: { id: 42, email: "admin@example.com", username: "Admin" },
+        role: "CREATOR",
+        isBlocked: false,
+        joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+      },
+    ])
     queryClient.setQueryData(projectKeys.list(5, 1, 12), {
       items: [
         {
@@ -77,7 +107,9 @@ describe("OrganizationProjectsView", () => {
 
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
-        <OrganizationProjectsView organizationId={5} page={1} />
+        <UserContext.Provider value={createUserContextValue(42)}>
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
       </QueryClientProvider>
     )
 
@@ -96,12 +128,30 @@ describe("OrganizationProjectsView", () => {
     expect(html).toContain(m.projects_create_title())
   })
 
-  it("renders empty state when organization has no projects", () => {
+  it("renders empty state with create prompt for authorized users and hides prompt for regular members", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(organizationKeys.detail(5), {
       id: 5,
       name: "Acme Engineering",
     })
+    queryClient.setQueryData(organizationKeys.members(5), [
+      {
+        id: 1,
+        organizationId: 5,
+        member: { id: 42, email: "admin@example.com", username: "Admin" },
+        role: "ADMIN",
+        isBlocked: false,
+        joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+      },
+      {
+        id: 2,
+        organizationId: 5,
+        member: { id: 99, email: "member@example.com", username: "Member" },
+        role: "MEMBER",
+        isBlocked: false,
+        joinedAt: "2026-10-02T10:00:00Z" as UtcIsoString,
+      },
+    ])
     queryClient.setQueryData(projectKeys.list(5, 1, 12), {
       items: [],
       totalItems: 0,
@@ -109,14 +159,29 @@ describe("OrganizationProjectsView", () => {
       itemsPerPage: 12,
     })
 
-    const html = renderToString(
+    const adminHtml = renderToString(
       <QueryClientProvider client={queryClient}>
-        <OrganizationProjectsView organizationId={5} page={1} />
+        <UserContext.Provider value={createUserContextValue(42)}>
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
       </QueryClientProvider>
     )
 
-    expect(html).toContain(m.projects_empty_title())
-    expect(html).toContain(m.projects_empty_subtitle())
+    expect(adminHtml).toContain(m.projects_empty_title())
+    expect(adminHtml).toContain(m.projects_empty_subtitle())
+    expect(adminHtml).toContain(m.projects_create_title())
+
+    const memberHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider value={createUserContextValue(99)}>
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+
+    expect(memberHtml).toContain(m.projects_empty_title())
+    expect(memberHtml).not.toContain(m.projects_empty_subtitle())
+    expect(memberHtml).not.toContain(m.projects_create_title())
   })
 
   it("renders project card action menu for organization managers and hides it for non-managing members", () => {
@@ -221,5 +286,73 @@ describe("OrganizationProjectsView", () => {
     expect(developerHtml).not.toContain(
       m.projects_menu_aria_label({ name: "Web Platform" })
     )
+  })
+
+  it("shows CreateProjectForm for CREATOR, ADMIN, and ROLE_ADMIN and hides it for blocked ADMIN and unauthenticated users", () => {
+    const queryClient = createSeededQueryClient()
+    queryClient.setQueryData(organizationKeys.detail(5), {
+      id: 5,
+      name: "Acme Engineering",
+    })
+    queryClient.setQueryData(organizationKeys.members(5), [
+      {
+        id: 1,
+        organizationId: 5,
+        member: { id: 10, email: "creator@example.com", username: "Creator" },
+        role: "CREATOR",
+        isBlocked: false,
+        joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+      },
+      {
+        id: 2,
+        organizationId: 5,
+        member: { id: 20, email: "blocked@example.com", username: "Blocked" },
+        role: "ADMIN",
+        isBlocked: true,
+        joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+      },
+    ])
+    queryClient.setQueryData(projectKeys.list(5, 1, 12), {
+      items: [],
+      totalItems: 0,
+      page: 1,
+      itemsPerPage: 12,
+    })
+
+    const creatorHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider value={createUserContextValue(10)}>
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+    expect(creatorHtml).toContain(m.projects_create_title())
+
+    const sysAdminHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider
+          value={createUserContextValue(999, ["ROLE_ADMIN"])}
+        >
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+    expect(sysAdminHtml).toContain(m.projects_create_title())
+
+    const blockedAdminHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider value={createUserContextValue(20)}>
+          <OrganizationProjectsView organizationId={5} page={1} />
+        </UserContext.Provider>
+      </QueryClientProvider>
+    )
+    expect(blockedAdminHtml).not.toContain(m.projects_create_title())
+
+    const unauthenticatedHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <OrganizationProjectsView organizationId={5} page={1} />
+      </QueryClientProvider>
+    )
+    expect(unauthenticatedHtml).not.toContain(m.projects_create_title())
   })
 })
