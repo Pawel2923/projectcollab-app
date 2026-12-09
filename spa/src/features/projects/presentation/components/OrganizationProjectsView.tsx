@@ -1,10 +1,13 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { useUserContext } from "@/features/authentication"
 import {
+  canManageOrganization,
   useOrganizationMembersQuery,
   useOrganizationQuery,
 } from "@/features/organizations"
 import { m } from "@/paraglide/messages"
+import { cn } from "@/shared/lib/utils"
 import { Button, Input, PageHeader } from "@/shared/ui"
 import { DEFAULT_PROJECTS_PAGE_SIZE } from "../../domain/models/project"
 import {
@@ -48,6 +51,8 @@ export function OrganizationProjectsView({
 }: OrganizationProjectsViewProps) {
   const page = normalizeProjectsPage(rawPage)
   const [searchQuery, setSearchQuery] = React.useState("")
+  const userContext = useUserContext()
+  const currentUser = userContext?.user
 
   useOrganizationProjectsRealtimeSync(organizationId)
   const organizationQuery = useOrganizationQuery(organizationId)
@@ -58,6 +63,10 @@ export function OrganizationProjectsView({
     itemsPerPage
   )
   const organizationMembers = organizationMembersQuery.data ?? []
+  const canCreateProject = canManageOrganization(
+    organizationMembers,
+    currentUser
+  )
 
   const projects = React.useMemo(
     () => projectsQuery.data?.items ?? [],
@@ -82,7 +91,12 @@ export function OrganizationProjectsView({
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 md:p-6">
       <PageHeader title={m.projects_page_title()} description={description} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div
+        className={cn(
+          "grid gap-6",
+          canCreateProject && "lg:grid-cols-[1fr_400px]"
+        )}
+      >
         <div className="space-y-4">
           <div className="relative">
             <Search
@@ -170,16 +184,22 @@ export function OrganizationProjectsView({
               ) : (
                 <>
                   <p>{m.projects_empty_title()}</p>
-                  <p className="mt-2 text-sm">{m.projects_empty_subtitle()}</p>
+                  {canCreateProject && (
+                    <p className="mt-2 text-sm">
+                      {m.projects_empty_subtitle()}
+                    </p>
+                  )}
                 </>
               )}
             </div>
           )}
         </div>
 
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <CreateProjectForm organizationId={organizationId} />
-        </div>
+        {canCreateProject && (
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <CreateProjectForm organizationId={organizationId} />
+          </div>
+        )}
       </div>
     </div>
   )
