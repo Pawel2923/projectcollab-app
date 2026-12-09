@@ -30,6 +30,13 @@ export {
   type IssuePermissionContext,
 } from "./domain/services/issue-permissions"
 export {
+  canActivateSprintStatus,
+  canManageProjectSprints,
+  hasActiveProjectSprint,
+  segregateSprintsByStatus,
+  type SegregatedSprints,
+} from "./domain/services/sprints"
+export {
   applyOptimisticIssueStatusMove,
   canCreateProjectIssues,
   canEditProjectIssues,
@@ -69,3 +76,7 @@ export {
   type IssueDetailSource,
   type IssueDetailsViewProps,
 } from "./presentation/components/issue-details/IssueDetailsView"
+export {
+  SprintsView,
+  type SprintsViewProps,
+} from "./presentation/components/sprints/SprintsView"
