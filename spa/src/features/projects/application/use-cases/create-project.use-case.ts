@@ -30,6 +30,7 @@ export class CreateProjectUseCase {
     const result = await this.gateway.createProject({
       organizationId: command.organizationId,
       name: command.name.trim(),
+      ...(command.locale !== undefined ? { locale: command.locale } : {}),
     })
 
     if (result.ok) {

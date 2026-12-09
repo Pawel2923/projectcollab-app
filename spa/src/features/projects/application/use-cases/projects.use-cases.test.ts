@@ -104,12 +104,14 @@ describe("projects use cases", () => {
     const result = await useCase.execute({
       organizationId: 3,
       name: "  New CRM  ",
+      locale: "en",
     })
 
     expect(result).toEqual(ok(created))
     expect(gateway.createProject).toHaveBeenCalledWith({
       organizationId: 3,
       name: "New CRM",
+      locale: "en",
     })
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: projectKeys.lists(),
