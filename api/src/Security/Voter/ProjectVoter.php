@@ -78,7 +78,7 @@ final class ProjectVoter extends Voter
 
         $result = match ($attribute) {
             self::EDIT, self::VIEW, self::ADMIN => $this->isMemberPermitted($subject, $user, $attribute),
-            self::CREATE => $this->associationChecker->belongsTo($user, $subject),
+            self::CREATE => $this->canCreateProject($subject, $user),
             default => false,
         };
 
@@ -174,5 +174,26 @@ final class ProjectVoter extends Voter
         ]);
 
         return $permitted;
+    }
+
+    /**
+     * Check if user is a non-blocked organization CREATOR or ADMIN
+     */
+    private function canCreateProject(Organization $organization, User $user): bool
+    {
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {
+            return false;
+        }
+
+        $orgRole = $organizationMember->getRole()?->getValue();
+        if (!$orgRole) {
+            return false;
+        }
+
+        return $this->roleHierarchy->hasPermission($orgRole, 'ADMIN');
     }
 }
