@@ -36,6 +36,7 @@ export interface IssueListRowProps {
   readonly isValidParentTarget: boolean
   readonly overDropZone: IssueRowDropZone | null
   readonly onToggleExpand: (issueId: number) => void
+  readonly detailSource?: "board" | "list" | "sprints"
 }
 
 export interface IssueListDragOverlayRowProps {
@@ -116,6 +117,7 @@ export function IssueListRow({
   isValidParentTarget,
   overDropZone,
   onToggleExpand,
+  detailSource = "list",
 }: IssueListRowProps) {
   const { issue, depth, hasChildren, isExpanded } = row
   const navigate = useNavigate()
@@ -160,7 +162,7 @@ export function IssueListRow({
     void navigate({
       to: "/organizations/$organizationId/projects/$projectId/issues/$issueId",
       params: issueLinkParams,
-      search: { from: "list" },
+      search: { from: detailSource },
     })
   }
 
@@ -260,7 +262,7 @@ export function IssueListRow({
                 <Link
                   to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
                   params={issueLinkParams}
-                  search={{ from: "list" }}
+                  search={{ from: detailSource }}
                   className="font-medium text-dark-primary hover:underline"
                 >
                   {issue.key}
@@ -285,7 +287,7 @@ export function IssueListRow({
                 <Link
                   to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
                   params={issueLinkParams}
-                  search={{ from: "list" }}
+                  search={{ from: detailSource }}
                   className="block truncate font-medium text-foreground hover:underline"
                 >
                   {issue.title}
