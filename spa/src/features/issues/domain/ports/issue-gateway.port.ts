@@ -168,4 +168,12 @@ export interface IssueGatewayPort {
   updateSprintStatus(
     command: UpdateSprintStatusCommand
   ): Promise<Result<ProjectSprint, IssueError>>
+  archiveProjectSprint(sprintId: number): Promise<Result<void, IssueError>>
+  listSprintIssues(
+    projectId: number,
+    sprintIri: string
+  ): Promise<Result<readonly BoardIssue[], IssueError>>
+  listBacklogIssues(
+    projectId: number
+  ): Promise<Result<readonly BoardIssue[], IssueError>>
 }

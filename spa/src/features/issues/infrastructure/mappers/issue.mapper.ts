@@ -399,6 +399,8 @@ export class IssueMapper {
       isArchived: Boolean(dto.isArchived),
       startDate: asOptionalUtcIsoString(dto.startDate) ?? null,
       endDate: asOptionalUtcIsoString(dto.endDate) ?? null,
+      createdAt: asOptionalUtcIsoString(dto.createdAt) ?? null,
+      updatedAt: asOptionalUtcIsoString(dto.updatedAt) ?? null,
     })
   }
 
