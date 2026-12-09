@@ -1,6 +1,8 @@
 import * as React from "react"
+import { useDroppable } from "@dnd-kit/core"
 import { MoreVertical, Trash2 } from "lucide-react"
 import { m } from "@/paraglide/messages"
+import { cn } from "@/shared/lib/utils"
 import {
   AccordionContent,
   AccordionItem,
@@ -24,11 +26,15 @@ import type {
   ProjectSprint,
   SprintStatus,
 } from "../../../domain/models/issue"
-import { canActivateSprintStatus } from "../../../domain/services/sprints"
+import {
+  canActivateSprintStatus,
+  canAssignIssuesToSprint,
+} from "../../../domain/services/sprints"
 import { useUpdateProjectSprintStatusMutation } from "../../hooks/use-sprints"
 import { formatSprintStatusLabel } from "../../issue-labels"
 import { ArchiveSprintDialog } from "./ArchiveSprintDialog"
 import { SprintBacklog } from "./SprintBacklog"
+import { getSprintAssignmentDropId } from "./sprint-assignment-dnd"
 
 export interface SprintFeedback {
   readonly variant: "success" | "error"
@@ -73,6 +79,12 @@ export function SprintAccordionItem({
 
   const canActivate = canActivateSprintStatus(sprint, hasActiveSprint)
   const showControls = canManageSprints && !sprint.isArchived
+  const canAcceptIssueAssignments =
+    canManageSprints && canAssignIssuesToSprint(sprint)
+  const { setNodeRef: setDropNodeRef, isOver } = useDroppable({
+    id: getSprintAssignmentDropId(sprint.id),
+    disabled: !canAcceptIssueAssignments,
+  })
 
   const handleStatusChange = async (nextStatus: SprintStatus | null) => {
     if (!nextStatus || nextStatus === sprint.status) {
@@ -100,9 +112,16 @@ export function SprintAccordionItem({
   return (
     <>
       <AccordionItem
+        ref={setDropNodeRef}
         value={String(sprint.id)}
         data-testid={`sprint-item-${sprint.id}`}
-        className="w-full rounded-lg border border-l-4 border-border border-l-primary bg-secondary/40 px-4 last:border-b"
+        data-sprint-drop-target={sprint.id}
+        data-drop-enabled={canAcceptIssueAssignments}
+        className={cn(
+          "w-full rounded-lg border border-l-4 border-border border-l-primary bg-secondary/40 px-4 transition-shadow last:border-b",
+          isOver &&
+            "relative z-10 overflow-visible border-primary ring-2 ring-primary ring-inset"
+        )}
       >
         <AccordionTrigger className="py-3 hover:no-underline">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -218,6 +237,7 @@ export function SprintAccordionItem({
             organizationId={organizationId}
             projectId={projectId}
             sprint={sprint}
+            canManageSprints={canManageSprints}
             statuses={statuses}
             resolutions={resolutions}
           />

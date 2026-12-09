@@ -1,5 +1,14 @@
 import * as React from "react"
 import {
+  DndContext,
+  DragOverlay,
+  defaultDropAnimationSideEffects,
+  pointerWithin,
+  type DragEndEvent,
+  type DragStartEvent,
+  type DropAnimation,
+} from "@dnd-kit/core"
+import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2Icon,
@@ -14,6 +23,9 @@ import {
 } from "@/features/organizations"
 import { useProjectMembersQuery } from "@/features/projects"
 import { m } from "@/paraglide/messages"
+import type { Result } from "@/shared/result"
+import type { BoardIssue } from "../../../domain/models/issue"
+import type { IssueError } from "../../../domain/errors/issue-error"
 import {
   Button,
   Card,
@@ -25,16 +37,23 @@ import {
   TooltipProvider,
 } from "@/shared/ui"
 import { canManageProjectSprints } from "../../../domain/services/sprints"
+import { useKanbanSensors } from "../../hooks/use-kanban-sensors"
 import {
   useIssueResolutionsQuery,
   useIssueStatusesQuery,
   useProjectIssuesRealtimeSync,
   useProjectSprintsQuery,
 } from "../../hooks/use-issues"
+import { useMoveIssueToSprintMutation } from "../../hooks/use-sprints"
+import { IssueListDragOverlayRow } from "../IssueListRow"
 import { CreateSprintDialog } from "./CreateSprintDialog"
 import { ProductBacklog } from "./ProductBacklog"
 import type { SprintFeedback } from "./SprintAccordionItem"
 import { SprintsList } from "./SprintsList"
+import {
+  parseSprintAssignmentDropId,
+  PRODUCT_BACKLOG_DROP_ID,
+} from "./sprint-assignment-dnd"
 
 export interface SprintsViewProps {
   readonly organizationId: number
@@ -55,15 +74,70 @@ function SprintsLoadingSkeleton() {
   )
 }
 
+interface SprintIssueDragData {
+  readonly issue: BoardIssue
+  readonly sourceSprintId: number | null
+}
+
+const SPRINT_DROP_ANIMATION: DropAnimation = {
+  duration: 200,
+  easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+  sideEffects: defaultDropAnimationSideEffects({
+    styles: {
+      active: {
+        opacity: "0.4",
+      },
+    },
+  }),
+}
+
+function isBoardIssue(value: unknown): value is BoardIssue {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "number" &&
+    "iri" in value &&
+    typeof value.iri === "string" &&
+    "sprintAssignments" in value &&
+    Array.isArray(value.sprintAssignments)
+  )
+}
+
+function getSprintIssueDragData(value: unknown): SprintIssueDragData | null {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("issue" in value) ||
+    !isBoardIssue(value.issue)
+  ) {
+    return null
+  }
+
+  const sourceSprintId = "sourceSprintId" in value ? value.sourceSprintId : null
+  if (
+    sourceSprintId !== null &&
+    (typeof sourceSprintId !== "number" || !Number.isInteger(sourceSprintId))
+  ) {
+    return null
+  }
+
+  return { issue: value.issue, sourceSprintId }
+}
+
 export function SprintsView({ organizationId, projectId }: SprintsViewProps) {
   const userContext = useUserContext()
+  const sensors = useKanbanSensors()
   const [feedback, setFeedback] = React.useState<SprintFeedback | null>(null)
+  const [activeDrag, setActiveDrag] =
+    React.useState<SprintIssueDragData | null>(null)
 
   const sprintsQuery = useProjectSprintsQuery(projectId)
   const statusesQuery = useIssueStatusesQuery(projectId)
   const resolutionsQuery = useIssueResolutionsQuery(projectId)
   const projectMembersQuery = useProjectMembersQuery(projectId)
   const organizationMembersQuery = useOrganizationMembersQuery(organizationId)
+  const moveIssueMutation = useMoveIssueToSprintMutation(projectId)
 
   useProjectIssuesRealtimeSync(projectId)
 
@@ -96,6 +170,81 @@ export function SprintsView({ organizationId, projectId }: SprintsViewProps) {
       ),
     })
   }, [organizationMembersQuery.data, projectMembers, userContext?.user])
+
+  const activeDragStatusLabel = React.useMemo(() => {
+    if (!activeDrag) {
+      return null
+    }
+    return (
+      statuses.find((status) => status.iri === activeDrag.issue.statusIri)
+        ?.value ?? null
+    )
+  }, [activeDrag, statuses])
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveDrag(getSprintIssueDragData(event.active.data.current))
+  }
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const dragData = getSprintIssueDragData(event.active.data.current)
+    const dropId = event.over ? String(event.over.id) : null
+    const sprintId = dropId ? parseSprintAssignmentDropId(dropId) : null
+    const isProductBacklogDrop = dropId === PRODUCT_BACKLOG_DROP_ID
+    setActiveDrag(null)
+
+    if (dragData === null || (sprintId === null && !isProductBacklogDrop)) {
+      return
+    }
+
+    const targetSprint =
+      sprintId === null
+        ? null
+        : (sprints.find((sprint) => sprint.id === sprintId) ?? null)
+    if (sprintId !== null && targetSprint === null) {
+      return
+    }
+
+    let result: Result<void, IssueError>
+    try {
+      result = await moveIssueMutation.mutateAsync({
+        projectId,
+        issue: dragData.issue,
+        targetSprint,
+        sourceSprintId: dragData.sourceSprintId,
+      })
+    } catch {
+      setFeedback({
+        variant: "error",
+        message: targetSprint
+          ? m.sprints_issue_assign_error()
+          : m.sprints_issue_to_backlog_error(),
+      })
+      return
+    }
+
+    if (result.ok) {
+      setFeedback({
+        variant: "success",
+        message: targetSprint
+          ? m.sprints_issue_assign_success({
+              key: dragData.issue.key,
+              name: targetSprint.name,
+            })
+          : m.sprints_issue_to_backlog_success({ key: dragData.issue.key }),
+      })
+    } else {
+      setFeedback({
+        variant: "error",
+        message:
+          result.error.kind === "forbidden"
+            ? m.sprints_issue_assign_forbidden()
+            : result.error.message ||
+              (targetSprint
+                ? m.sprints_issue_assign_error()
+                : m.sprints_issue_to_backlog_error()),
+      })
+    }
+  }
 
   const isLoading = sprintsQuery.isLoading && !sprintsQuery.data
   const hasError = sprintsQuery.isError
@@ -153,64 +302,81 @@ export function SprintsView({ organizationId, projectId }: SprintsViewProps) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6">
-          {isLoading ? (
-            <SprintsLoadingSkeleton />
-          ) : hasError ? (
-            <Card className="mx-auto max-w-lg text-center" role="alert">
-              <CardHeader>
-                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                  <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h2 className="text-xl font-bold tracking-tight">
-                  {m.sprints_load_error_title()}
-                </h2>
-                <CardDescription>
-                  {m.sprints_load_error_description()}
-                </CardDescription>
-              </CardHeader>
-              <CardContent />
-              <CardFooter className="flex justify-center">
-                <Button
-                  type="button"
-                  onClick={() => {
-                    void sprintsQuery.refetch()
-                    void statusesQuery.refetch()
-                    void resolutionsQuery.refetch()
-                  }}
-                  disabled={sprintsQuery.isFetching}
-                >
-                  {sprintsQuery.isFetching ? (
-                    <Loader2
-                      className="h-4 w-4 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>{m.projects_retry_button()}</span>
-                </Button>
-              </CardFooter>
-            </Card>
-          ) : (
-            <SprintsList
+        <DndContext
+          sensors={moveIssueMutation.isPending ? [] : sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={handleDragStart}
+          onDragEnd={(event) => void handleDragEnd(event)}
+          onDragCancel={() => setActiveDrag(null)}
+        >
+          <div className="grid grid-cols-1 gap-6">
+            {isLoading ? (
+              <SprintsLoadingSkeleton />
+            ) : hasError ? (
+              <Card className="mx-auto max-w-lg text-center" role="alert">
+                <CardHeader>
+                  <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                    <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <h2 className="text-xl font-bold tracking-tight">
+                    {m.sprints_load_error_title()}
+                  </h2>
+                  <CardDescription>
+                    {m.sprints_load_error_description()}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent />
+                <CardFooter className="flex justify-center">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      void sprintsQuery.refetch()
+                      void statusesQuery.refetch()
+                      void resolutionsQuery.refetch()
+                    }}
+                    disabled={sprintsQuery.isFetching}
+                  >
+                    {sprintsQuery.isFetching ? (
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{m.projects_retry_button()}</span>
+                  </Button>
+                </CardFooter>
+              </Card>
+            ) : (
+              <SprintsList
+                organizationId={organizationId}
+                projectId={projectId}
+                sprints={sprints}
+                canManageSprints={canManageSprints}
+                statuses={statuses}
+                resolutions={resolutions}
+                onFeedback={setFeedback}
+              />
+            )}
+
+            <ProductBacklog
               organizationId={organizationId}
               projectId={projectId}
-              sprints={sprints}
-              canManageSprints={canManageSprints}
               statuses={statuses}
               resolutions={resolutions}
-              onFeedback={setFeedback}
+              canManageSprints={canManageSprints}
             />
-          )}
-
-          <ProductBacklog
-            organizationId={organizationId}
-            projectId={projectId}
-            statuses={statuses}
-            resolutions={resolutions}
-          />
-        </div>
+          </div>
+          <DragOverlay dropAnimation={SPRINT_DROP_ANIMATION}>
+            {activeDrag ? (
+              <IssueListDragOverlayRow
+                issue={activeDrag.issue}
+                statusLabel={activeDragStatusLabel}
+              />
+            ) : null}
+          </DragOverlay>
+        </DndContext>
       </div>
     </TooltipProvider>
   )

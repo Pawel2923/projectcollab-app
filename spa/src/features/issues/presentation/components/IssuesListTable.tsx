@@ -28,6 +28,9 @@ export interface IssuesListTableProps {
   readonly onToggleExpand: (issueId: number) => void
   readonly canEdit: boolean
   readonly allowReorder: boolean
+  readonly canDragIssues?: boolean
+  readonly dragPurpose?: "issue-list" | "sprint-assignment"
+  readonly dragSourceSprintId?: number | null
   readonly activeDropZone: {
     readonly overId: string
     readonly zone: IssueRowDropZone
@@ -74,6 +77,9 @@ export function IssuesListTable({
   onToggleExpand,
   canEdit,
   allowReorder,
+  canDragIssues,
+  dragPurpose = "issue-list",
+  dragSourceSprintId = null,
   activeDropZone,
   activeDragIssue,
   detailSource = "list",
@@ -177,6 +183,7 @@ export function IssuesListTable({
                     : null
                 }
                 canEdit={canEdit}
+                canDragIssues={canDragIssues}
                 allowReorder={
                   allowReorder &&
                   activeDragIssue !== null &&
@@ -186,6 +193,8 @@ export function IssuesListTable({
                 isValidParentTarget={isValidParentTarget}
                 overDropZone={rowOverZone}
                 onToggleExpand={onToggleExpand}
+                dragPurpose={dragPurpose}
+                dragSourceSprintId={dragSourceSprintId}
                 detailSource={detailSource}
               />
             )

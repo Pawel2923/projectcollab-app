@@ -32,6 +32,12 @@ interface MockSprint {
   endDate: string
 }
 
+interface MockIssueSprint {
+  id: number
+  sprintIri: string
+  isArchived: boolean
+}
+
 interface MockIssue {
   id: number
   key: string
@@ -45,11 +51,28 @@ interface MockIssue {
   endDate: string | null
   createdAt: string
   assignees: Array<{ "@id": string; email: string; username: string | null }>
+  issueSprints?: MockIssueSprint[]
+  parentIssueIri?: string | null
+}
+
+function serializeMockIssue(issue: MockIssue) {
+  const { parentIssueIri, ...apiIssue } = issue
+  return {
+    ...apiIssue,
+    parentIssue: parentIssueIri ?? null,
+    issueSprints: (issue.issueSprints ?? []).map((assignment) => ({
+      "@id": `/core-api/issue_sprints/${assignment.id}`,
+      id: assignment.id,
+      sprint: assignment.sprintIri,
+      isArchived: assignment.isArchived,
+    })),
+  }
 }
 
 interface SetupKanbanMocksOptions {
   projectRole?: "PRODUCT_OWNER" | "DEVELOPER" | "EDITOR" | "VIEWER"
   patchIssueStatusCode?: number
+  includeChildIssue?: boolean
 }
 
 async function setupKanbanMocks(
@@ -108,6 +131,13 @@ async function setupKanbanMocks(
           username: "John Doe",
         },
       ],
+      issueSprints: [
+        {
+          id: 501,
+          sprintIri: "/core-api/sprints/1",
+          isArchived: false,
+        },
+      ],
     },
     {
       id: 102,
@@ -128,8 +158,30 @@ async function setupKanbanMocks(
   let nextStatusId = 10
   let nextTypeId = 10
   let nextSprintId = 10
+  let nextIssueSprintId = 700
   let nextIssueId = 103
   let nextIssueKeyNum = 3
+  if (options.includeChildIssue) {
+    issues = [
+      ...issues,
+      {
+        id: 103,
+        key: "WEB-3",
+        title: "Child of WEB-1",
+        status: "/core-api/issue_statuses/1",
+        type: "/core-api/issue_types/1",
+        resolution: null,
+        priority: "medium",
+        estimated: null,
+        loggedTime: null,
+        endDate: null,
+        createdAt: "2026-12-03T08:00:00Z",
+        assignees: [],
+        parentIssueIri: "/core-api/issues/101",
+      },
+    ]
+    nextIssueId = 104
+  }
 
   const recordedIssueQueries: string[] = []
   const recordedIssueCreates: Array<{
@@ -145,6 +197,11 @@ async function setupKanbanMocks(
   const recordedTypeCreates: unknown[] = []
   const recordedSprintCreates: unknown[] = []
   const recordedSprintPatches: Array<{ id: number; body: unknown }> = []
+  const recordedIssueSprintCreates: Array<{
+    contentType: string | undefined
+    body: unknown
+  }> = []
+  const recordedIssueSprintDeletes: number[] = []
 
   await page.route("**/.well-known/mercure*", async (route) => {
     await route.abort()
@@ -530,6 +587,63 @@ async function setupKanbanMocks(
     await route.continue()
   })
 
+  await page.route(/\/core-api\/issue_sprints(\/\d+)?$/, async (route) => {
+    const method = route.request().method()
+    const url = new URL(route.request().url())
+
+    if (method === "POST") {
+      const body = route.request().postDataJSON() as {
+        issue: string
+        sprint: string
+      }
+      recordedIssueSprintCreates.push({
+        contentType: route.request().headers()["content-type"],
+        body,
+      })
+      const issueId = Number(body.issue.split("/").at(-1))
+      const assignment: MockIssueSprint = {
+        id: nextIssueSprintId++,
+        sprintIri: body.sprint,
+        isArchived: false,
+      }
+      issues = issues.map((issue) =>
+        issue.id === issueId
+          ? {
+              ...issue,
+              issueSprints: [...(issue.issueSprints ?? []), assignment],
+            }
+          : issue
+      )
+
+      await route.fulfill({
+        status: 201,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          "@id": `/core-api/issue_sprints/${assignment.id}`,
+          id: assignment.id,
+          sprint: assignment.sprintIri,
+          isArchived: assignment.isArchived,
+        }),
+      })
+      return
+    }
+
+    if (method === "DELETE") {
+      const relationId = Number(url.pathname.split("/").at(-1))
+      recordedIssueSprintDeletes.push(relationId)
+      issues = issues.map((issue) => ({
+        ...issue,
+        issueSprints: (issue.issueSprints ?? []).filter(
+          (assignment) => assignment.id !== relationId
+        ),
+      }))
+      await route.fulfill({ status: 204, body: "" })
+      return
+    }
+
+    await route.continue()
+  })
+
   await page.route(/\/core-api\/issues(\?|$|\/\d+$)/, async (route) => {
     const method = route.request().method()
     const url = new URL(route.request().url())
@@ -538,6 +652,8 @@ async function setupKanbanMocks(
       recordedIssueQueries.push(url.search)
       const priorityFilter = url.searchParams.get("priority")
       const titleFilter = url.searchParams.get("title")
+      const sprintFilter = url.searchParams.get("issueSprints.sprint")
+      const isBacklogQuery = url.searchParams.get("backlog") === "true"
       const priorityFromNum: Record<string, string> = {
         "1": "low",
         "2": "medium",
@@ -553,6 +669,22 @@ async function setupKanbanMocks(
           i.title.toLowerCase().includes(needle)
         )
       }
+      if (sprintFilter) {
+        filtered = filtered.filter((issue) =>
+          issue.issueSprints?.some(
+            (assignment) => assignment.sprintIri === sprintFilter
+          )
+        )
+      } else if (isBacklogQuery) {
+        filtered = filtered.filter(
+          (issue) =>
+            !issue.issueSprints?.some((assignment) => {
+              const sprintId = Number(assignment.sprintIri.split("/").at(-1))
+              const sprint = sprints.find((entry) => entry.id === sprintId)
+              return !assignment.isArchived && !sprint?.isArchived
+            })
+        )
+      }
 
       await route.fulfill({
         status: 200,
@@ -560,7 +692,7 @@ async function setupKanbanMocks(
         body: JSON.stringify({
           member: filtered.map((issue) => ({
             "@id": `/core-api/issues/${issue.id}`,
-            ...issue,
+            ...serializeMockIssue(issue),
           })),
           totalItems: filtered.length,
         }),
@@ -605,7 +737,7 @@ async function setupKanbanMocks(
         contentType: "application/ld+json",
         body: JSON.stringify({
           "@id": `/core-api/issues/${created.id}`,
-          ...created,
+          ...serializeMockIssue(created),
           description: body.description ?? null,
         }),
       })
@@ -640,7 +772,7 @@ async function setupKanbanMocks(
         contentType: "application/ld+json",
         body: JSON.stringify({
           "@id": `/core-api/issues/${updated.id}`,
-          ...updated,
+          ...serializeMockIssue(updated),
         }),
       })
       return
@@ -657,6 +789,8 @@ async function setupKanbanMocks(
     recordedTypeCreates,
     recordedSprintCreates,
     recordedSprintPatches,
+    recordedIssueSprintCreates,
+    recordedIssueSprintDeletes,
   }
 }
 
@@ -688,7 +822,116 @@ async function dragCardToColumn(
   await page.mouse.up()
 }
 
+async function dragIssueHandleToSprint(
+  page: Page,
+  issueKey: string,
+  sprintId: number
+) {
+  const handle = page.getByRole("button", {
+    name: `Przeciągnij ${issueKey}, aby przypisać lub przenieść zadanie do sprintu`,
+  })
+  const sprint = page.getByTestId(`sprint-item-${sprintId}`)
+  const handleBox = await handle.boundingBox()
+  const sprintBox = await sprint.boundingBox()
+  if (!handleBox || !sprintBox) {
+    throw new Error("Could not resolve sprint assignment drag targets")
+  }
+
+  const startX = handleBox.x + handleBox.width / 2
+  const startY = handleBox.y + handleBox.height / 2
+  const endX = sprintBox.x + sprintBox.width / 2
+  const endY = sprintBox.y + Math.min(120, sprintBox.height / 2)
+
+  await page.mouse.move(startX, startY)
+  await page.mouse.down()
+  await page.mouse.move(startX + 15, startY + 5, { steps: 5 })
+  await page.mouse.move(endX, endY, { steps: 12 })
+  await page.mouse.up()
+}
+
+async function dragIssueHandleToProductBacklog(page: Page, issueKey: string) {
+  const handle = page.getByRole("button", {
+    name: `Przeciągnij ${issueKey}, aby przypisać lub przenieść zadanie do sprintu`,
+  })
+  const backlog = page.getByTestId("product-backlog-drop-target")
+  const handleBox = await handle.boundingBox()
+  const backlogBox = await backlog.boundingBox()
+  if (!handleBox || !backlogBox) {
+    throw new Error("Could not resolve Product Backlog drag targets")
+  }
+
+  const startX = handleBox.x + handleBox.width / 2
+  const startY = handleBox.y + handleBox.height / 2
+  const endX = backlogBox.x + backlogBox.width / 2
+  const endY = backlogBox.y + Math.min(120, backlogBox.height / 2)
+
+  await page.mouse.move(startX, startY)
+  await page.mouse.down()
+  await page.mouse.move(startX + 15, startY + 5, { steps: 5 })
+  await page.mouse.move(endX, endY, { steps: 12 })
+  await page.mouse.up()
+}
+
 test.describe("Kanban Board", () => {
+  test("assigns backlog issues and moves sprint issues in the Sprints view", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Sprint assignment drag-and-drop requires a mouse")
+
+    const mocks = await setupKanbanMocks(page, { includeChildIssue: true })
+    await page.setViewportSize({ width: 1440, height: 1200 })
+    await page.goto("./organizations/1/projects/11/sprints")
+
+    const sprintOne = page.getByTestId("sprint-item-1")
+    const sprintTwo = page.getByTestId("sprint-item-2")
+    await expect(sprintOne).toBeVisible()
+    await expect(sprintTwo).toBeVisible()
+    await expect(sprintOne.getByText("WEB-1")).toBeVisible()
+    await expect(page.getByText("WEB-2")).toBeVisible()
+    await expect(page.getByText("WEB-3")).toBeVisible()
+
+    await dragIssueHandleToSprint(page, "WEB-2", 2)
+    await expect(
+      page.getByText("Przeniesiono WEB-2 do sprintu „Sprint 2”.")
+    ).toBeVisible()
+    await expect(sprintTwo.getByText("WEB-2")).toBeVisible()
+    expect(mocks.recordedIssueSprintCreates[0]).toEqual({
+      contentType: expect.stringContaining("application/ld+json"),
+      body: {
+        issue: "/core-api/issues/102",
+        sprint: "/core-api/sprints/2",
+      },
+    })
+
+    await dragIssueHandleToSprint(page, "WEB-1", 2)
+    await expect(
+      page.getByText("Przeniesiono WEB-1 do sprintu „Sprint 2”.")
+    ).toBeVisible()
+    await expect(sprintOne.getByText("WEB-1")).not.toBeVisible()
+    await expect(sprintTwo.getByText("WEB-1")).toBeVisible()
+    await expect(page.getByText("WEB-3")).not.toBeVisible()
+    expect(mocks.recordedIssueSprintCreates).toHaveLength(3)
+    expect(mocks.recordedIssueSprintCreates[1]?.body).toEqual({
+      issue: "/core-api/issues/101",
+      sprint: "/core-api/sprints/2",
+    })
+    expect(mocks.recordedIssueSprintCreates[2]?.body).toEqual({
+      issue: "/core-api/issues/103",
+      sprint: "/core-api/sprints/2",
+    })
+
+    await dragIssueHandleToProductBacklog(page, "WEB-1")
+    await expect(
+      page.getByText("Przeniesiono WEB-1 do backlogu produktu.")
+    ).toBeVisible()
+    await expect(sprintTwo.getByText("WEB-1")).not.toBeVisible()
+    await expect(
+      page.getByTestId("product-backlog-drop-target").getByText("WEB-1")
+    ).toBeVisible()
+    expect(mocks.recordedIssueSprintDeletes).toEqual([501, 701, 702])
+  })
+
   test("navigates from Summary to Kanban board and renders columns and cards", async ({
     page,
     isMobile,
