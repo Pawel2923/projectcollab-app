@@ -1,4 +1,7 @@
-Migrate Next.js components to Vite + React + TanStack Router + TanStack Query SPA, and migrate Radix UI to Base UI. Use when the user asks to migrate frontend code, components, or apps from Next.js to Vite/TanStack and Base UI.
+---
+name: migrate-next-to-vite-baseui
+description: Migrate Next.js components to Vite + React + TanStack Router + TanStack Query SPA, and migrate Radix UI to Base UI. Use when the user asks to migrate frontend code, components, or apps from Next.js to Vite/TanStack and Base UI.
+---
 
 ## Instructions
 Migrate Next.js to Vite/TanStack/Base UI
