@@ -6,7 +6,6 @@ services:
       dockerfile: ../.docker/api/Dockerfile.dev
       additional_contexts:
         frankenphp: ./.docker/frankenphp
-        spa: ./spa
     depends_on:
       - database
       - redis
