@@ -2,6 +2,18 @@
 
 This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
 
+## Development
+
+The default Compose override runs Vite with HMR and proxies `/spa` through Caddy, so the SPA, API, and Mercure use the same origin:
+
+```bash
+docker compose up --build
+```
+
+Open `https://localhost/spa/`. The Vite server is also available at `http://localhost:5173/spa/` for dev tooling; API and Mercure requests are proxied to the API container.
+
+Production continues to serve the prebuilt static SPA from Caddy.
+
 ## Adding components
 
 To add components to your app, run the following command:
@@ -33,6 +45,13 @@ docker compose exec frontend pnpm spa:test
 
 # Run full checks (i18n check, typecheck, lint, format, and tests)
 docker compose exec frontend pnpm spa:dev-check
+```
+
+For development-server checks, run commands in the Vite container:
+
+```bash
+docker compose exec spa pnpm test
+docker compose exec spa pnpm typecheck
 ```
 
 ## Pending Route Migration Follow-ups
