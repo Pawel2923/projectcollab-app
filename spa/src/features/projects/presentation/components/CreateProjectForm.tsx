@@ -1,9 +1,10 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckIcon, Loader2Icon, PlusIcon } from "lucide-react"
-import { useForm, type UseFormSetError } from "react-hook-form"
+import { Controller, useForm, type UseFormSetError } from "react-hook-form"
 import { m } from "@/paraglide/messages"
 import { mapApiPlatformViolations } from "@/shared/api"
+import { getAppLocale, getLocaleLabel, SUPPORTED_LOCALES } from "@/shared/i18n"
 import { cn } from "@/shared/lib/utils"
 import {
   Button,
@@ -14,6 +15,11 @@ import {
   CardTitle,
   Input,
   Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/shared/ui"
 import {
   CreateProjectUseCase,
@@ -45,12 +51,20 @@ export function applyCreateProjectError(
   if (isProjectError(error)) {
     if (error.kind === "validation_error") {
       const mapped = mapApiPlatformViolations(error.violations, {
-        allowedFields: ["name"] as const,
+        allowedFields: ["name", "locale"] as const,
       })
 
       const nameMessage = mapped.fieldErrors.name?.[0]
       if (nameMessage) {
         setError("name", { message: nameMessage })
+      }
+
+      const localeMessage = mapped.fieldErrors.locale?.[0]
+      if (localeMessage) {
+        setError("locale", { message: localeMessage })
+      }
+
+      if (nameMessage || localeMessage) {
         return
       }
 
@@ -77,8 +91,10 @@ export function CreateProjectForm({
   ...props
 }: CreateProjectFormProps) {
   const [createdSuccess, setCreatedSuccess] = React.useState(false)
+  const currentLocale = getAppLocale()
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -89,6 +105,7 @@ export function CreateProjectForm({
     resolver: zodResolver(createProjectSchema),
     defaultValues: {
       name: "",
+      locale: currentLocale,
     },
     mode: "onSubmit",
   })
@@ -109,6 +126,7 @@ export function CreateProjectForm({
       const result = await createProjectUseCaseInstance.execute({
         organizationId,
         name: data.name,
+        ...(data.locale !== undefined ? { locale: data.locale } : {}),
       })
 
       if (!result.ok) {
@@ -116,7 +134,7 @@ export function CreateProjectForm({
         return
       }
 
-      reset({ name: "" })
+      reset({ name: "", locale: currentLocale })
       setCreatedSuccess(true)
       onCreated?.(result.value)
     } catch (err: unknown) {
@@ -167,6 +185,71 @@ export function CreateProjectForm({
                     role="alert"
                   >
                     {errors.name.message}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="project-locale">
+                  {m.projects_create_locale_label()}
+                </Label>
+                <Controller
+                  control={control}
+                  name="locale"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value ?? currentLocale}
+                      onValueChange={(value) => {
+                        if (createdSuccess) {
+                          setCreatedSuccess(false)
+                        }
+                        field.onChange(value)
+                      }}
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger
+                        id="project-locale"
+                        className="w-full"
+                        aria-invalid={Boolean(errors.locale)}
+                        aria-describedby={
+                          errors.locale
+                            ? "project-locale-error"
+                            : "project-locale-description"
+                        }
+                      >
+                        <SelectValue
+                          placeholder={m.projects_create_locale_placeholder()}
+                        >
+                          {(value) =>
+                            value
+                              ? getLocaleLabel(value)
+                              : m.projects_create_locale_placeholder()
+                          }
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUPPORTED_LOCALES.map((loc) => (
+                          <SelectItem key={loc} value={loc}>
+                            {getLocaleLabel(loc)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <p
+                  id="project-locale-description"
+                  className="text-xs text-muted-foreground"
+                >
+                  {m.projects_create_locale_description()}
+                </p>
+                {errors.locale?.message && (
+                  <span
+                    id="project-locale-error"
+                    className="text-sm text-destructive"
+                    role="alert"
+                  >
+                    {errors.locale.message}
                   </span>
                 )}
               </div>
