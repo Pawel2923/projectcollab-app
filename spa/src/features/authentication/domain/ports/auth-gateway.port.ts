@@ -3,11 +3,13 @@ import type {
   AuthValidationError,
   EmailVerificationError,
   InvalidCredentialsError,
+  PasswordResetError,
   TooManyRequestsError,
   UserAlreadyExistsError,
 } from "../errors/auth-error"
 import type { LoginCredentials, SignUpCredentials } from "../models/credentials"
 import type { VerifyEmailParams } from "../models/email-verification"
+import type { PasswordResetCredentials } from "../models/password-reset"
 import type { User } from "../models/user"
 
 export interface AuthGatewayPort {
@@ -20,6 +22,15 @@ export interface AuthGatewayPort {
   resendVerificationEmail(
     email: string
   ): Promise<Result<void, TooManyRequestsError | AuthValidationError>>
+  requestPasswordReset(
+    email: string
+  ): Promise<Result<void, TooManyRequestsError | AuthValidationError>>
+  validatePasswordResetToken(
+    token: string
+  ): Promise<Result<void, PasswordResetError>>
+  resetPassword(
+    credentials: PasswordResetCredentials
+  ): Promise<Result<void, PasswordResetError | AuthValidationError>>
   verifyEmail(
     params: VerifyEmailParams
   ): Promise<Result<void, EmailVerificationError>>

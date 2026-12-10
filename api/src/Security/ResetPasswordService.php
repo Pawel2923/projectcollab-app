@@ -41,8 +41,9 @@ readonly class ResetPasswordService
 
         $this->logger->debug('[ResetPasswordService]: Value of $fromAddress variable used with SERVER_NAME', ['fromAddress' => $fromAddress]);
 
+        $frontendUrl = rtrim($this->urlManager->getFrontendUrl(), '/');
         $url = $this->urlManager->addSearchParamsToUrl(
-            "{$this->urlManager->getFrontendUrl()}/reset-password/form",
+            "{$frontendUrl}/reset-password/form",
             [
                 'token' => $resetToken->getToken(),
             ]

@@ -92,8 +92,14 @@ class EmailTranslationServicesTest extends TestCase
         );
 
         $urlManager = $this->createMock(UrlManagerInterface::class);
-        $urlManager->method('getFrontendUrl')->willReturn('https://app.example.com');
-        $urlManager->method('addSearchParamsToUrl')->willReturn('https://app.example.com/reset-password/form?token=reset-token');
+        $urlManager->method('getFrontendUrl')->willReturn('https://app.example.com/spa/');
+        $requestedUrls = [];
+        $urlManager->expects($this->exactly(2))
+            ->method('addSearchParamsToUrl')
+            ->willReturnCallback(static function (string $url, array $params) use (&$requestedUrls): string {
+                $requestedUrls[] = $url;
+                return $url . '?' . http_build_query($params);
+            });
 
         $sentEmails = [];
         $mailer = $this->createMock(MailerInterface::class);
@@ -118,6 +124,8 @@ class EmailTranslationServicesTest extends TestCase
 
         $this->assertSame('Reset your password', $sentEmails[0]->getSubject());
         $this->assertSame('en', $sentEmails[0]->getContext()['locale']);
+        $this->assertSame('https://app.example.com/spa/reset-password/form', $requestedUrls[0]);
+        $this->assertSame('https://app.example.com/spa/reset-password/form?token=reset-token', $sentEmails[0]->getContext()['resetUrl']);
 
         $this->assertSame('Zresetuj swoje hasło', $sentEmails[1]->getSubject());
         $this->assertSame('pl', $sentEmails[1]->getContext()['locale']);
