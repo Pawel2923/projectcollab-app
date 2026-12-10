@@ -12,12 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as LogoutRouteImport } from './routes/logout'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as PolicyIndexRouteImport } from './routes/policy.index'
 import { Route as PolicyPrivacyRouteImport } from './routes/policy.privacy'
 import { Route as PolicyTermsRouteImport } from './routes/policy.terms'
+import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password.index'
+import { Route as ResetPasswordFormRouteImport } from './routes/reset-password.form'
+import { Route as ResetPasswordSentRouteImport } from './routes/reset-password.sent'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email.index'
 import { Route as VerifyEmailVerifyRouteImport } from './routes/verify-email.verify'
 import { Route as AuthenticatedOrganizationsIndexRouteImport } from './routes/_authenticated.organizations.index'
@@ -54,6 +58,11 @@ const LogoutRoute = LogoutRouteImport.update({
   path: '/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
@@ -83,6 +92,21 @@ const PolicyTermsRoute = PolicyTermsRouteImport.update({
   id: '/policy/terms',
   path: '/policy/terms',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ResetPasswordRoute,
+} as any)
+const ResetPasswordFormRoute = ResetPasswordFormRouteImport.update({
+  id: '/form',
+  path: '/form',
+  getParentRoute: () => ResetPasswordRoute,
+} as any)
+const ResetPasswordSentRoute = ResetPasswordSentRouteImport.update({
+  id: '/sent',
+  path: '/sent',
+  getParentRoute: () => ResetPasswordRoute,
 } as any)
 const VerifyEmailIndexRoute = VerifyEmailIndexRouteImport.update({
   id: '/',
@@ -233,13 +257,17 @@ const AuthenticatedOrganizationsOrganizationIdProjectsProjectIdIssuesIssueIdRout
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/logout': typeof LogoutRoute
+  '/reset-password': typeof ResetPasswordRouteWithChildren
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
+  '/reset-password/form': typeof ResetPasswordFormRoute
+  '/reset-password/sent': typeof ResetPasswordSentRoute
   '/verify-email/verify': typeof VerifyEmailVerifyRoute
   '/policy/': typeof PolicyIndexRoute
+  '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   '/organizations/': typeof AuthenticatedOrganizationsIndexRoute
@@ -268,8 +296,11 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
+  '/reset-password/form': typeof ResetPasswordFormRoute
+  '/reset-password/sent': typeof ResetPasswordSentRoute
   '/verify-email/verify': typeof VerifyEmailVerifyRoute
   '/policy': typeof PolicyIndexRoute
+  '/reset-password': typeof ResetPasswordIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
   '/organizations': typeof AuthenticatedOrganizationsIndexRoute
   '/organizations/$organizationId/members': typeof AuthenticatedOrganizationsOrganizationIdMembersRoute
@@ -293,13 +324,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/logout': typeof LogoutRoute
+  '/reset-password': typeof ResetPasswordRouteWithChildren
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
+  '/reset-password/form': typeof ResetPasswordFormRoute
+  '/reset-password/sent': typeof ResetPasswordSentRoute
   '/verify-email/verify': typeof VerifyEmailVerifyRoute
   '/policy/': typeof PolicyIndexRoute
+  '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/_authenticated/organizations/$organizationId': typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   '/_authenticated/organizations/': typeof AuthenticatedOrganizationsIndexRoute
@@ -326,13 +361,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/logout'
+    | '/reset-password'
     | '/signin'
     | '/signup'
     | '/verify-email'
     | '/policy/privacy'
     | '/policy/terms'
+    | '/reset-password/form'
+    | '/reset-password/sent'
     | '/verify-email/verify'
     | '/policy/'
+    | '/reset-password/'
     | '/verify-email/'
     | '/organizations/$organizationId'
     | '/organizations/'
@@ -361,8 +400,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/policy/privacy'
     | '/policy/terms'
+    | '/reset-password/form'
+    | '/reset-password/sent'
     | '/verify-email/verify'
     | '/policy'
+    | '/reset-password'
     | '/verify-email'
     | '/organizations'
     | '/organizations/$organizationId/members'
@@ -385,13 +427,17 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/logout'
+    | '/reset-password'
     | '/signin'
     | '/signup'
     | '/verify-email'
     | '/policy/privacy'
     | '/policy/terms'
+    | '/reset-password/form'
+    | '/reset-password/sent'
     | '/verify-email/verify'
     | '/policy/'
+    | '/reset-password/'
     | '/verify-email/'
     | '/_authenticated/organizations/$organizationId'
     | '/_authenticated/organizations/'
@@ -418,6 +464,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LogoutRoute: typeof LogoutRoute
+  ResetPasswordRoute: typeof ResetPasswordRouteWithChildren
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
   VerifyEmailRoute: typeof VerifyEmailRouteWithChildren
@@ -447,6 +494,13 @@ declare module '@tanstack/react-router' {
       path: '/logout'
       fullPath: '/logout'
       preLoaderRoute: typeof LogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signin': {
@@ -490,6 +544,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/policy/terms'
       preLoaderRoute: typeof PolicyTermsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/reset-password/': {
+      id: '/reset-password/'
+      path: '/'
+      fullPath: '/reset-password/'
+      preLoaderRoute: typeof ResetPasswordIndexRouteImport
+      parentRoute: typeof ResetPasswordRoute
+    }
+    '/reset-password/form': {
+      id: '/reset-password/form'
+      path: '/form'
+      fullPath: '/reset-password/form'
+      preLoaderRoute: typeof ResetPasswordFormRouteImport
+      parentRoute: typeof ResetPasswordRoute
+    }
+    '/reset-password/sent': {
+      id: '/reset-password/sent'
+      path: '/sent'
+      fullPath: '/reset-password/sent'
+      preLoaderRoute: typeof ResetPasswordSentRouteImport
+      parentRoute: typeof ResetPasswordRoute
     }
     '/verify-email/': {
       id: '/verify-email/'
@@ -743,6 +818,22 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface ResetPasswordRouteChildren {
+  ResetPasswordFormRoute: typeof ResetPasswordFormRoute
+  ResetPasswordSentRoute: typeof ResetPasswordSentRoute
+  ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
+}
+
+const ResetPasswordRouteChildren: ResetPasswordRouteChildren = {
+  ResetPasswordFormRoute: ResetPasswordFormRoute,
+  ResetPasswordSentRoute: ResetPasswordSentRoute,
+  ResetPasswordIndexRoute: ResetPasswordIndexRoute,
+}
+
+const ResetPasswordRouteWithChildren = ResetPasswordRoute._addFileChildren(
+  ResetPasswordRouteChildren,
+)
+
 interface VerifyEmailRouteChildren {
   VerifyEmailVerifyRoute: typeof VerifyEmailVerifyRoute
   VerifyEmailIndexRoute: typeof VerifyEmailIndexRoute
@@ -761,6 +852,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LogoutRoute: LogoutRoute,
+  ResetPasswordRoute: ResetPasswordRouteWithChildren,
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
   VerifyEmailRoute: VerifyEmailRouteWithChildren,

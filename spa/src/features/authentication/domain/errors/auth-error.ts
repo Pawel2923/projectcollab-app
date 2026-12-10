@@ -29,6 +29,14 @@ export interface EmailRequiredError {
   readonly message: string
 }
 
+export type PasswordResetErrorKind =
+  "invalid_reset_link" | "password_reset_failed"
+
+export interface PasswordResetError {
+  readonly kind: PasswordResetErrorKind
+  readonly message: string
+}
+
 export interface AuthValidationError {
   readonly kind: "validation_error"
   readonly message: string
@@ -57,6 +65,7 @@ export type AuthError =
   | UserAlreadyExistsError
   | TooManyRequestsError
   | EmailRequiredError
+  | PasswordResetError
   | AuthValidationError
   | EmailVerificationError
 
@@ -68,6 +77,8 @@ const AUTH_ERROR_KINDS: ReadonlySet<string> = new Set<AuthErrorKind>([
   "user_already_exists",
   "too_many_requests",
   "email_required",
+  "invalid_reset_link",
+  "password_reset_failed",
   "validation_error",
   "invalid_link",
   "user_not_found",
@@ -115,6 +126,23 @@ export function createEmailRequiredError(
 ): EmailRequiredError {
   return Object.freeze({
     kind: "email_required",
+    message,
+  })
+}
+
+const DEFAULT_PASSWORD_RESET_MESSAGES: Readonly<
+  Record<PasswordResetErrorKind, string>
+> = {
+  invalid_reset_link: "Invalid or expired password reset link",
+  password_reset_failed: "Password reset failed",
+}
+
+export function createPasswordResetError(
+  kind: PasswordResetErrorKind,
+  message: string = DEFAULT_PASSWORD_RESET_MESSAGES[kind]
+): PasswordResetError {
+  return Object.freeze({
+    kind,
     message,
   })
 }
