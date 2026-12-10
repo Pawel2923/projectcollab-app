@@ -171,6 +171,7 @@ export class HttpProjectGateway implements ProjectGatewayPort {
         body: {
           name: command.name,
           organization: `/core-api/organizations/${command.organizationId}`,
+          ...(command.locale !== undefined ? { locale: command.locale } : {}),
         },
       })
       return ok(ProjectMapper.toProject(response))

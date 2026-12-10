@@ -76,6 +76,41 @@ describe("HttpProjectGateway", () => {
     }
   })
 
+  it("includes locale in POST /core-api/projects body when provided", async () => {
+    const apiFetch = vi.fn().mockResolvedValue({
+      "@id": "/core-api/projects/16",
+      id: 16,
+      name: "English App",
+      organization: "/core-api/organizations/4",
+      isArchived: false,
+      projectMembers: [],
+    })
+
+    const gateway = new HttpProjectGateway({
+      apiClient: {} as never,
+      apiFetch: apiFetch as never,
+    })
+
+    const result = await gateway.createProject({
+      organizationId: 4,
+      name: "English App",
+      locale: "en",
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith("/core-api/projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/ld+json",
+      },
+      body: {
+        name: "English App",
+        organization: "/core-api/organizations/4",
+        locale: "en",
+      },
+    })
+    expect(result.ok).toBe(true)
+  })
+
   it("renames a project with a JSON Merge Patch request", async () => {
     const apiFetch = vi.fn().mockResolvedValue({
       id: 11,
