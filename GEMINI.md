@@ -14,6 +14,10 @@ docker compose exec frontend pnpm dev-check
 ```
 
 ```bash
+docker compose exec spa pnpm dev-check
+```
+
+```bash
 docker compose exec api php bin/console doctrine:schema:validate
 ```
 
