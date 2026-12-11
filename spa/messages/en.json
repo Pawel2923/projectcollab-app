@@ -50,6 +50,7 @@
   "auth_forgot_password": "Forgot password?",
   "auth_reset_password_title": "Reset password",
   "auth_reset_password_request_description": "Enter your account email address and we will send a password reset link if an account exists.",
+  "auth_reset_password_request_spam_description": "If you don't see the email after a few minutes, check your spam or junk folder.",
   "auth_reset_password_request_button": "Send reset link",
   "auth_reset_password_sent_title": "Check your email",
   "auth_reset_password_sent_description": "If an account exists for that email address, we sent a password reset link. Check your inbox and follow the instructions.",

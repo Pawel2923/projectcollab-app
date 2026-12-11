@@ -54,7 +54,7 @@ export function RequestPasswordResetForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="grid gap-5">
+      <div className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="reset-email">{m.auth_field_email()}</Label>
           <Input
