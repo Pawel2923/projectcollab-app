@@ -50,6 +50,7 @@
   "auth_forgot_password": "Zapomniałeś hasła?",
   "auth_reset_password_title": "Zresetuj hasło",
   "auth_reset_password_request_description": "Podaj adres email swojego konta. Jeśli konto istnieje, wyślemy link do zresetowania hasła.",
+  "auth_reset_password_request_spam_description": "Jeśli po kilku minutach nie widzisz wiadomości, sprawdź folder spam lub niechciane.",
   "auth_reset_password_request_button": "Wyślij link resetujący",
   "auth_reset_password_sent_title": "Sprawdź swoją skrzynkę email",
   "auth_reset_password_sent_description": "Jeśli istnieje konto z tym adresem email, wysłaliśmy link do zresetowania hasła. Sprawdź skrzynkę odbiorczą i postępuj zgodnie z instrukcjami.",
