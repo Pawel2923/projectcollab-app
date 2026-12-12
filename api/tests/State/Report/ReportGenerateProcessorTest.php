@@ -9,17 +9,27 @@ use App\Entity\Report;
 use App\Repository\IssueRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\SprintRepository;
+use App\Security\Voter\ProjectVoter;
+use App\Service\Locale\LocaleResolver;
+use App\Service\Report\ReportStorage;
 use App\Service\ReportExportService;
 use App\State\Report\ReportGenerateProcessor;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 class ReportGenerateProcessorTest extends TestCase
 {
+    private function createStorageMock(): ReportStorage
+    {
+        return new ReportStorage(sys_get_temp_dir() . '/report-processor-test');
+    }
+
     public function testProcessThrowsBadRequestWhenDataInvalid(): void
     {
         $processor = new ReportGenerateProcessor(
@@ -28,7 +38,9 @@ class ReportGenerateProcessorTest extends TestCase
             $this->createMock(IssueRepository::class),
             $this->createMock(SprintRepository::class),
             $this->createMock(ReportExportService::class),
-            sys_get_temp_dir()
+            $this->createStorageMock(),
+            $this->createMock(Security::class),
+            new LocaleResolver(),
         );
 
         $this->expectException(BadRequestHttpException::class);
@@ -43,7 +55,9 @@ class ReportGenerateProcessorTest extends TestCase
             $this->createMock(IssueRepository::class),
             $this->createMock(SprintRepository::class),
             $this->createMock(ReportExportService::class),
-            sys_get_temp_dir()
+            $this->createStorageMock(),
+            $this->createMock(Security::class),
+            new LocaleResolver(),
         );
 
         $input = new ReportGenerateInput();
@@ -64,7 +78,9 @@ class ReportGenerateProcessorTest extends TestCase
             $this->createMock(IssueRepository::class),
             $this->createMock(SprintRepository::class),
             $this->createMock(ReportExportService::class),
-            sys_get_temp_dir()
+            $this->createStorageMock(),
+            $this->createMock(Security::class),
+            new LocaleResolver(),
         );
 
         $input = new ReportGenerateInput();
@@ -74,7 +90,34 @@ class ReportGenerateProcessorTest extends TestCase
         $processor->process($input, new Post());
     }
 
-    public function testProcessGeneratesAndReturnsReport(): void
+    public function testProcessThrowsAccessDeniedWhenUserLacksProjectEdit(): void
+    {
+        $project = new Project();
+        $projectRepo = $this->createMock(ProjectRepository::class);
+        $projectRepo->method('find')->with(123)->willReturn($project);
+
+        $security = $this->createMock(Security::class);
+        $security->method('isGranted')->willReturn(false);
+
+        $processor = new ReportGenerateProcessor(
+            $this->createMock(EntityManagerInterface::class),
+            $projectRepo,
+            $this->createMock(IssueRepository::class),
+            $this->createMock(SprintRepository::class),
+            $this->createMock(ReportExportService::class),
+            $this->createStorageMock(),
+            $security,
+            new LocaleResolver(),
+        );
+
+        $input = new ReportGenerateInput();
+        $input->projectId = 123;
+
+        $this->expectException(AccessDeniedException::class);
+        $processor->process($input, new Post());
+    }
+
+    public function testProcessGeneratesAndReturnsLocalizedReport(): void
     {
         $project = new Project();
         $reflection = new \ReflectionClass(Project::class);
@@ -92,8 +135,23 @@ class ReportGenerateProcessorTest extends TestCase
         $em->expects($this->once())->method('persist');
         $em->expects($this->once())->method('flush');
 
+        $security = $this->createMock(Security::class);
+        $security->method('isGranted')->willReturnCallback(
+            fn (mixed $attr, mixed $subject = null): bool => $attr === ProjectVoter::EDIT && $subject === $project
+        );
+
         $exportService = $this->createMock(ReportExportService::class);
-        $exportService->expects($this->once())->method('generatePdf');
+        $exportService->expects($this->once())
+            ->method('generatePdf')
+            ->with(
+                self::isType('string'),
+                $project,
+                'progress',
+                [],
+                null,
+                null,
+                'en',
+            );
 
         $processor = new ReportGenerateProcessor(
             $em,
@@ -101,20 +159,25 @@ class ReportGenerateProcessorTest extends TestCase
             $this->createMock(IssueRepository::class),
             $sprintRepo,
             $exportService,
-            sys_get_temp_dir()
+            $this->createStorageMock(),
+            $security,
+            new LocaleResolver(),
         );
 
         $input = new ReportGenerateInput();
         $input->projectId = 123;
         $input->type = 'progress';
         $input->format = 'pdf';
+        $input->locale = 'en';
 
         $report = $processor->process($input, new Post());
 
         $this->assertInstanceOf(Report::class, $report);
         $this->assertEquals('progress', $report->getType());
         $this->assertEquals('pdf', $report->getFormat());
+        $this->assertEquals('en', $report->getLocale());
         $this->assertEquals($project, $report->getProject());
+        $this->assertSame($report->getName(), $report->getFileUrl());
     }
 
     public function testProcessActivityReportNormalizesOffsetDateRangeAndExpandsDateOnlyEndBound(): void
@@ -149,6 +212,11 @@ class ReportGenerateProcessorTest extends TestCase
         $issueRepo = $this->createMock(IssueRepository::class);
         $issueRepo->method('createQueryBuilder')->willReturn($qb);
 
+        $security = $this->createMock(Security::class);
+        $security->method('isGranted')->willReturnCallback(
+            fn (mixed $attr, mixed $subject = null): bool => $attr === ProjectVoter::EDIT && $subject === $project
+        );
+
         $em = $this->createMock(EntityManagerInterface::class);
         $exportService = $this->createMock(ReportExportService::class);
         $exportService->expects($this->once())->method('generatePdf');
@@ -159,7 +227,9 @@ class ReportGenerateProcessorTest extends TestCase
             $issueRepo,
             $this->createMock(SprintRepository::class),
             $exportService,
-            sys_get_temp_dir()
+            $this->createStorageMock(),
+            $security,
+            new LocaleResolver(),
         );
 
         $input = new ReportGenerateInput();

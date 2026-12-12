@@ -1,0 +1,25 @@
+reports:
+    types:
+        activity: 'Activity'
+        progress: 'Progress'
+        time: 'Time Tracking'
+    meta:
+        report: 'Report'
+        project: 'Project'
+        generated_at: 'Generated at'
+        date_range: 'Date range'
+        no_data: 'No data to display for the selected criteria.'
+    columns:
+        key: 'Key'
+        title: 'Title'
+        status: 'Status'
+        updated_at: 'Updated at'
+        sprint: 'Sprint'
+        goal: 'Goal'
+        end_date: 'End date'
+        estimated_min: 'Estimated (min)'
+        logged_min: 'Logged (min)'
+    summary:
+        total_logged_time: 'Total logged time'
+        unit_min: 'min'
+        unit_hours: 'h'
