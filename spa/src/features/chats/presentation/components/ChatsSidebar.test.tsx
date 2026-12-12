@@ -29,10 +29,17 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/features/authentication", () => ({
   generateUserInitials: (user: { username?: string; email?: string }) =>
     (user.username || user.email || "?").slice(0, 2).toUpperCase(),
-  Avatar: ({ initials }: { initials: string }) => (
-    <span data-testid="avatar">{initials}</span>
-  ),
 }))
+
+vi.mock("@/shared/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/ui")>()
+  return {
+    ...actual,
+    AppAvatar: ({ initials }: { initials: string }) => (
+      <span data-testid="avatar">{initials}</span>
+    ),
+  }
+})
 
 describe("ChatsSidebar", () => {
   it("renders General, Direct messages (with participant display name), and Group chats sections", () => {

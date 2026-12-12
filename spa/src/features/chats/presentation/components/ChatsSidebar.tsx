@@ -9,10 +9,10 @@ import {
   User,
   Users,
 } from "lucide-react"
-import { Avatar, generateUserInitials } from "@/features/authentication"
+import { generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
-import { Button, Input } from "@/shared/ui"
+import { AppAvatar, Button, Input } from "@/shared/ui"
 import type { Chat } from "../../domain/models/chat"
 import {
   categorizeOrganizationChats,
@@ -253,7 +253,7 @@ export function ChatsSidebar({
                         inactiveProps={{ className: itemInactive }}
                       >
                         {other ? (
-                          <Avatar
+                          <AppAvatar
                             initials={generateUserInitials(other)}
                             size="small"
                             ariaLabel={displayName}

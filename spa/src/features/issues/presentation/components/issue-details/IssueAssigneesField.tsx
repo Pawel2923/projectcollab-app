@@ -2,13 +2,13 @@ import * as React from "react"
 import { UsersIcon } from "lucide-react"
 import { Controller, type Control, type FieldErrors } from "react-hook-form"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
 import type { ProjectMember } from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import {
+  AppAvatar,
   Button,
   Checkbox,
   Label,
@@ -99,7 +99,7 @@ export function IssueAssigneesField({
                                     toggleAssignee(memberIri)
                                   }
                                 />
-                                <Avatar
+                                <AppAvatar
                                   initials={generateUserInitials(member.member)}
                                   size="small"
                                   ariaLabel={displayName}
@@ -124,7 +124,7 @@ export function IssueAssigneesField({
                         key={member.member.id}
                         className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium"
                       >
-                        <Avatar
+                        <AppAvatar
                           initials={generateUserInitials(member.member)}
                           size="small"
                           ariaLabel={displayName}

@@ -1,7 +1,6 @@
 import * as React from "react"
 import { Check, Loader2, Search, UserPlus } from "lucide-react"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -17,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  AppAvatar,
 } from "@/shared/ui"
 import type { InviteChatMemberError } from "../../domain/errors/chat-error"
 import type { Chat, ChatParticipantCandidate } from "../../domain/models/chat"
@@ -155,7 +155,7 @@ export function InviteChatMemberDialog({
                       isSelected && "bg-primary/10 text-foreground"
                     )}
                   >
-                    <Avatar
+                    <AppAvatar
                       initials={generateUserInitials(candidate)}
                       size="small"
                       ariaLabel={displayName}

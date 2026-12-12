@@ -11,7 +11,7 @@ export interface AvatarProps {
   onClick?: () => void
 }
 
-export function Avatar({
+export function AppAvatar({
   initials,
   size,
   ariaLabel,

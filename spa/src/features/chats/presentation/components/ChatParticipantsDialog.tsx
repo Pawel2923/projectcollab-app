@@ -1,6 +1,5 @@
 import { UserMinus } from "lucide-react"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -14,6 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  AppAvatar,
 } from "@/shared/ui"
 import type { Chat, ChatMember } from "../../domain/models/chat"
 import { canRemoveChatParticipant } from "../../domain/services/chat-permissions"
@@ -60,7 +60,7 @@ export function ChatParticipantsDialog({
                 className="flex items-center justify-between gap-3 px-3 py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <Avatar
+                  <AppAvatar
                     initials={generateUserInitials(chatMember.member)}
                     size="small"
                     ariaLabel={memberName}

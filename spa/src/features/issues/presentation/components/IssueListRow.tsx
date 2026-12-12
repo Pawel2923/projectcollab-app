@@ -3,7 +3,6 @@ import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -11,6 +10,7 @@ import { m } from "@/paraglide/messages"
 import { formatUtcDateTime } from "@/shared/datetime"
 import { cn } from "@/shared/lib/utils"
 import {
+  AppAvatar,
   TableCell,
   TableRow,
   Tooltip,
@@ -90,7 +90,7 @@ export function IssueListDragOverlayRow({
         {issue.assignees.length > 0 && (
           <div className="hidden items-center gap-1 md:flex">
             {issue.assignees.slice(0, 3).map((assignee) => (
-              <Avatar
+              <AppAvatar
                 key={assignee.iri || assignee.email}
                 initials={generateUserInitials(assignee)}
                 size="small"
@@ -398,7 +398,7 @@ export function IssueListRow({
                   <TooltipTrigger
                     render={
                       <span>
-                        <Avatar
+                        <AppAvatar
                           initials={generateUserInitials(assignee)}
                           size="small"
                           ariaLabel={label}

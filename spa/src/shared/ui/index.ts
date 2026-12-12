@@ -24,6 +24,7 @@ export {
   AvatarGroupCount,
   AvatarImage,
 } from "./avatar"
+export { AppAvatar, type AvatarProps } from "./AppAvatar"
 export {
   Sheet,
   SheetClose,

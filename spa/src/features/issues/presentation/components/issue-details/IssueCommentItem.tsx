@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -16,6 +15,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AppAvatar,
   Button,
   FormattedDateTime,
   Textarea,
@@ -102,7 +102,7 @@ export function IssueCommentItem({
     <li className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Avatar
+          <AppAvatar
             initials={authorInitials}
             size="small"
             ariaLabel={authorName}
