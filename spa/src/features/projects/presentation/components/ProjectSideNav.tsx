@@ -84,13 +84,13 @@ export function ProjectSideNav({
   const acronym = projectName ? generateProjectAcronym(projectName) : ""
 
   const spaNavItemBase =
-    "flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+    "flex min-h-9 items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm leading-none font-medium transition-colors hover:bg-muted [&>span:not([data-slot])]:-my-1 [&>span:not([data-slot])]:py-1 [&>span:not([data-slot])]:cap-trim"
   const spaNavItemInactive =
     "border-transparent text-muted-foreground hover:text-foreground"
   const spaNavItemActive = "border-primary bg-background text-foreground"
 
   const mobileNavItemBase =
-    "flex shrink-0 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+    "flex min-h-8 shrink-0 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm leading-none font-medium transition-colors hover:bg-muted [&>span:not([data-slot])]:cap-trim"
   const mobileNavItemInactive =
     "border-border text-muted-foreground hover:text-foreground"
   const mobileNavItemActive = "border-primary text-foreground"
@@ -140,7 +140,7 @@ export function ProjectSideNav({
             <Link
               to="/organizations/$organizationId/projects"
               params={{ organizationId: orgIdParam }}
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 text-xs leading-none font-medium text-muted-foreground transition-colors hover:text-foreground [&>span]:cap-trim"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               <span>{m.project_nav_all_projects()}</span>
@@ -303,7 +303,7 @@ export function ProjectSideNav({
                 to="/organizations/$organizationId/projects"
                 params={{ organizationId: orgIdParam }}
                 className={cn(
-                  "mb-2 flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                  "mb-2 flex min-h-8 items-center gap-3 rounded-lg px-3 py-2 text-xs leading-none font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&>span]:-my-1 [&>span]:py-1 [&>span]:cap-trim",
                   !isExpanded && "justify-center px-0"
                 )}
                 aria-label={

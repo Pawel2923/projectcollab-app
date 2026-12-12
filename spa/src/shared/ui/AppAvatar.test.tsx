@@ -31,6 +31,7 @@ describe("Avatar", () => {
       <AppAvatar initials="IJ" size="medium" isCircle={false} />
     )
     expect(html).toContain("rounded-lg")
+    expect(html).toContain("after:rounded-lg")
   })
 
   it("renders custom aria label", () => {
@@ -38,5 +39,19 @@ describe("Avatar", () => {
       <AppAvatar initials="KL" size="medium" ariaLabel="User avatar for KL" />
     )
     expect(html).toContain('aria-label="User avatar for KL"')
+  })
+
+  it("wraps initials with cap-trim for optical centering and syncs primitive data-size", () => {
+    const html = renderToString(<AppAvatar initials="D" size="large" />)
+    expect(html).toContain('data-size="lg"')
+    expect(html).toContain('<span class="leading-none cap-trim">D</span>')
+  })
+
+  it("applies custom className only to the root avatar and not the fallback", () => {
+    const html = renderToString(
+      <AppAvatar initials="MN" size="medium" className="ml-2" />
+    )
+    const matches = html.match(/ml-2/g) ?? []
+    expect(matches).toHaveLength(1)
   })
 })
