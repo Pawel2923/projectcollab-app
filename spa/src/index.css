@@ -190,3 +190,8 @@
     @apply font-sans;
   }
 }
+
+@utility cap-trim {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}

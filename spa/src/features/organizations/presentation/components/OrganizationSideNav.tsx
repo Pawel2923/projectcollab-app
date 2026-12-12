@@ -13,6 +13,7 @@ import {
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
 import {
+  AppAvatar,
   Button,
   Tooltip,
   TooltipContent,
@@ -112,9 +113,12 @@ export function OrganizationSideNav({
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
-              {acronym || <Building2 className="size-3.5" aria-hidden="true" />}
-            </span>
+            <AppAvatar
+                initials={acronym}
+                size="small"
+                isCircle={false}
+                ariaHidden
+              />
             {isLoadingName ? (
               <span className="h-4 w-32 animate-pulse rounded bg-muted" />
             ) : (
@@ -229,9 +233,12 @@ export function OrganizationSideNav({
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-semibold text-primary">
-                {acronym || <Building2 className="size-4" aria-hidden="true" />}
-              </div>
+              <AppAvatar
+                initials={acronym}
+                isCircle={false}
+                size="large"
+                ariaHidden
+              />
               {isExpanded && (
                 <div className="min-w-0 flex-1">
                   {isLoadingName ? (
