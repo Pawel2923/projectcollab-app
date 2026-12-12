@@ -212,7 +212,7 @@ describe("HttpProjectGateway", () => {
     })
   })
 
-  it("fetches project issues and statuses with pagination=false in parallel", async () => {
+  it("fetches project issues, statuses, and sprints with pagination=false in parallel", async () => {
     const get = vi
       .fn()
       .mockResolvedValueOnce({
@@ -226,7 +226,15 @@ describe("HttpProjectGateway", () => {
             priority: "high",
             estimated: 60,
             loggedTime: 30,
+            startDate: "2026-12-01T00:00:00Z",
             endDate: null,
+            issueSprints: [
+              {
+                "@id": "/core-api/issue_sprints/1",
+                sprint: "/core-api/sprints/5",
+                isArchived: false,
+              },
+            ],
           },
         ],
       })
@@ -236,6 +244,16 @@ describe("HttpProjectGateway", () => {
             "@id": "/core-api/issue_statuses/1",
             id: 1,
             value: "Do zrobienia",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        member: [
+          {
+            "@id": "/core-api/sprints/5",
+            id: 5,
+            name: "Sprint 1",
+            isArchived: false,
           },
         ],
       })
@@ -255,10 +273,15 @@ describe("HttpProjectGateway", () => {
       2,
       "/core-api/issue_statuses?project=11&pagination=false"
     )
+    expect(get).toHaveBeenNthCalledWith(
+      3,
+      "/core-api/sprints?project=11&pagination=false"
+    )
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.value.issues).toHaveLength(1)
       expect(result.value.statuses).toHaveLength(1)
+      expect(result.value.sprints).toHaveLength(1)
     }
   })
 

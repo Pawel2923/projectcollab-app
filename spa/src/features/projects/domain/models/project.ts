@@ -69,6 +69,15 @@ export interface ProjectIssueStatus {
   readonly value: string
 }
 
+export interface ProjectSummarySprint {
+  readonly id: number
+  readonly iri: string
+  readonly name: string
+  readonly isArchived: boolean
+  readonly startDate: UtcIsoString | null
+  readonly endDate: UtcIsoString | null
+}
+
 export interface ProjectOverviewIssue {
   readonly id: number
   readonly key: string
@@ -78,12 +87,15 @@ export interface ProjectOverviewIssue {
   readonly priority: ProjectIssuePriority
   readonly estimatedMinutes: number
   readonly loggedMinutes: number
+  readonly startDate: UtcIsoString | null
   readonly endDate: UtcIsoString | null
+  readonly sprintIds: readonly number[]
 }
 
 export interface ProjectOverviewSnapshot {
   readonly issues: readonly ProjectOverviewIssue[]
   readonly statuses: readonly ProjectIssueStatus[]
+  readonly sprints: readonly ProjectSummarySprint[]
 }
 
 export interface ProjectStatusCount {

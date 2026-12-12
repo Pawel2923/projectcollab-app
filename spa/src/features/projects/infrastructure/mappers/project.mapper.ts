@@ -13,13 +13,16 @@ import type {
   ProjectOverviewIssue,
   ProjectOverviewSnapshot,
   ProjectRoleValue,
+  ProjectSummarySprint,
 } from "../../domain/models/project"
 import type {
   ApiHydraCollectionDto,
   ApiProjectDto,
   ApiProjectIssueDto,
+  ApiProjectIssueSprintDto,
   ApiProjectIssueStatusDto,
   ApiProjectMemberDto,
+  ApiProjectSprintDto,
   ApiProjectUserSummaryDto,
 } from "../dto/project-api.dto"
 
@@ -133,6 +136,31 @@ function requireUtcIsoString(raw: string, fieldName: string): UtcIsoString {
   return normalized.value
 }
 
+function extractActiveSprintIds(
+  issueSprints?: readonly (string | ApiProjectIssueSprintDto)[]
+): readonly number[] {
+  if (!Array.isArray(issueSprints) || issueSprints.length === 0) {
+    return Object.freeze([])
+  }
+
+  const seen = new Set<number>()
+  const sprintIds: number[] = []
+
+  for (const entry of issueSprints) {
+    if (typeof entry === "string" || entry.isArchived) {
+      continue
+    }
+
+    const sprintId = parseNumericIdFromRef(entry.sprint)
+    if (sprintId > 0 && !seen.has(sprintId)) {
+      seen.add(sprintId)
+      sprintIds.push(sprintId)
+    }
+  }
+
+  return Object.freeze(sprintIds)
+}
+
 export class ProjectMapper {
   public static toProject(dto: ApiProjectDto): Project {
     return Object.freeze({
@@ -199,6 +227,23 @@ export class ProjectMapper {
     })
   }
 
+  public static toSummarySprint(
+    dto: ApiProjectSprintDto
+  ): ProjectSummarySprint {
+    const id =
+      typeof dto.id === "number" ? dto.id : parseNumericIdFromRef(dto["@id"])
+    const iri = dto["@id"] ?? `/core-api/sprints/${id}`
+
+    return Object.freeze({
+      id,
+      iri,
+      name: dto.name,
+      isArchived: Boolean(dto.isArchived),
+      startDate: asOptionalUtcIsoString(dto.startDate) ?? null,
+      endDate: asOptionalUtcIsoString(dto.endDate) ?? null,
+    })
+  }
+
   public static toOverviewIssue(dto: ApiProjectIssueDto): ProjectOverviewIssue {
     const statusIri =
       typeof dto.status === "string"
@@ -227,13 +272,16 @@ export class ProjectMapper {
         typeof dto.loggedTime === "number" && Number.isFinite(dto.loggedTime)
           ? Math.max(0, dto.loggedTime)
           : 0,
+      startDate: asOptionalUtcIsoString(dto.startDate) ?? null,
       endDate: asOptionalUtcIsoString(dto.endDate) ?? null,
+      sprintIds: extractActiveSprintIds(dto.issueSprints),
     })
   }
 
   public static toOverviewSnapshot(
     issuesDto: ApiHydraCollectionDto<ApiProjectIssueDto>,
-    statusesDto: ApiHydraCollectionDto<ApiProjectIssueStatusDto>
+    statusesDto: ApiHydraCollectionDto<ApiProjectIssueStatusDto>,
+    sprintsDto?: ApiHydraCollectionDto<ApiProjectSprintDto>
   ): ProjectOverviewSnapshot {
     const issues = Object.freeze(
       extractCollectionItems(issuesDto).map((item) =>
@@ -245,10 +293,18 @@ export class ProjectMapper {
         ProjectMapper.toIssueStatus(item)
       )
     )
+    const sprints = Object.freeze(
+      sprintsDto
+        ? extractCollectionItems(sprintsDto).map((item) =>
+            ProjectMapper.toSummarySprint(item)
+          )
+        : []
+    )
 
     return Object.freeze({
       issues,
       statuses,
+      sprints,
     })
   }
 }
