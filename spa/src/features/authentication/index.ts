@@ -10,12 +10,14 @@ export type {
   VerifyEmailParams,
   VerifyEmailSearchParams,
 } from "./domain/models/email-verification"
+export type { PasswordResetCredentials } from "./domain/models/password-reset"
 export type { AuthGatewayPort } from "./domain/ports/auth-gateway.port"
 export {
   createAuthValidationError,
   createEmailRequiredError,
   createEmailVerificationError,
   createInvalidCredentialsError,
+  createPasswordResetError,
   createSessionExpiredError,
   createTooManyRequestsError,
   createUserAlreadyExistsError,
@@ -29,6 +31,8 @@ export {
   type EmailVerificationErrorKind,
   type InvalidCredentialsError,
   type LoginError,
+  type PasswordResetError,
+  type PasswordResetErrorKind,
   type ResendVerificationEmailError,
   type SessionExpiredError,
   type SignUpError,
@@ -68,6 +72,19 @@ export {
   resendVerificationEmailUseCase,
 } from "./application/use-cases/resend-verification-email.use-case"
 export {
+  RequestPasswordResetUseCase,
+  requestPasswordResetUseCase,
+  type RequestPasswordResetError,
+} from "./application/use-cases/request-password-reset.use-case"
+export {
+  ValidatePasswordResetTokenUseCase,
+  validatePasswordResetTokenUseCase,
+} from "./application/use-cases/validate-password-reset-token.use-case"
+export {
+  ResetPasswordUseCase,
+  resetPasswordUseCase,
+} from "./application/use-cases/reset-password.use-case"
+export {
   VerifyEmailUseCase,
   verifyEmailUseCase,
 } from "./application/use-cases/verify-email.use-case"
@@ -97,6 +114,12 @@ export {
   resendVerificationEmailSchema,
   type ResendVerificationEmailFormData,
 } from "./application/validation/resend-verification-email.schema"
+export {
+  requestPasswordResetSchema,
+  resetPasswordSchema,
+  type RequestPasswordResetFormData,
+  type ResetPasswordFormData,
+} from "./application/validation/password-reset.schema"
 
 // Infrastructure
 export {
@@ -150,6 +173,16 @@ export {
   ResendVerifyEmailButton,
   type ResendVerifyEmailButtonProps,
 } from "./presentation/components/ResendVerifyEmailButton"
+export {
+  RequestPasswordResetForm,
+  type RequestPasswordResetFormProps,
+} from "./presentation/components/RequestPasswordResetForm"
+export { RequestPasswordResetView } from "./presentation/components/RequestPasswordResetView"
+export { PasswordResetSentView } from "./presentation/components/PasswordResetSentView"
+export {
+  ResetPasswordView,
+  type ResetPasswordViewProps,
+} from "./presentation/components/ResetPasswordView"
 export {
   VerifyEmailView,
   type VerifyEmailViewProps,
