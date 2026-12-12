@@ -85,7 +85,10 @@ test.describe("Sign In Page", () => {
       name: "Zapomniałeś hasła?",
     })
     await expect(forgotPasswordLink).toBeVisible()
-    await expect(forgotPasswordLink).toHaveAttribute("href", "/reset-password")
+    await expect(forgotPasswordLink).toHaveAttribute(
+      "href",
+      "/spa/reset-password"
+    )
 
     const termsLink = page.getByRole("link", {
       name: "Warunki korzystania z usługi",

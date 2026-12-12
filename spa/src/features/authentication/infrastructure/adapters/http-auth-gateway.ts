@@ -5,15 +5,18 @@ import type {
   SignUpCredentials,
 } from "../../domain/models/credentials"
 import type { VerifyEmailParams } from "../../domain/models/email-verification"
+import type { PasswordResetCredentials } from "../../domain/models/password-reset"
 import type { User } from "../../domain/models/user"
 import {
   createAuthValidationError,
   createInvalidCredentialsError,
+  createPasswordResetError,
   createTooManyRequestsError,
   createUserAlreadyExistsError,
   type AuthValidationError,
   type EmailVerificationError,
   type InvalidCredentialsError,
+  type PasswordResetError,
   type TooManyRequestsError,
   type UserAlreadyExistsError,
 } from "../../domain/errors/auth-error"
@@ -144,6 +147,92 @@ export class HttpAuthGateway implements AuthGatewayPort {
       }
       if (isApiError(error) && error.status === 422) {
         return err(createAuthValidationError(error.violations, error.message))
+      }
+      throw error
+    }
+  }
+
+  public async requestPasswordReset(
+    email: string
+  ): Promise<Result<void, TooManyRequestsError | AuthValidationError>> {
+    try {
+      await this.fetcher("/core-api/reset-password/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/ld+json",
+        },
+        body: {
+          email,
+          locale: this.getLocaleFn(),
+        },
+        skipAuthRefresh: true,
+        skipAuthRedirect: true,
+      })
+      return ok()
+    } catch (error: unknown) {
+      if (isApiError(error) && error.status === 429) {
+        return err(createTooManyRequestsError())
+      }
+      if (isApiError(error) && error.status === 422) {
+        return err(createAuthValidationError(error.violations))
+      }
+      throw error
+    }
+  }
+
+  public async validatePasswordResetToken(
+    token: string
+  ): Promise<Result<void, PasswordResetError>> {
+    const query = new URLSearchParams({ reset_token: token })
+
+    try {
+      const response = await this.fetcher<{ readonly isValid?: boolean }>(
+        `/core-api/reset-password/validate?${query.toString()}`,
+        {
+          method: "GET",
+          skipAuthRefresh: true,
+          skipAuthRedirect: true,
+        }
+      )
+      return response?.isValid === true
+        ? ok()
+        : err(createPasswordResetError("invalid_reset_link"))
+    } catch (error: unknown) {
+      if (isApiError(error) && [400, 404, 422].includes(error.status)) {
+        return err(createPasswordResetError("invalid_reset_link"))
+      }
+      throw error
+    }
+  }
+
+  public async resetPassword(
+    credentials: PasswordResetCredentials
+  ): Promise<Result<void, PasswordResetError | AuthValidationError>> {
+    try {
+      await this.fetcher("/core-api/reset-password/reset", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/ld+json",
+        },
+        body: {
+          token: credentials.token,
+          plainPassword: credentials.password,
+        },
+        skipAuthRefresh: true,
+        skipAuthRedirect: true,
+      })
+      return ok()
+    } catch (error: unknown) {
+      if (isApiError(error) && [400, 404].includes(error.status)) {
+        return err(createPasswordResetError("invalid_reset_link"))
+      }
+      if (isApiError(error) && error.status === 422) {
+        const hasPasswordViolation = error.violations.some(
+          (violation) => violation.propertyPath === "plainPassword"
+        )
+        return hasPasswordViolation
+          ? err(createAuthValidationError(error.violations))
+          : err(createPasswordResetError("invalid_reset_link"))
       }
       throw error
     }
