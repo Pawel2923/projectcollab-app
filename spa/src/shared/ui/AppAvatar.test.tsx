@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { renderToString } from "react-dom/server"
+import { Building2 } from "lucide-react"
 import { AppAvatar } from "./AppAvatar"
 
 describe("Avatar", () => {
@@ -53,5 +54,55 @@ describe("Avatar", () => {
     )
     const matches = html.match(/ml-2/g) ?? []
     expect(matches).toHaveLength(1)
+  })
+
+  it("renders a JSX icon directly without wrapping it in cap-trim", () => {
+    const html = renderToString(
+      <AppAvatar icon={<Building2 data-testid="org-icon" />} size="medium" />
+    )
+    expect(html).toContain('data-testid="org-icon"')
+    expect(html).toContain("<svg")
+    expect(html).not.toContain("cap-trim")
+  })
+
+  it("applies size-specific default SVG sizing classes for icons", () => {
+    const smallHtml = renderToString(
+      <AppAvatar icon={<Building2 />} size="small" />
+    )
+    const mediumHtml = renderToString(
+      <AppAvatar icon={<Building2 />} size="medium" />
+    )
+    const largeHtml = renderToString(
+      <AppAvatar icon={<Building2 />} size="large" />
+    )
+
+    expect(smallHtml).toContain(
+      "[&amp;_svg:not([class*=&#x27;size-&#x27;])]:size-3.5"
+    )
+    expect(mediumHtml).toContain(
+      "[&amp;_svg:not([class*=&#x27;size-&#x27;])]:size-4"
+    )
+    expect(largeHtml).toContain(
+      "[&amp;_svg:not([class*=&#x27;size-&#x27;])]:size-5"
+    )
+  })
+
+  it("uses custom ariaLabel or falls back to Avatar when rendering an icon", () => {
+    const withoutLabel = renderToString(
+      <AppAvatar icon={<Building2 />} size="medium" />
+    )
+    expect(withoutLabel).toContain('aria-label="Avatar"')
+    expect(withoutLabel).not.toContain("Avatar undefined")
+
+    const withLabel = renderToString(
+      <AppAvatar
+        icon={<Building2 />}
+        size="medium"
+        isCircle={false}
+        ariaLabel="Organization icon"
+      />
+    )
+    expect(withLabel).toContain('aria-label="Organization icon"')
+    expect(withLabel).toContain("rounded-lg")
   })
 })

@@ -54,17 +54,22 @@ export function ChatRoomHeader({
         {chat.type === "direct" && primaryDirectParticipant ? (
           <AppAvatar
             initials={generateUserInitials(primaryDirectParticipant)}
-            size="small"
+            size="medium"
             ariaLabel={displayName}
           />
         ) : (
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            {chat.type === "general" ? (
-              <Hash className="size-4" aria-hidden="true" />
-            ) : (
-              <Users className="size-4" aria-hidden="true" />
-            )}
-          </span>
+          <AppAvatar
+            icon={
+              chat.type === "general" ? (
+                <Hash aria-hidden="true" />
+              ) : (
+                <Users aria-hidden="true" />
+              )
+            }
+            size="medium"
+            isCircle={false}
+            ariaLabel={displayName}
+          />
         )}
         <div className="min-w-0">
           <h1 className="truncate text-base font-semibold">{displayName}</h1>

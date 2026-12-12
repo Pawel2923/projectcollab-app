@@ -57,13 +57,15 @@ vi.mock("@/shared/ui", async (importOriginal) => {
     ...actual,
     AppAvatar: ({
       initials,
+      icon,
       ariaLabel,
     }: {
-      initials: string
+      initials?: string
+      icon?: React.ReactNode
       ariaLabel?: string
     }) => (
       <span data-testid="avatar" aria-label={ariaLabel}>
-        {initials}
+        {icon ?? initials}
       </span>
     ),
   }
