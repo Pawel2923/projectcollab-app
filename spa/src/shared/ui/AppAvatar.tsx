@@ -5,6 +5,7 @@ export interface AvatarProps {
   initials: string
   size: "small" | "medium" | "large"
   ariaLabel?: string
+  ariaHidden?: boolean
   isCircle?: boolean
   className?: string
   src?: string
@@ -15,6 +16,7 @@ export function AppAvatar({
   initials,
   size,
   ariaLabel,
+  ariaHidden,
   isCircle = true,
   className,
   src,
@@ -36,8 +38,9 @@ export function AppAvatar({
     >
       <AvatarImage src={src} alt={ariaLabel || `Avatar ${initials}`} />
       <AvatarFallback
-        className="flex items-center justify-center bg-primary font-medium text-primary-foreground"
+        className={cn("flex items-center justify-center bg-primary font-medium text-primary-foreground", rounding, className)}
         aria-label={ariaLabel || `Avatar ${initials}`}
+        aria-hidden={ariaHidden}
       >
         {initials}
       </AvatarFallback>
