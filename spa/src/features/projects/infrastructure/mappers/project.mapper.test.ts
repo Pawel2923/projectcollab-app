@@ -128,7 +128,7 @@ describe("ProjectMapper", () => {
     expect(members[0]?.member.id).toBe(42)
   })
 
-  it("maps project overview issues and statuses from JSON-LD responses", () => {
+  it("maps project overview issues, statuses, and sprints from JSON-LD responses", () => {
     const snapshot = ProjectMapper.toOverviewSnapshot(
       {
         member: [
@@ -141,7 +141,20 @@ describe("ProjectMapper", () => {
             priority: "HIGH",
             estimated: 180,
             loggedTime: 90,
+            startDate: "2026-12-01T08:00:00Z",
             endDate: "2026-12-10T15:00:00Z",
+            issueSprints: [
+              {
+                "@id": "/core-api/issue_sprints/1",
+                sprint: "/core-api/sprints/10",
+                isArchived: false,
+              },
+              {
+                "@id": "/core-api/issue_sprints/2",
+                sprint: { "@id": "/core-api/sprints/20", id: 20 },
+                isArchived: true,
+              },
+            ],
           },
           {
             "@id": "/core-api/issues/102",
@@ -152,6 +165,7 @@ describe("ProjectMapper", () => {
             priority: "critical",
             estimated: null,
             loggedTime: null,
+            startDate: null,
             endDate: null,
           },
         ],
@@ -169,6 +183,25 @@ describe("ProjectMapper", () => {
             value: "Gotowe",
           },
         ],
+      },
+      {
+        member: [
+          {
+            "@id": "/core-api/sprints/10",
+            id: 10,
+            name: "Sprint 1",
+            isArchived: false,
+            startDate: "2026-12-01T00:00:00Z",
+            endDate: "2026-12-14T23:59:59Z",
+          },
+          {
+            "@id": "/core-api/sprints/20",
+            name: "Archived Sprint",
+            isArchived: true,
+            startDate: null,
+            endDate: null,
+          },
+        ],
       }
     )
 
@@ -183,7 +216,9 @@ describe("ProjectMapper", () => {
           priority: "high",
           estimatedMinutes: 180,
           loggedMinutes: 90,
+          startDate: "2026-12-01T08:00:00Z",
           endDate: "2026-12-10T15:00:00Z",
+          sprintIds: [10],
         },
         {
           id: 102,
@@ -194,12 +229,32 @@ describe("ProjectMapper", () => {
           priority: "critical",
           estimatedMinutes: 0,
           loggedMinutes: 0,
+          startDate: null,
           endDate: null,
+          sprintIds: [],
         },
       ],
       statuses: [
         { id: 2, iri: "/core-api/issue_statuses/2", value: "W trakcie" },
         { id: 3, iri: "/core-api/issue_statuses/3", value: "Gotowe" },
+      ],
+      sprints: [
+        {
+          id: 10,
+          iri: "/core-api/sprints/10",
+          name: "Sprint 1",
+          isArchived: false,
+          startDate: "2026-12-01T00:00:00Z",
+          endDate: "2026-12-14T23:59:59Z",
+        },
+        {
+          id: 20,
+          iri: "/core-api/sprints/20",
+          name: "Archived Sprint",
+          isArchived: true,
+          startDate: null,
+          endDate: null,
+        },
       ],
     })
   })

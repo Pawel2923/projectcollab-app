@@ -37,6 +37,7 @@ import type {
   ApiProjectIssueStatusDto,
   ApiProjectMemberDto,
   ApiProjectRoleDto,
+  ApiProjectSprintDto,
 } from "../dto/project-api.dto"
 import { ProjectMapper } from "../mappers/project.mapper"
 
@@ -328,17 +329,25 @@ export class HttpProjectGateway implements ProjectGatewayPort {
     projectId: number
   ): Promise<Result<ProjectOverviewSnapshot, ProjectError>> {
     try {
-      const [issuesResponse, statusesResponse] = await Promise.all([
-        this.client.get<ApiHydraCollectionDto<ApiProjectIssueDto>>(
-          `/core-api/issues?projectId=${projectId}&pagination=false`
-        ),
-        this.client.get<ApiHydraCollectionDto<ApiProjectIssueStatusDto>>(
-          `/core-api/issue_statuses?project=${projectId}&pagination=false`
-        ),
-      ])
+      const [issuesResponse, statusesResponse, sprintsResponse] =
+        await Promise.all([
+          this.client.get<ApiHydraCollectionDto<ApiProjectIssueDto>>(
+            `/core-api/issues?projectId=${projectId}&pagination=false`
+          ),
+          this.client.get<ApiHydraCollectionDto<ApiProjectIssueStatusDto>>(
+            `/core-api/issue_statuses?project=${projectId}&pagination=false`
+          ),
+          this.client.get<ApiHydraCollectionDto<ApiProjectSprintDto>>(
+            `/core-api/sprints?project=${projectId}&pagination=false`
+          ),
+        ])
 
       return ok(
-        ProjectMapper.toOverviewSnapshot(issuesResponse, statusesResponse)
+        ProjectMapper.toOverviewSnapshot(
+          issuesResponse,
+          statusesResponse,
+          sprintsResponse
+        )
       )
     } catch (error: unknown) {
       return err(mapCommonApiError(error, "Failed to load project overview"))
