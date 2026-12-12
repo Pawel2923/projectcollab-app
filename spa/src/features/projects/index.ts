@@ -16,7 +16,31 @@ export {
   type ProjectOverviewSnapshot,
   type ProjectRoleValue,
   type ProjectStatusCount,
+  type ProjectSummarySprint,
 } from "./domain/models/project"
+export {
+  DEFAULT_GANTT_SPRINT_FILTER,
+  DEFAULT_GANTT_VIEW_RANGE,
+  GANTT_VIEW_RANGES,
+  type GanttNavigationDirection,
+  type GanttSprintFilter,
+  type GanttSprintGroup,
+  type GanttTaskBarPosition,
+  type GanttTimeline,
+  type GanttTimelineColumn,
+  type GanttViewRange,
+  type GroupedGanttIssues,
+} from "./domain/models/gantt"
+export {
+  formatUtcDateParam,
+  parseGanttAnchorDate,
+  parseGanttSprintFilter,
+  parseGanttViewRange,
+  serializeGanttAnchorDate,
+  serializeGanttSprintFilter,
+  serializeGanttViewRange,
+  shiftGanttAnchorDate,
+} from "./domain/services/project-gantt"
 export {
   calculateProjectsTotalPages,
   filterProjectsByName,
@@ -59,9 +83,18 @@ export {
   type ProjectDetailErrorStateProps,
 } from "./presentation/components/ProjectDetailErrorState"
 export {
+  ProjectGanttView,
+  type ProjectGanttViewProps,
+} from "./presentation/components/ProjectGanttView"
+export {
   ProjectOverviewView,
   type ProjectOverviewViewProps,
 } from "./presentation/components/ProjectOverviewView"
+export { ProjectReportsPlaceholderView } from "./presentation/components/ProjectReportsPlaceholderView"
+export {
+  ProjectSummaryLayout,
+  type ProjectSummaryLayoutProps,
+} from "./presentation/components/ProjectSummaryLayout"
 export {
   ProjectSettingsView,
   type ProjectSettingsViewProps,

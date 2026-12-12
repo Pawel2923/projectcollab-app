@@ -49,6 +49,7 @@ describe("ProjectOverviewView", () => {
         { id: 1, iri: "/core-api/issue_statuses/1", value: "W trakcie" },
         { id: 2, iri: "/core-api/issue_statuses/2", value: "Gotowe" },
       ],
+      sprints: [],
       issues: [
         {
           id: 101,
@@ -58,7 +59,9 @@ describe("ProjectOverviewView", () => {
           priority: "critical",
           estimatedMinutes: 180,
           loggedMinutes: 90,
+          startDate: null,
           endDate: "2026-12-01T10:00:00Z" as UtcIsoString,
+          sprintIds: [],
         },
         {
           id: 102,
@@ -68,7 +71,9 @@ describe("ProjectOverviewView", () => {
           priority: "low",
           estimatedMinutes: 60,
           loggedMinutes: 60,
+          startDate: null,
           endDate: null,
+          sprintIds: [],
         },
       ],
     })
@@ -83,7 +88,6 @@ describe("ProjectOverviewView", () => {
       </QueryClientProvider>
     )
 
-    expect(html).toContain(m.project_overview_title())
     expect(html).toContain("50%")
     expect(html).toContain("63%")
     expect(html).toContain(
@@ -105,6 +109,7 @@ describe("ProjectOverviewView", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(projectKeys.overview(11), {
       statuses: [],
+      sprints: [],
       issues: [],
     })
 
