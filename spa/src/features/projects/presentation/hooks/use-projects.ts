@@ -201,7 +201,7 @@ export function useProjectOverviewRealtimeSync(
   const queryClient = useQueryClient()
 
   useMercureSubscription({
-    topics: ["/projects", "/issues"],
+    topics: ["/projects", "/issues", "/sprints"],
     enabled,
     onMessage: () => {
       void queryClient.invalidateQueries({

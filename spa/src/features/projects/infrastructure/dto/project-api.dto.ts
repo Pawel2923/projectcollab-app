@@ -59,6 +59,28 @@ export interface ApiProjectIssueStatusDto {
   readonly value: string
 }
 
+export interface ApiProjectIssueSprintDto {
+  readonly "@id"?: string
+  readonly id?: number
+  readonly sprint?:
+    | string
+    | {
+        readonly "@id"?: string
+        readonly id?: number
+      }
+  readonly isArchived?: boolean
+}
+
+export interface ApiProjectSprintDto {
+  readonly "@id"?: string
+  readonly "@type"?: string
+  readonly id?: number
+  readonly name: string
+  readonly isArchived?: boolean
+  readonly startDate?: string | null
+  readonly endDate?: string | null
+}
+
 export interface ApiProjectIssueDto {
   readonly "@id"?: string
   readonly "@type"?: string
@@ -75,5 +97,7 @@ export interface ApiProjectIssueDto {
   readonly priority?: string | null
   readonly estimated?: number | null
   readonly loggedTime?: number | null
+  readonly startDate?: string | null
   readonly endDate?: string | null
+  readonly issueSprints?: readonly (string | ApiProjectIssueSprintDto)[]
 }
