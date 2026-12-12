@@ -88,7 +88,7 @@ describe("ChatRoomHeader", () => {
     )
 
     expect(html).toContain('data-slot="avatar"')
-    expect(html).toContain('data-size="sm"')
+    expect(html).toContain('data-size="default"')
     expect(html).toContain('aria-label="Alice"')
     expect(html).toContain("rounded-full")
   })
