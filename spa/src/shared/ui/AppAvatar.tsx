@@ -1,8 +1,8 @@
+import type { ReactNode } from "react"
 import { PrimitiveAvatar, AvatarFallback, AvatarImage } from "@/shared/ui"
 import { cn } from "@/shared/lib/utils"
 
-export interface AvatarProps {
-  initials: string
+interface AvatarBaseProps {
   size: "small" | "medium" | "large"
   ariaLabel?: string
   ariaHidden?: boolean
@@ -12,8 +12,12 @@ export interface AvatarProps {
   onClick?: () => void
 }
 
+export type AvatarProps = AvatarBaseProps &
+  ({ initials: string; icon?: never } | { icon: ReactNode; initials?: never })
+
 export function AppAvatar({
   initials,
+  icon,
   size,
   ariaLabel,
   ariaHidden,
@@ -32,8 +36,17 @@ export function AppAvatar({
         ? "h-10 w-10 text-sm"
         : "h-8 w-8 text-sm"
 
+  const iconSizeClass =
+    size === "small"
+      ? "[&_svg:not([class*='size-'])]:size-3.5"
+      : size === "large"
+        ? "[&_svg:not([class*='size-'])]:size-5"
+        : "[&_svg:not([class*='size-'])]:size-4"
+
   const rounding = isCircle ? "rounded-full" : "rounded-lg"
   const afterRounding = isCircle ? "after:rounded-full" : "after:rounded-lg"
+  const resolvedAriaLabel =
+    ariaLabel || (initials ? `Avatar ${initials}` : "Avatar")
 
   return (
     <PrimitiveAvatar
@@ -41,20 +54,17 @@ export function AppAvatar({
       className={cn(sizeClass, rounding, afterRounding, className)}
       onClick={onClick}
     >
-      <AvatarImage
-        src={src}
-        alt={ariaLabel || `Avatar ${initials}`}
-        className={rounding}
-      />
+      <AvatarImage src={src} alt={resolvedAriaLabel} className={rounding} />
       <AvatarFallback
         className={cn(
-          "flex items-center justify-center bg-primary font-medium text-primary-foreground",
+          "flex items-center justify-center bg-primary font-medium text-primary-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
+          iconSizeClass,
           rounding
         )}
-        aria-label={ariaLabel || `Avatar ${initials}`}
+        aria-label={resolvedAriaLabel}
         aria-hidden={ariaHidden}
       >
-        {initials}
+        {icon ?? initials}
       </AvatarFallback>
     </PrimitiveAvatar>
   )
