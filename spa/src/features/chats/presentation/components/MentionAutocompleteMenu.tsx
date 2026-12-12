@@ -7,9 +7,10 @@ import {
   MessageSquare,
   Users,
 } from "lucide-react"
-import { Avatar, generateUserInitials } from "@/features/authentication"
+import { generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
+import { AppAvatar } from "@/shared/ui"
 import type { ChatMentionSuggestion } from "../../domain/models/chat-mention"
 
 export interface MentionAutocompleteMenuProps {
@@ -52,7 +53,7 @@ function SuggestionIcon({
   switch (suggestion.target.kind) {
     case "user":
       return (
-        <Avatar
+        <AppAvatar
           initials={generateUserInitials(suggestion.target)}
           size="small"
           ariaLabel={suggestion.primaryLabel}

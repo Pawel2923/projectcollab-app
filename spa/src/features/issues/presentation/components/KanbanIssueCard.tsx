@@ -2,14 +2,13 @@ import * as React from "react"
 import { useDraggable } from "@dnd-kit/core"
 import { Link } from "@tanstack/react-router"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { formatUtcDateTime } from "@/shared/datetime"
 import { cn } from "@/shared/lib/utils"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui"
+import { AppAvatar, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui"
 import type { BoardIssue } from "../../domain/models/issue"
 import { formatEstimatedTime } from "../../domain/services/estimated-time"
 import { IssuePriorityBadge } from "./IssuePriorityBadge"
@@ -110,7 +109,7 @@ export function KanbanIssueCardContent({
                   <TooltipTrigger
                     render={
                       <span>
-                        <Avatar
+                        <AppAvatar
                           initials={generateUserInitials(assignee)}
                           size="small"
                           ariaLabel={label}

@@ -44,18 +44,25 @@ vi.mock("@/features/authentication", () => ({
     (user.username || user.email || "?").slice(0, 2).toUpperCase(),
   getUserDisplayName: (user: { username?: string; email?: string } | null) =>
     user?.username || user?.email || "",
-  Avatar: ({
-    initials,
-    ariaLabel,
-  }: {
-    initials: string
-    ariaLabel?: string
-  }) => (
-    <span data-testid="avatar" aria-label={ariaLabel}>
-      {initials}
-    </span>
-  ),
 }))
+
+vi.mock("@/shared/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/ui")>()
+  return {
+    ...actual,
+    AppAvatar: ({
+      initials,
+      ariaLabel,
+    }: {
+      initials: string
+      ariaLabel?: string
+    }) => (
+      <span data-testid="avatar" aria-label={ariaLabel}>
+        {initials}
+      </span>
+    ),
+  }
+})
 
 vi.mock("@/shared/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/api")>()

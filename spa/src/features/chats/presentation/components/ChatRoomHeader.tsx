@@ -1,7 +1,7 @@
 import { Hash, UserPlus, Users } from "lucide-react"
-import { Avatar, generateUserInitials } from "@/features/authentication"
+import { generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
-import { Button } from "@/shared/ui"
+import { AppAvatar, Button } from "@/shared/ui"
 import type { Chat } from "../../domain/models/chat"
 import {
   getChatDisplayName,
@@ -52,7 +52,7 @@ export function ChatRoomHeader({
     <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
         {chat.type === "direct" && primaryDirectParticipant ? (
-          <Avatar
+          <AppAvatar
             initials={generateUserInitials(primaryDirectParticipant)}
             size="small"
             ariaLabel={displayName}

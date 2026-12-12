@@ -2,7 +2,7 @@ import * as React from "react"
 import { ChevronDownIcon } from "@/assets/icons/ChevronDownIcon"
 import { generateUserInitials } from "../../domain/services/user-display"
 import { useUserContext } from "../context/UserContext"
-import { Avatar } from "./Avatar"
+import { AppAvatar } from "../../../../shared/ui/AppAvatar"
 import {
   Button,
   DropdownMenu,
@@ -37,7 +37,7 @@ export function UserSettings({
       className="flex items-center gap-2.5 aria-expanded:[&_svg]:rotate-180 data-popup-open:[&_svg]:rotate-180 data-[state=open]:[&_svg]:rotate-180"
     >
       {triggerMessage && <span>{triggerMessage}</span>}
-      <Avatar
+      <AppAvatar
         initials={generateUserInitials(userCtx?.user || null)}
         size="medium"
         ariaLabel={m.user_settings_avatar_aria_label({

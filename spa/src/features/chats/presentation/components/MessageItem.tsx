@@ -1,5 +1,4 @@
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -7,6 +6,7 @@ import { m } from "@/paraglide/messages"
 import { parseUtcInstant } from "@/shared/datetime"
 import { getAppLocale } from "@/shared/i18n"
 import { cn } from "@/shared/lib/utils"
+import { AppAvatar } from "@/shared/ui"
 import type { Result } from "@/shared/result"
 import type { EditChatMessageError } from "../../domain/errors/chat-error"
 import type { ChatMessage } from "../../domain/models/chat"
@@ -119,7 +119,7 @@ export function MessageItem({
       {!isMe && (
         <div className="w-8 shrink-0">
           {showAvatar && sender && (
-            <Avatar
+            <AppAvatar
               initials={generateUserInitials(sender)}
               size="small"
               ariaLabel={senderDisplayName}

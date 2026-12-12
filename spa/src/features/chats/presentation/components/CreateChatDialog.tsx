@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Check, Loader2, Search, User, Users, X } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -22,6 +21,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  AppAvatar,
 } from "@/shared/ui"
 import {
   createGroupChatSchema,
@@ -337,7 +337,7 @@ export function CreateChatDialog({
                         isSelected && "bg-primary/10 text-foreground"
                       )}
                     >
-                      <Avatar
+                      <AppAvatar
                         initials={generateUserInitials(candidate)}
                         size="small"
                         ariaLabel={displayName}
@@ -524,7 +524,7 @@ export function CreateChatDialog({
                             toggleGroupMember(candidate.email)
                           }
                         />
-                        <Avatar
+                        <AppAvatar
                           initials={generateUserInitials(candidate)}
                           size="small"
                           ariaLabel={displayName}

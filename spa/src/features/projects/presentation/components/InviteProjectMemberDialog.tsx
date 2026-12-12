@@ -1,7 +1,6 @@
 import * as React from "react"
 import { Check, Loader2, RefreshCw, Search, UserPlus } from "lucide-react"
 import {
-  Avatar,
   generateUserInitials,
   getUserDisplayName,
 } from "@/features/authentication"
@@ -9,6 +8,7 @@ import type { OrganizationMember } from "@/features/organizations"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
 import {
+  AppAvatar,
   Button,
   Dialog,
   DialogContent,
@@ -250,7 +250,7 @@ export function InviteProjectMemberDialog({
                       isSelected && "bg-primary/10 text-foreground"
                     )}
                   >
-                    <Avatar
+                    <AppAvatar
                       initials={generateUserInitials(candidate)}
                       size="small"
                       ariaLabel={displayName}
