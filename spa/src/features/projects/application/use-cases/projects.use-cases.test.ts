@@ -73,7 +73,7 @@ describe("projects use cases", () => {
     vi.mocked(gateway.getProject).mockResolvedValue(ok(project))
     vi.mocked(gateway.listProjectMembers).mockResolvedValue(ok([]))
     vi.mocked(gateway.getProjectOverviewSnapshot).mockResolvedValue(
-      ok({ issues: [], statuses: [] })
+      ok({ issues: [], statuses: [], sprints: [] })
     )
 
     expect(await new GetProjectUseCase(gateway).execute(11)).toEqual(
@@ -83,7 +83,7 @@ describe("projects use cases", () => {
       ok([])
     )
     expect(await new GetProjectOverviewUseCase(gateway).execute(11)).toEqual(
-      ok({ issues: [], statuses: [] })
+      ok({ issues: [], statuses: [], sprints: [] })
     )
   })
 

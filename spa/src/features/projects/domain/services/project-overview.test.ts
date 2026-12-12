@@ -28,7 +28,9 @@ function createIssue(
     priority: overrides.priority ?? "medium",
     estimatedMinutes: overrides.estimatedMinutes ?? 0,
     loggedMinutes: overrides.loggedMinutes ?? 0,
+    startDate: overrides.startDate ?? null,
     endDate: overrides.endDate ?? null,
+    sprintIds: overrides.sprintIds ?? [],
   }
 }
 
@@ -71,7 +73,7 @@ describe("project-overview", () => {
     ]
 
     const metrics = calculateProjectOverviewMetrics(
-      { issues, statuses: STATUSES },
+      { issues, statuses: STATUSES, sprints: [] },
       nowMs
     )
 
@@ -103,7 +105,7 @@ describe("project-overview", () => {
     )
 
     const metrics = calculateProjectOverviewMetrics(
-      { issues, statuses: STATUSES },
+      { issues, statuses: STATUSES, sprints: [] },
       nowMs
     )
 
@@ -112,7 +114,7 @@ describe("project-overview", () => {
 
   it("returns zeroed metrics for empty snapshots", () => {
     const metrics = calculateProjectOverviewMetrics(
-      { issues: [], statuses: [] },
+      { issues: [], statuses: [], sprints: [] },
       Date.parse("2026-12-07T12:00:00Z")
     )
 

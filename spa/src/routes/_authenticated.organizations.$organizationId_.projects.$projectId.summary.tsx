@@ -1,18 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Outlet } from "@tanstack/react-router"
 import { parseOrganizationId } from "@/features/organizations"
 import {
   ProjectDetailErrorState,
-  ProjectOverviewView,
+  ProjectSummaryLayout,
   parseProjectId,
 } from "@/features/projects"
 
 export const Route = createFileRoute(
   "/_authenticated/organizations/$organizationId_/projects/$projectId/summary"
 )({
-  component: ProjectSummaryRoute,
+  component: ProjectSummaryRouteLayout,
 })
 
-function ProjectSummaryRoute() {
+function ProjectSummaryRouteLayout() {
   const { organizationId, projectId } = Route.useParams()
   const parsedOrgId = parseOrganizationId(organizationId)
   const parsedProjectId = parseProjectId(projectId)
@@ -24,9 +24,11 @@ function ProjectSummaryRoute() {
   }
 
   return (
-    <ProjectOverviewView
+    <ProjectSummaryLayout
       organizationId={parsedOrgId}
       projectId={parsedProjectId}
-    />
+    >
+      <Outlet />
+    </ProjectSummaryLayout>
   )
 }
