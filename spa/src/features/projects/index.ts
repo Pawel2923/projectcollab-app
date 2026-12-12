@@ -19,6 +19,15 @@ export {
   type ProjectSummarySprint,
 } from "./domain/models/project"
 export {
+  DEFAULT_REPORT_FORMAT,
+  DEFAULT_REPORT_TYPE,
+  REPORT_FORMATS,
+  REPORT_TYPES,
+  type ProjectReport,
+  type ReportFormat,
+  type ReportType,
+} from "./domain/models/report"
+export {
   DEFAULT_GANTT_SPRINT_FILTER,
   DEFAULT_GANTT_VIEW_RANGE,
   GANTT_VIEW_RANGES,
@@ -90,7 +99,10 @@ export {
   ProjectOverviewView,
   type ProjectOverviewViewProps,
 } from "./presentation/components/ProjectOverviewView"
-export { ProjectReportsPlaceholderView } from "./presentation/components/ProjectReportsPlaceholderView"
+export {
+  ProjectReportsView,
+  type ProjectReportsViewProps,
+} from "./presentation/components/ProjectReportsView"
 export {
   ProjectSummaryLayout,
   type ProjectSummaryLayoutProps,

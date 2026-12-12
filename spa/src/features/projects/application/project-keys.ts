@@ -9,4 +9,6 @@ export const projectKeys = {
     [...projectKeys.detail(projectId), "members"] as const,
   overview: (projectId: number) =>
     [...projectKeys.detail(projectId), "overview"] as const,
+  reports: (projectId: number) =>
+    [...projectKeys.detail(projectId), "reports"] as const,
 }
