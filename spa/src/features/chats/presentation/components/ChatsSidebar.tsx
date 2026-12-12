@@ -94,7 +94,7 @@ export function ChatsSidebar({
 
   const orgIdParam = String(organizationId)
   const itemBase =
-    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted"
+    "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm leading-none font-medium transition-colors hover:bg-muted [&>span:not([data-slot])]:-my-1 [&>span:not([data-slot])]:py-1 [&>span:not([data-slot])]:cap-trim"
   const itemInactive = "text-muted-foreground hover:text-foreground"
   const itemActive = "bg-primary/10 text-foreground"
 

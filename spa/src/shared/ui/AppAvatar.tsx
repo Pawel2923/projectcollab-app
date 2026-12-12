@@ -22,6 +22,9 @@ export function AppAvatar({
   src,
   onClick,
 }: AvatarProps) {
+  const primitiveSize =
+    size === "small" ? "sm" : size === "large" ? "lg" : "default"
+
   const sizeClass =
     size === "small"
       ? "h-6 w-6 text-xs"
@@ -30,15 +33,24 @@ export function AppAvatar({
         : "h-8 w-8 text-sm"
 
   const rounding = isCircle ? "rounded-full" : "rounded-lg"
+  const afterRounding = isCircle ? "after:rounded-full" : "after:rounded-lg"
 
   return (
     <PrimitiveAvatar
-      className={cn(sizeClass, rounding, className)}
+      size={primitiveSize}
+      className={cn(sizeClass, rounding, afterRounding, className)}
       onClick={onClick}
     >
-      <AvatarImage src={src} alt={ariaLabel || `Avatar ${initials}`} />
+      <AvatarImage
+        src={src}
+        alt={ariaLabel || `Avatar ${initials}`}
+        className={rounding}
+      />
       <AvatarFallback
-        className={cn("flex items-center justify-center bg-primary font-medium text-primary-foreground", rounding, className)}
+        className={cn(
+          "flex items-center justify-center bg-primary font-medium text-primary-foreground",
+          rounding
+        )}
         aria-label={ariaLabel || `Avatar ${initials}`}
         aria-hidden={ariaHidden}
       >

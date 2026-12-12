@@ -24,15 +24,27 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
   )
 }
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+function TabsTrigger({
+  className,
+  children,
+  ...props
+}: TabsPrimitive.Tab.Props) {
+  const content =
+    typeof children === "string" || typeof children === "number" ? (
+      <span className="cap-trim">{children}</span>
+    ) : (
+      children
+    )
+
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex flex-1 items-center justify-center rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-active:bg-background data-active:text-foreground data-active:shadow-xs",
+        "inline-flex min-h-7 flex-1 items-center justify-center rounded-md px-3 py-1 text-sm leading-none font-medium whitespace-nowrap transition-colors cap-trim outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-active:bg-background data-active:text-foreground data-active:shadow-xs [&>span:not([data-slot])]:cap-trim",
         className
       )}
       {...props}
+      {...(content !== undefined ? { children: content } : {})}
     />
   )
 }
