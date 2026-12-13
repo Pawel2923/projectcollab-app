@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { parseOrganizationId } from "@/features/organizations"
 import {
   ProjectDetailErrorState,
-  ProjectReportsPlaceholderView,
+  ProjectReportsView,
   parseProjectId,
 } from "@/features/projects"
 
@@ -23,5 +23,5 @@ function ProjectSummaryReportsRoute() {
     )
   }
 
-  return <ProjectReportsPlaceholderView />
+  return <ProjectReportsView projectId={parsedProjectId} />
 }

@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use App\Repository\ReportRepository;
+use App\State\Report\ReportCollectionProvider;
 use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -24,7 +25,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 'projectId' => new Link(toProperty: 'project', fromClass: Project::class),
             ],
             normalizationContext: ['groups' => ['report:read']],
-            security: "is_granted('ROLE_USER')"
+            security: "is_granted('ROLE_USER')",
+            provider: ReportCollectionProvider::class,
         ),
         new Get(
             normalizationContext: ['groups' => ['report:read']],
@@ -54,6 +56,10 @@ class Report
     #[ORM\Column(length: 10)]
     #[Groups(['report:read'])]
     private ?string $format = null;
+
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Groups(['report:read'])]
+    private ?string $locale = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['report:read'])]
@@ -109,6 +115,18 @@ class Report
     public function setFormat(string $format): static
     {
         $this->format = $format;
+
+        return $this;
+    }
+
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?string $locale): static
+    {
+        $this->locale = $locale;
 
         return $this;
     }

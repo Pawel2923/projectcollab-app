@@ -7,28 +7,34 @@ use ApiPlatform\State\ProcessorInterface;
 use App\DTO\ReportGenerateInput;
 use App\Entity\Project;
 use App\Entity\Report;
+use App\Entity\User;
 use App\Repository\IssueRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\SprintRepository;
+use App\Security\Voter\ProjectVoter;
+use App\Service\Locale\LocaleResolver;
+use App\Service\Report\ReportStorage;
 use App\Service\ReportExportService;
 use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 readonly class ReportGenerateProcessor implements ProcessorInterface
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private ProjectRepository      $projectRepository,
-        private IssueRepository        $issueRepository,
-        private SprintRepository       $sprintRepository,
-        private ReportExportService    $reportExportService,
-        #[Autowire('%kernel.project_dir%/public/reports')]
-        private string                 $reportsDir
+        private ProjectRepository $projectRepository,
+        private IssueRepository $issueRepository,
+        private SprintRepository $sprintRepository,
+        private ReportExportService $reportExportService,
+        private ReportStorage $reportStorage,
+        private Security $security,
+        private LocaleResolver $localeResolver = new LocaleResolver(),
     ) {
     }
 
@@ -52,13 +58,21 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         }
 
         $project = $this->projectRepository->find($projectId);
-        if (!$project) {
+        if (!$project instanceof Project) {
             throw new NotFoundHttpException('Project not found');
         }
 
-        if (!file_exists($this->reportsDir)) {
-            mkdir($this->reportsDir, 0777, true);
+        if ($project->isArchived() && !$this->security->isGranted('ROLE_ADMIN')) {
+            throw new NotFoundHttpException('Project not found');
         }
+
+        if (!$this->security->isGranted(ProjectVoter::EDIT, $project)) {
+            throw new AccessDeniedException('You do not have permission to generate reports for this project.');
+        }
+
+        $user = $this->security->getUser();
+        $requestedLocale = $data->locale ?? ($user instanceof User ? $user->getLocale() : null);
+        $resolvedLocale = $this->localeResolver->resolve($requestedLocale);
 
         $filename = sprintf(
             '%s_%s_%s.%s',
@@ -67,16 +81,16 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
             UtcDateTime::now()->format('YmdHis'),
             $format
         );
-        $filePath = $this->reportsDir . '/' . $filename;
+        $filePath = $this->reportStorage->prepareFilePath($filename);
 
         $reportData = $this->getReportData($project, $type, $dateFrom, $dateTo);
 
         if ($format === 'pdf') {
-            $this->reportExportService->generatePdf($filePath, $project, $type, $reportData, $dateFrom, $dateTo);
+            $this->reportExportService->generatePdf($filePath, $project, $type, $reportData, $dateFrom, $dateTo, $resolvedLocale);
         } elseif ($format === 'csv') {
-            $this->reportExportService->generateCsv($filePath, $project, $type, $reportData);
+            $this->reportExportService->generateCsv($filePath, $project, $type, $reportData, $resolvedLocale);
         } elseif ($format === 'xlsx') {
-            $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData);
+            $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData, $resolvedLocale);
         } else {
             file_put_contents($filePath, "Unsupported format: $format");
         }
@@ -85,8 +99,9 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         $report->setName($filename);
         $report->setType($type);
         $report->setFormat($format);
+        $report->setLocale($resolvedLocale);
         $report->setProject($project);
-        $report->setFileUrl('/reports/' . $filename);
+        $report->setFileUrl($filename);
 
         $this->entityManager->persist($report);
         $this->entityManager->flush();
