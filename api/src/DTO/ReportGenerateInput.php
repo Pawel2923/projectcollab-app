@@ -38,6 +38,8 @@ class ReportGenerateInput
 
     public string $format = 'pdf';
 
+    public ?string $locale = null;
+
     #[Context(denormalizationContext: [Iso8601UtcDateTimeNormalizer::ALLOW_DATE_ONLY_KEY => true])]
     private ?DateTimeImmutable $dateFrom = null;
 
