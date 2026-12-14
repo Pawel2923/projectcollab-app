@@ -126,3 +126,15 @@ services:
   App\Controller\LogoutController:
     arguments:
       $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  _instanceof:
+    App\Security\OAuth\OAuthProviderHandlerInterface:
+      tags: ['app.oauth_provider_handler']
+
+  App\Security\OAuth\OAuthStateManager:
+    arguments:
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  App\Security\OAuthAuthenticator:
+    arguments:
+      $authenticationSuccessHandler: '@lexik_jwt_authentication.handler.authentication_success'
