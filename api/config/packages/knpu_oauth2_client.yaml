@@ -5,13 +5,16 @@ knpu_oauth2_client:
             type: google
             client_id: "%env(GOOGLE_CLIENT_ID)%"
             client_secret: "%env(GOOGLE_CLIENT_SECRET)%"
-            redirect_route: auth_oauth_check
+            redirect_route: auth_oauth_callback
             redirect_params: { provider: google }
+            access_type: offline
+            use_state: false
         microsoft-entra-id:
             type: azure
             client_id: "%env(MICROSOFT_CLIENT_ID)%"
             client_secret: "%env(MICROSOFT_CLIENT_SECRET)%"
-            redirect_route: auth_oauth_check
+            redirect_route: auth_oauth_callback
             redirect_params: { provider: microsoft-entra-id }
             tenant: common
             default_end_point_version: "2.0"
+            use_state: false
