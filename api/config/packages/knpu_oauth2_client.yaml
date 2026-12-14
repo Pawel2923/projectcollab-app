@@ -17,4 +17,11 @@ knpu_oauth2_client:
             redirect_params: { provider: microsoft-entra-id }
             tenant: common
             default_end_point_version: "2.0"
+            scope:
+                - openid
+                - profile
+                - email
+                - offline_access
+                - User.Read
+                - Calendars.ReadWrite
             use_state: false

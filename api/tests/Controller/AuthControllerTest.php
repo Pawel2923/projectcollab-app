@@ -24,7 +24,9 @@ final class AuthControllerTest extends TestCase
         $urlManager->method('getFrontendUrl')->willReturn('https://localhost/spa');
 
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->willReturn('/core-api/auth/oauth/google/callback');
+        $urlGenerator
+            ->method('generate')
+            ->willReturnCallback(static fn (string $name, array $params): string => sprintf('/core-api/auth/oauth/%s/callback', $params['provider']));
 
         return new OAuthRedirectUrlResolver($urlManager, $urlGenerator);
     }
@@ -69,6 +71,47 @@ final class AuthControllerTest extends TestCase
         self::assertCount(1, $cookies);
         self::assertSame(OAuthStateManager::COOKIE_NAME, $cookies[0]->getName());
         self::assertSame(OAuthStateManager::COOKIE_PATH, $cookies[0]->getPath());
+    }
+
+    public function testConnectRedirectsToMicrosoftEntraIdWithCanonicalCallbackUrl(): void
+    {
+        $redirectResolver = $this->createRedirectResolver();
+        $stateManager = new OAuthStateManager('secret', $redirectResolver, 'localhost');
+
+        $handler = $this->createMock(OAuthProviderHandlerInterface::class);
+        $handler->method('getProviderKey')->willReturn('microsoft-entra-id');
+        $handler->expects(self::once())
+            ->method('createAuthorizationRedirect')
+            ->with(
+                self::isType('string'),
+                'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
+            )
+            ->willReturn(new RedirectResponse('https://login.microsoftonline.com/tenant-123/oauth2/v2.0/authorize?prompt=select_account'));
+
+        $controller = new AuthController(
+            new OAuthProviderRegistry([$handler]),
+            $stateManager,
+            $redirectResolver,
+            $this->createStub(LoggerInterface::class),
+        );
+
+        $request = Request::create(
+            '/core-api/auth/oauth/microsoft-entra-id',
+            'GET',
+            ['origin' => 'signin'],
+            [],
+            [],
+            ['HTTPS' => 'on'],
+        );
+
+        $response = $controller->connect('microsoft-entra-id', $request);
+
+        self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame(
+            'https://login.microsoftonline.com/tenant-123/oauth2/v2.0/authorize?prompt=select_account',
+            $response->getTargetUrl(),
+        );
+        self::assertCount(1, $response->headers->getCookies());
     }
 
     public function testConnectRedirectsToSpaConfigurationErrorWhenProviderUnconfigured(): void
