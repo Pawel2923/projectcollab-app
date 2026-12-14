@@ -11,6 +11,13 @@ export type {
   VerifyEmailSearchParams,
 } from "./domain/models/email-verification"
 export type { PasswordResetCredentials } from "./domain/models/password-reset"
+export {
+  OAUTH_PROVIDERS,
+  isOAuthProvider,
+  type OAuthOrigin,
+  type OAuthProvider,
+  type OAuthSignInParams,
+} from "./domain/models/oauth"
 export type { AuthGatewayPort } from "./domain/ports/auth-gateway.port"
 export {
   createAuthValidationError,
@@ -63,6 +70,10 @@ export {
   LoginUseCase,
   loginUseCase,
 } from "./application/use-cases/login.use-case"
+export {
+  StartOAuthSignInUseCase,
+  startOAuthSignInUseCase,
+} from "./application/use-cases/start-oauth-sign-in.use-case"
 export {
   SignUpUseCase,
   signUpUseCase,

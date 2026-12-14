@@ -5,6 +5,7 @@ import type {
   SignUpCredentials,
 } from "../../domain/models/credentials"
 import type { VerifyEmailParams } from "../../domain/models/email-verification"
+import type { OAuthSignInParams } from "../../domain/models/oauth"
 import type { PasswordResetCredentials } from "../../domain/models/password-reset"
 import type { User } from "../../domain/models/user"
 import {
@@ -24,6 +25,7 @@ import {
   SYMFONY_VIOLATION_CODES,
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
+  formatApiUrl,
   isApiError,
   onAuthFailure as defaultOnAuthFailure,
   refreshTokens as defaultRefreshTokens,
@@ -44,6 +46,13 @@ interface HttpAuthGatewayDependencies {
   readonly refreshTokens?: typeof defaultRefreshTokens
   readonly onAuthFailure?: typeof defaultOnAuthFailure
   readonly getLocale?: () => AppLocale
+  readonly navigateToUrl?: (url: string) => void
+}
+
+function defaultNavigateToUrl(url: string): void {
+  if (typeof window !== "undefined") {
+    window.location.assign(url)
+  }
 }
 
 export class HttpAuthGateway implements AuthGatewayPort {
@@ -52,6 +61,7 @@ export class HttpAuthGateway implements AuthGatewayPort {
   private readonly refreshTokenFn: typeof defaultRefreshTokens
   private readonly onAuthFailureFn: typeof defaultOnAuthFailure
   private readonly getLocaleFn: () => AppLocale
+  private readonly navigateToUrlFn: (url: string) => void
 
   constructor(dependencies: HttpAuthGatewayDependencies = {}) {
     this.client = dependencies.apiClient ?? defaultApiClient
@@ -59,6 +69,7 @@ export class HttpAuthGateway implements AuthGatewayPort {
     this.refreshTokenFn = dependencies.refreshTokens ?? defaultRefreshTokens
     this.onAuthFailureFn = dependencies.onAuthFailure ?? defaultOnAuthFailure
     this.getLocaleFn = dependencies.getLocale ?? defaultGetAppLocale
+    this.navigateToUrlFn = dependencies.navigateToUrl ?? defaultNavigateToUrl
   }
 
   public async login(
@@ -265,6 +276,24 @@ export class HttpAuthGateway implements AuthGatewayPort {
       }
       throw error
     }
+  }
+
+  public startOAuthSignIn(params: OAuthSignInParams): void {
+    const query = new URLSearchParams()
+    if (params.origin) {
+      query.set("origin", params.origin)
+    }
+    if (params.redirectUrl) {
+      query.set("redirectUrl", params.redirectUrl)
+    }
+
+    const basePath = formatApiUrl(
+      `/auth/oauth/${encodeURIComponent(params.provider)}`
+    )
+    const queryString = query.toString()
+    const targetUrl = queryString ? `${basePath}?${queryString}` : basePath
+
+    this.navigateToUrlFn(targetUrl)
   }
 
   public async logout(): Promise<void> {

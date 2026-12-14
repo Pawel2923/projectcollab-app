@@ -27,6 +27,7 @@ describe("HttpAuthGateway", () => {
   let mockRefreshTokens: ReturnType<typeof vi.fn>
   let mockOnAuthFailure: ReturnType<typeof vi.fn>
   let mockGetLocale: ReturnType<typeof vi.fn<() => AppLocale>>
+  let mockNavigateToUrl: ReturnType<typeof vi.fn<(url: string) => void>>
   let gateway: HttpAuthGateway
 
   beforeEach(() => {
@@ -38,6 +39,7 @@ describe("HttpAuthGateway", () => {
     mockRefreshTokens = vi.fn()
     mockOnAuthFailure = vi.fn()
     mockGetLocale = vi.fn<() => AppLocale>(() => "pl")
+    mockNavigateToUrl = vi.fn<(url: string) => void>()
 
     gateway = new HttpAuthGateway({
       apiClient: mockApiClient as unknown as typeof apiClient,
@@ -45,6 +47,7 @@ describe("HttpAuthGateway", () => {
       refreshTokens: mockRefreshTokens as unknown as typeof refreshTokens,
       onAuthFailure: mockOnAuthFailure as unknown as typeof onAuthFailure,
       getLocale: mockGetLocale,
+      navigateToUrl: mockNavigateToUrl,
     })
   })
 
@@ -392,5 +395,28 @@ describe("HttpAuthGateway", () => {
         token: "tok",
       })
     ).rejects.toThrow(networkError)
+  })
+
+  it("navigates browser to Symfony OAuth connect URL with provider, origin, and optional redirectUrl", () => {
+    gateway.startOAuthSignIn({
+      provider: "google",
+      origin: "signin",
+      redirectUrl: "/organizations/7/projects/2",
+    })
+
+    expect(mockNavigateToUrl).toHaveBeenCalledWith(
+      "/core-api/auth/oauth/google?origin=signin&redirectUrl=%2Forganizations%2F7%2Fprojects%2F2"
+    )
+  })
+
+  it("navigates browser to Symfony OAuth connect URL without redirectUrl when omitted", () => {
+    gateway.startOAuthSignIn({
+      provider: "microsoft-entra-id",
+      origin: "signup",
+    })
+
+    expect(mockNavigateToUrl).toHaveBeenCalledWith(
+      "/core-api/auth/oauth/microsoft-entra-id?origin=signup"
+    )
   })
 })

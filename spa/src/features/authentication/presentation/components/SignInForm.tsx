@@ -18,10 +18,15 @@ import { GoogleLogoIcon, MicrosoftLogoIcon } from "@/assets/icons/icons"
 import { cn } from "@/shared/lib/utils"
 import { m } from "@/paraglide/messages"
 import { getPostLoginRedirect } from "../../domain/services/auth-navigation"
+import type { OAuthProvider } from "../../domain/models/oauth"
 import {
   LoginUseCase,
   loginUseCase as defaultLoginUseCase,
 } from "../../application/use-cases/login.use-case"
+import {
+  StartOAuthSignInUseCase,
+  startOAuthSignInUseCase as defaultStartOAuthSignInUseCase,
+} from "../../application/use-cases/start-oauth-sign-in.use-case"
 import {
   signInSchema,
   type SignInFormData,
@@ -35,8 +40,9 @@ export interface SignInFormProps extends Omit<
   redirectUrl?: string
   error?: string
   loginUseCaseInstance?: LoginUseCase
+  startOAuthSignInUseCaseInstance?: StartOAuthSignInUseCase
   onSuccess?: (targetUrl: string) => void
-  onOAuthSignIn?: (provider: "microsoft-entra-id" | "google") => void
+  onOAuthSignIn?: (provider: OAuthProvider) => void
 }
 
 function resolveErrorMessage(error?: string): string | null {
@@ -51,12 +57,15 @@ export function SignInForm({
   redirectUrl,
   error,
   loginUseCaseInstance = defaultLoginUseCase,
+  startOAuthSignInUseCaseInstance = defaultStartOAuthSignInUseCase,
   onSuccess,
   onOAuthSignIn,
   ...props
 }: SignInFormProps) {
   const navigate = useNavigate()
   const searchErrorMessage = resolveErrorMessage(error)
+  const [oauthSubmittingProvider, setOauthSubmittingProvider] =
+    React.useState<OAuthProvider | null>(null)
 
   const {
     register,
@@ -72,6 +81,21 @@ export function SignInForm({
     },
     mode: "onSubmit",
   })
+
+  const isBusy = isSubmitting || oauthSubmittingProvider !== null
+
+  const handleOAuthSignIn = (provider: OAuthProvider) => {
+    setOauthSubmittingProvider(provider)
+    if (onOAuthSignIn) {
+      onOAuthSignIn(provider)
+      return
+    }
+    startOAuthSignInUseCaseInstance.execute({
+      provider,
+      redirectUrl,
+      origin: "signin",
+    })
+  }
 
   const onSubmit = async (data: SignInFormData) => {
     clearErrors("root")
@@ -123,19 +147,27 @@ export function SignInForm({
                   variant="outline"
                   className="w-full gap-3 p-3"
                   type="button"
-                  onClick={() => onOAuthSignIn?.("microsoft-entra-id")}
+                  disabled={isBusy}
+                  onClick={() => handleOAuthSignIn("microsoft-entra-id")}
                 >
                   <MicrosoftLogoIcon size={21} />
                   {m.auth_sign_in_with_microsoft()}
+                  {oauthSubmittingProvider === "microsoft-entra-id" && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full gap-2.5 p-3"
                   type="button"
-                  onClick={() => onOAuthSignIn?.("google")}
+                  disabled={isBusy}
+                  onClick={() => handleOAuthSignIn("google")}
                 >
                   <GoogleLogoIcon size={21} />
                   {m.auth_sign_in_with_google()}
+                  {oauthSubmittingProvider === "google" && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
                 </Button>
               </div>
 
@@ -152,7 +184,7 @@ export function SignInForm({
                     id="signin-email"
                     type="email"
                     autoComplete="email"
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={
                       errors.email ? "signin-email-error" : undefined
@@ -177,7 +209,7 @@ export function SignInForm({
                   <PasswordToggle
                     id="signin-password"
                     autoComplete="current-password"
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     aria-invalid={Boolean(errors.password)}
                     aria-describedby={
                       errors.password ? "signin-password-error" : undefined
@@ -215,7 +247,7 @@ export function SignInForm({
                 <Button
                   type="submit"
                   className="w-full gap-2"
-                  disabled={isSubmitting}
+                  disabled={isBusy}
                 >
                   {m.auth_sign_in_button()}
                   {isSubmitting && <Loader2 className="size-4 animate-spin" />}
