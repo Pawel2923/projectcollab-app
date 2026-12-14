@@ -6,6 +6,8 @@ use App\Exception\OAuthException;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use KnpU\OAuth2ClientBundle\Client\OAuth2ClientInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use TheNetworg\OAuth2\Client\Provider\Azure;
 use Throwable;
 
 readonly class ProviderService
@@ -13,6 +15,8 @@ readonly class ProviderService
     public function __construct(
         private ClientRegistry $clientRegistry,
         private ?LoggerInterface $logger = null,
+        #[Autowire(env: 'MICROSOFT_TENANT_ID')]
+        private string $microsoftTenantId = '',
     ) {
     }
 
@@ -22,7 +26,7 @@ readonly class ProviderService
     public function getProviderClient(string $provider): OAuth2ClientInterface
     {
         try {
-            return $this->clientRegistry->getClient($provider);
+            $client = $this->clientRegistry->getClient($provider);
         } catch (Throwable $th) {
             $this->logger?->warning('OAuth client lookup failed', [
                 'provider' => $provider,
@@ -30,5 +34,14 @@ readonly class ProviderService
             ]);
             throw OAuthException::configuration("Provider $provider not supported", $th);
         }
+
+        $oauthProvider = $client->getOAuth2Provider();
+        if ($oauthProvider instanceof Azure) {
+            $configuredTenant = trim($this->microsoftTenantId);
+            $oauthProvider->tenant = $configuredTenant !== '' ? $configuredTenant : 'common';
+            $oauthProvider->defaultAlgorithm = 'RS256';
+        }
+
+        return $client;
     }
 }

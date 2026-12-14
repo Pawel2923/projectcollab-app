@@ -33,6 +33,10 @@ final class OAuthRedirectUrlResolverTest extends TestCase
             'https://localhost/core-api/auth/oauth/google/callback',
             $resolver->getCallbackUrl('google'),
         );
+        self::assertSame(
+            'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
+            $resolver->getCallbackUrl('microsoft-entra-id'),
+        );
     }
 
     public function testPreservesCustomPortInCallbackUrl(): void
