@@ -51,6 +51,18 @@ describe("StartOAuthSignInUseCase", () => {
       origin: "signup",
       redirectUrl: "/organizations/join/abc123",
     })
+
+    useCase.execute({
+      provider: "microsoft-entra-id",
+      origin: "signin",
+      redirectUrl: "/organizations/5/projects/9",
+    })
+
+    expect(mockGateway.startOAuthSignIn).toHaveBeenLastCalledWith({
+      provider: "microsoft-entra-id",
+      origin: "signin",
+      redirectUrl: "/organizations/5/projects/9",
+    })
   })
 
   it("sanitizes unsafe external or auth-loop redirectUrl values", () => {
