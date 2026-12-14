@@ -419,4 +419,16 @@ describe("HttpAuthGateway", () => {
       "/core-api/auth/oauth/microsoft-entra-id?origin=signup"
     )
   })
+
+  it("navigates browser to Microsoft Entra ID OAuth connect URL with redirectUrl", () => {
+    gateway.startOAuthSignIn({
+      provider: "microsoft-entra-id",
+      origin: "signin",
+      redirectUrl: "/organizations/5/projects/9",
+    })
+
+    expect(mockNavigateToUrl).toHaveBeenCalledWith(
+      "/core-api/auth/oauth/microsoft-entra-id?origin=signin&redirectUrl=%2Forganizations%2F5%2Fprojects%2F9"
+    )
+  })
 })
