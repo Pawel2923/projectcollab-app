@@ -9,6 +9,7 @@ import type {
 } from "../errors/auth-error"
 import type { LoginCredentials, SignUpCredentials } from "../models/credentials"
 import type { VerifyEmailParams } from "../models/email-verification"
+import type { OAuthSignInParams } from "../models/oauth"
 import type { PasswordResetCredentials } from "../models/password-reset"
 import type { User } from "../models/user"
 
@@ -34,6 +35,8 @@ export interface AuthGatewayPort {
   verifyEmail(
     params: VerifyEmailParams
   ): Promise<Result<void, EmailVerificationError>>
+  /** Initiates browser-redirect OAuth 2.0 sign-in via the Symfony backend. */
+  startOAuthSignIn(params: OAuthSignInParams): void
   /** Invalidates the refresh-token server-side and clears auth cookies. */
   logout(): Promise<void>
   getCurrentUser(): Promise<User | null>
