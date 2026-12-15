@@ -19,10 +19,15 @@ import { cn } from "@/shared/lib/utils"
 import { m } from "@/paraglide/messages"
 import { mapApiPlatformViolations } from "@/shared/api"
 import { isAuthError, type SignUpError } from "../../domain/errors/auth-error"
+import type { OAuthProvider } from "../../domain/models/oauth"
 import {
   SignUpUseCase,
   signUpUseCase as defaultSignUpUseCase,
 } from "../../application/use-cases/sign-up.use-case"
+import {
+  StartOAuthSignInUseCase,
+  startOAuthSignInUseCase as defaultStartOAuthSignInUseCase,
+} from "../../application/use-cases/start-oauth-sign-in.use-case"
 import {
   signUpSchema,
   type SignUpFormData,
@@ -37,10 +42,11 @@ export interface SignUpFormProps extends Omit<
   redirectUrl?: string
   error?: string
   signUpUseCaseInstance?: SignUpUseCase
+  startOAuthSignInUseCaseInstance?: StartOAuthSignInUseCase
   onSignUpStart?: () => void
   onSignUpError?: () => void
   onSuccess?: (email: string) => void
-  onOAuthSignIn?: (provider: "microsoft-entra-id" | "google") => void
+  onOAuthSignIn?: (provider: OAuthProvider) => void
 }
 
 function resolveErrorMessage(error?: string): string | null {
@@ -92,6 +98,7 @@ export function SignUpForm({
   redirectUrl,
   error,
   signUpUseCaseInstance = defaultSignUpUseCase,
+  startOAuthSignInUseCaseInstance = defaultStartOAuthSignInUseCase,
   onSignUpStart,
   onSignUpError,
   onSuccess,
@@ -100,6 +107,8 @@ export function SignUpForm({
 }: SignUpFormProps) {
   const navigate = useNavigate()
   const searchErrorMessage = resolveErrorMessage(error)
+  const [oauthSubmittingProvider, setOauthSubmittingProvider] =
+    React.useState<OAuthProvider | null>(null)
 
   const {
     register,
@@ -115,6 +124,21 @@ export function SignUpForm({
     },
     mode: "onSubmit",
   })
+
+  const isBusy = isSubmitting || oauthSubmittingProvider !== null
+
+  const handleOAuthSignIn = (provider: OAuthProvider) => {
+    setOauthSubmittingProvider(provider)
+    if (onOAuthSignIn) {
+      onOAuthSignIn(provider)
+      return
+    }
+    startOAuthSignInUseCaseInstance.execute({
+      provider,
+      redirectUrl,
+      origin: "signup",
+    })
+  }
 
   const onSubmit = async (data: SignUpFormData) => {
     clearErrors()
@@ -165,19 +189,27 @@ export function SignUpForm({
                   variant="outline"
                   className="w-full gap-3 p-3"
                   type="button"
-                  onClick={() => onOAuthSignIn?.("microsoft-entra-id")}
+                  disabled={isBusy}
+                  onClick={() => handleOAuthSignIn("microsoft-entra-id")}
                 >
                   <MicrosoftLogoIcon size={21} />
                   {m.auth_sign_up_with_microsoft()}
+                  {oauthSubmittingProvider === "microsoft-entra-id" && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full gap-2.5 p-3"
                   type="button"
-                  onClick={() => onOAuthSignIn?.("google")}
+                  disabled={isBusy}
+                  onClick={() => handleOAuthSignIn("google")}
                 >
                   <GoogleLogoIcon size={21} />
                   {m.auth_sign_up_with_google()}
+                  {oauthSubmittingProvider === "google" && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
                 </Button>
               </div>
 
@@ -194,7 +226,7 @@ export function SignUpForm({
                     id="signup-email"
                     type="email"
                     autoComplete="email"
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={
                       errors.email ? "signup-email-error" : undefined
@@ -219,7 +251,7 @@ export function SignUpForm({
                   <PasswordToggle
                     id="signup-password"
                     autoComplete="new-password"
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     aria-invalid={Boolean(errors.password)}
                     aria-describedby={
                       errors.password ? "signup-password-error" : undefined
@@ -249,7 +281,7 @@ export function SignUpForm({
                 <Button
                   type="submit"
                   className="w-full gap-2"
-                  disabled={isSubmitting}
+                  disabled={isBusy}
                 >
                   {m.auth_sign_up_button()}
                   {isSubmitting && <Loader2 className="size-4 animate-spin" />}
