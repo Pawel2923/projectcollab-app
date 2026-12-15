@@ -15,7 +15,7 @@ export function OrganizationsErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-lg border bg-card p-8 text-center"
+      className="flex flex-col items-center justify-center rounded-xl border bg-card p-8 text-center text-card-foreground"
     >
       <div className="mb-4 rounded-full bg-destructive/10 p-4">
         <AlertTriangle className="h-8 w-8 text-destructive" />

@@ -85,26 +85,25 @@ export function SprintBacklog({
   return (
     <div className="mt-4 space-y-2">
       <h4 className="text-sm font-semibold">{m.sprints_backlog_heading()}</h4>
-      <div className="overflow-hidden rounded-lg border border-border bg-background">
-        <IssuesListTable
-          organizationId={organizationId}
-          projectId={projectId}
-          issues={sprintIssuesQuery.data ?? []}
-          statuses={statuses}
-          resolutions={resolutions}
-          expandedIssueIds={expandedIssueIds}
-          onToggleExpand={handleToggleExpand}
-          canEdit={false}
-          allowReorder={false}
-          canDragIssues={canManageSprints}
-          dragPurpose="sprint-assignment"
-          dragSourceSprintId={sprint.id}
-          activeDropZone={null}
-          activeDragIssue={null}
-          detailSource="sprints"
-          emptyMessage={m.sprints_backlog_empty()}
-        />
-      </div>
+      <IssuesListTable
+        organizationId={organizationId}
+        projectId={projectId}
+        issues={sprintIssuesQuery.data ?? []}
+        statuses={statuses}
+        resolutions={resolutions}
+        expandedIssueIds={expandedIssueIds}
+        onToggleExpand={handleToggleExpand}
+        canEdit={false}
+        allowReorder={false}
+        canDragIssues={canManageSprints}
+        dragPurpose="sprint-assignment"
+        dragSourceSprintId={sprint.id}
+        activeDropZone={null}
+        activeDragIssue={null}
+        detailSource="sprints"
+        emptyMessage={m.sprints_backlog_empty()}
+        tableContainerClassName="bg-background"
+      />
     </div>
   )
 }

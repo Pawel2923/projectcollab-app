@@ -183,7 +183,7 @@ export function ProjectGanttView({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-background p-4">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground">
       <CalendarOAuthFeedbackBanner
         feedback={calendarFeedback}
         onDismiss={() => onDismissCalendarFeedback?.()}

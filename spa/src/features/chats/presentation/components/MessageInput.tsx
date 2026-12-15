@@ -111,7 +111,7 @@ export function MessageInput({
   const contentError = errors.content?.message ?? serverError
 
   return (
-    <div className="flex flex-col border-t border-border bg-background">
+    <div className="flex flex-col border-t border-border bg-card">
       {replyingTo && (
         <ReplyPreview message={replyingTo} onCancel={onCancelReply} />
       )}

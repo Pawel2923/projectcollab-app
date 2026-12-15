@@ -13,6 +13,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StaticCard,
   Table,
   TableBody,
   TableCell,
@@ -175,9 +176,9 @@ export function OrganizationMembersTable({
 
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border py-12 text-center text-muted-foreground">
+      <StaticCard className="py-12 text-center text-muted-foreground">
         <p>{m.org_members_empty()}</p>
-      </div>
+      </StaticCard>
     )
   }
 
@@ -187,7 +188,7 @@ export function OrganizationMembersTable({
         <div
           role="region"
           aria-label={formatSelectedCount(effectiveSelectedIds.size)}
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground"
         >
           <span className="text-sm font-medium">
             {formatSelectedCount(effectiveSelectedIds.size)}
@@ -236,7 +237,7 @@ export function OrganizationMembersTable({
         </div>
       )}
 
-      <Table>
+      <Table containerClassName="rounded-xl bg-card text-card-foreground">
         <TableHeader>
           <TableRow>
             {!readOnly && (
