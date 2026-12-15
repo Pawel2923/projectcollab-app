@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated.search'
 import { Route as PolicyIndexRouteImport } from './routes/policy.index'
 import { Route as PolicyPrivacyRouteImport } from './routes/policy.privacy'
 import { Route as PolicyTermsRouteImport } from './routes/policy.terms'
@@ -80,6 +81,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const PolicyIndexRoute = PolicyIndexRouteImport.update({
   id: '/policy/',
@@ -291,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
+  '/search': typeof AuthenticatedSearchRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/reset-password/form': typeof ResetPasswordFormRoute
@@ -327,6 +334,7 @@ export interface FileRoutesByTo {
   '/logout': typeof LogoutRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/search': typeof AuthenticatedSearchRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/reset-password/form': typeof ResetPasswordFormRoute
@@ -363,6 +371,7 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
+  '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/reset-password/form': typeof ResetPasswordFormRoute
@@ -403,6 +412,7 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/verify-email'
+    | '/search'
     | '/policy/privacy'
     | '/policy/terms'
     | '/reset-password/form'
@@ -439,6 +449,7 @@ export interface FileRouteTypes {
     | '/logout'
     | '/signin'
     | '/signup'
+    | '/search'
     | '/policy/privacy'
     | '/policy/terms'
     | '/reset-password/form'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/verify-email'
+    | '/_authenticated/search'
     | '/policy/privacy'
     | '/policy/terms'
     | '/reset-password/form'
@@ -569,6 +581,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/search': {
+      id: '/_authenticated/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthenticatedSearchRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/policy/': {
       id: '/policy/'
@@ -886,6 +905,7 @@ const AuthenticatedOrganizationsOrganizationIdProjectsProjectIdRouteWithChildren
   )
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedOrganizationsOrganizationIdRoute: typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   AuthenticatedOrganizationsIndexRoute: typeof AuthenticatedOrganizationsIndexRoute
   AuthenticatedOrganizationsJoinCodeRoute: typeof AuthenticatedOrganizationsJoinCodeRoute
@@ -893,6 +913,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedOrganizationsOrganizationIdRoute:
     AuthenticatedOrganizationsOrganizationIdRouteWithChildren,
   AuthenticatedOrganizationsIndexRoute: AuthenticatedOrganizationsIndexRoute,
