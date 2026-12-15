@@ -81,7 +81,11 @@ function AuthenticatedMobileMenu() {
   )
 }
 
-export function AuthenticatedLayout() {
+export interface AuthenticatedLayoutProps {
+  readonly searchSlot?: React.ReactNode
+}
+
+export function AuthenticatedLayout({ searchSlot }: AuthenticatedLayoutProps) {
   const userContext = useUserContext()
   const isLoggingOut = userContext?.isLoggingOut ?? false
 
@@ -99,6 +103,7 @@ export function AuthenticatedLayout() {
         }
         actions={
           <div className="flex items-center gap-2">
+            {searchSlot}
             <ThemeToggle className="hidden sm:inline-flex" tooltip />
             <LanguageSwitcher className="hidden sm:inline-flex" tooltip />
             <div className="hidden md:flex">
