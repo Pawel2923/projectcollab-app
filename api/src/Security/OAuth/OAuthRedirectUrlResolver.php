@@ -120,6 +120,34 @@ final readonly class OAuthRedirectUrlResolver
         return $frontendBaseUrl . $originPath . '?' . http_build_query($params);
     }
 
+    public function buildFrontendCalendarCallbackUrl(
+        ?string $redirectUrl,
+        ?string $connectedProvider = null,
+        ?string $errorCode = null,
+    ): string {
+        $frontendBaseUrl = rtrim($this->urlManager->getFrontendUrl(), '/');
+        $targetPath = $this->sanitizeTargetRedirect($redirectUrl);
+
+        $parts = parse_url($targetPath);
+        $path = is_array($parts) && is_string($parts['path'] ?? null) ? $parts['path'] : self::DEFAULT_REDIRECT_PATH;
+        $queryParams = [];
+        if (is_array($parts) && is_string($parts['query'] ?? null)) {
+            parse_str($parts['query'], $queryParams);
+        }
+
+        unset($queryParams['calendarConnected'], $queryParams['calendarError']);
+
+        if ($connectedProvider !== null && $connectedProvider !== '') {
+            $queryParams['calendarConnected'] = $connectedProvider;
+        } elseif ($errorCode !== null && $errorCode !== '') {
+            $queryParams['calendarError'] = $errorCode;
+        }
+
+        $query = http_build_query($queryParams);
+
+        return $frontendBaseUrl . $path . ($query !== '' ? '?' . $query : '');
+    }
+
     private function extractOrigin(string $url): ?string
     {
         $parts = parse_url($url);

@@ -31,10 +31,15 @@ final readonly class OAuthStateManager
         ?string $redirectUrl = null,
         ?string $origin = null,
         ?int $now = null,
+        string $mode = OAuthStatePayload::MODE_LOGIN,
+        ?int $linkUserId = null,
     ): array {
         $currentTime = $now ?? time();
         $nonce = bin2hex(random_bytes(16));
         $expiresAt = $currentTime + self::STATE_TTL_SECONDS;
+        $normalizedMode = $mode === OAuthStatePayload::MODE_LINK && $linkUserId !== null && $linkUserId > 0
+            ? OAuthStatePayload::MODE_LINK
+            : OAuthStatePayload::MODE_LOGIN;
 
         $payload = [
             'p' => $provider,
@@ -42,7 +47,12 @@ final readonly class OAuthStateManager
             'r' => $this->redirectUrlResolver->sanitizeTargetRedirect($redirectUrl),
             'o' => $this->redirectUrlResolver->sanitizeOrigin($origin),
             'e' => $expiresAt,
+            'm' => $normalizedMode,
         ];
+
+        if ($normalizedMode === OAuthStatePayload::MODE_LINK) {
+            $payload['u'] = $linkUserId;
+        }
 
         $encodedPayload = $this->base64UrlEncode(json_encode($payload, JSON_THROW_ON_ERROR));
         $signature = $this->sign($encodedPayload);
@@ -162,12 +172,24 @@ final readonly class OAuthStateManager
             return null;
         }
 
+        $rawMode = $data['m'] ?? OAuthStatePayload::MODE_LOGIN;
+        $mode = $rawMode === OAuthStatePayload::MODE_LINK
+            ? OAuthStatePayload::MODE_LINK
+            : OAuthStatePayload::MODE_LOGIN;
+        $linkUserId = is_int($data['u'] ?? null) && $data['u'] > 0 ? $data['u'] : null;
+
+        if ($mode === OAuthStatePayload::MODE_LINK && $linkUserId === null) {
+            return null;
+        }
+
         return new OAuthStatePayload(
             provider: $data['p'],
             nonce: $data['n'],
             redirectUrl: $this->redirectUrlResolver->sanitizeTargetRedirect($data['r']),
             origin: $this->redirectUrlResolver->sanitizeOrigin($data['o']),
             expiresAt: $data['e'],
+            mode: $mode,
+            linkUserId: $linkUserId,
         );
     }
 
