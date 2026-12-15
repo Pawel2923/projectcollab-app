@@ -14,6 +14,19 @@ services:
       MAILER_DSN: ${MAILER_DSN}
       JWT_PASSPHRASE: ${JWT_PASSPHRASE}
 
+  api-worker:
+    build:
+      context: ./api
+      dockerfile: ../.docker/api/Dockerfile.prod
+      target: frankenphp_prod
+      additional_contexts:
+        frankenphp: ./.docker/frankenphp
+        spa: ./spa
+    environment:
+      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:-localhost}}
+      MAILER_DSN: ${MAILER_DSN}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+
   frontend:
     build:
       context: ./frontend
