@@ -225,8 +225,7 @@ export function CalendarProviderSyncCard({
                   {m.calendar_sync_last_synced()}:{" "}
                   <FormattedDateTime
                     value={state.lastSyncedAt}
-                    dateStyle="short"
-                    timeStyle="short"
+                    intlOptions={{ dateStyle: "short", timeStyle: "short" }}
                   />
                 </span>
               )}
