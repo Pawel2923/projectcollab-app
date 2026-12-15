@@ -33,6 +33,9 @@ class IssueRepository extends ServiceEntityRepository
             ->leftJoin('o.organizationMembers', 'om')
             ->leftJoin('om.role', 'omr')
             ->where('(LOWER(i.title) LIKE :query OR LOWER(i.key) LIKE :query)')
+            ->andWhere('i.isArchived = false')
+            ->andWhere('p.isArchived = false')
+            ->andWhere('o.isArchived = false')
             ->andWhere('
                 (pm.member = :user AND pm.isBlocked = false)
                 OR
