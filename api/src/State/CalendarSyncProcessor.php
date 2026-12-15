@@ -7,51 +7,34 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\DTO\CalendarSyncRequest;
 use App\Entity\User;
+use App\Exception\CalendarReauthRequiredException;
 use App\Exception\IncorrectProcessorDataException;
 use App\Repository\IssueRepository;
-use App\Repository\UserOAuthRepository;
-use App\Service\Calendar\GoogleCalendarService;
-use App\Service\Calendar\MicrosoftCalendarService;
+use App\Security\Voter\IssueVoter;
+use App\Service\Calendar\CalendarSyncOrchestrator;
 use App\Util\UtcDateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
-use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 
+/**
+ * Legacy POST /calendar/sync processor preserved for /frontend compatibility,
+ * hardened with strict per-issue authorization, rate limiting, and delegation
+ * to CalendarSyncOrchestrator.
+ */
 readonly class CalendarSyncProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                 $security,
-        private IssueRepository          $issueRepository,
-        private UserOAuthRepository      $userOAuthRepository,
-        private GoogleCalendarService    $googleCalendarService,
-        private MicrosoftCalendarService $microsoftCalendarService,
-        private EntityManagerInterface   $entityManager,
-        private HubInterface             $hub,
-    )
-    {
+        private Security $security,
+        private IssueRepository $issueRepository,
+        private CalendarSyncOrchestrator $orchestrator,
+        #[Autowire(service: 'limiter.calendar_manual_sync')]
+        private RateLimiterFactory $calendarManualSyncLimiter,
+    ) {
     }
 
-    /**
-     * @param mixed $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return CalendarSyncRequest
-     * @throws ClientExceptionInterface
-     * @throws DecodingExceptionInterface
-     * @throws RedirectionExceptionInterface
-     * @throws ServerExceptionInterface
-     * @throws TransportExceptionInterface
-     * @throws Exception
-     */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): CalendarSyncRequest
     {
         if (!$data instanceof CalendarSyncRequest) {
@@ -60,47 +43,48 @@ readonly class CalendarSyncProcessor implements ProcessorInterface
 
         /** @var ?User $user */
         $user = $this->security->getUser();
-        if (!$user) {
+        if (!$user instanceof User || $user->getId() === null) {
             throw new AccessDeniedException();
         }
 
-        $issues = $this->issueRepository->findBy(['id' => $data->getIssueIds()]);
-
-        if ($data->getProvider() === 'google') {
-            $this->googleCalendarService->syncIssues($user, $issues);
-        } elseif ($data->getProvider() === 'microsoft-entra-id') {
-            $this->microsoftCalendarService->syncIssues($user, $issues);
-        } else {
-            throw new InvalidArgumentException("Unsupported provider");
+        $provider = (string) $data->getProvider();
+        if (!in_array($provider, CalendarSyncOrchestrator::SUPPORTED_PROVIDERS, true)) {
+            throw new InvalidArgumentException('Unsupported provider');
         }
 
-        $userOAuth = $this->userOAuthRepository->findOneBy(['user' => $user, 'provider' => $data->getProvider()]);
+        $limiter = $this->calendarManualSyncLimiter->create(
+            sprintf('legacy_calendar_sync:%d:%s', $user->getId(), $provider),
+        );
+        $limit = $limiter->consume(1);
+        if (!$limit->isAccepted()) {
+            $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+            throw new TooManyRequestsHttpException($retryAfter, 'Too many calendar sync requests.');
+        }
+
+        $requestedIds = array_values(array_unique(array_map('intval', $data->getIssueIds())));
+        $issues = $this->issueRepository->findBy(['id' => $requestedIds]);
+
+        // Prevent IDOR: every requested issue must exist and pass IssueVoter::VIEW.
+        if (count($issues) !== count($requestedIds)) {
+            throw new AccessDeniedException('One or more requested issues are not accessible.');
+        }
+
+        foreach ($issues as $issue) {
+            if (!$this->security->isGranted(IssueVoter::VIEW, $issue)) {
+                throw new AccessDeniedException('You do not have permission to sync one or more requested issues.');
+            }
+        }
+
+        try {
+            $this->orchestrator->syncAuthorizedIssues($user, $issues, $provider);
+        } catch (CalendarReauthRequiredException $exception) {
+            throw new AccessDeniedException($exception->getMessage(), $exception);
+        }
 
         $now = UtcDateTime::now();
-        if ($userOAuth) {
-            $userOAuth->setLastSyncedAt($now);
-            $this->entityManager->persist($userOAuth);
-            $this->entityManager->flush();
-
-            $this->publishMercureUpdate($user);
-        }
-
-        $data->setMessage("Synchronizacja zakończona pomyślnie");
+        $data->setMessage('Calendar synchronization completed.');
         $data->setLastSyncedAt($now);
 
         return $data;
-    }
-
-    private function publishMercureUpdate(User $user): void
-    {
-        $topic = "/users/{$user->getId()}/oauth";
-
-        $update = new Update(
-            $topic,
-            json_encode(['status' => 'updated']),
-            true
-        );
-
-        $this->hub->publish($update);
     }
 }
