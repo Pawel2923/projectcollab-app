@@ -91,12 +91,20 @@ final class MicrosoftCalendarServiceTest extends TestCase
         $mockClient = new MockHttpClient([
             new MockResponse(json_encode([
                 'responses' => [
-                    ['id' => '1', 'status' => 401, 'body' => ['error' => 'InvalidAuthenticationToken']],
+                    ['id' => '1', 'status' => 401, 'body' => null],
                 ],
             ], JSON_THROW_ON_ERROR), ['http_code' => 200]),
         ], 'https://graph.microsoft.com/v1.0/');
 
-        $service = new MicrosoftCalendarService($mockClient, $this->createStub(LoggerInterface::class));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())
+            ->method('warning')
+            ->with(
+                'MicrosoftCalendarService: Graph authorization/mailbox failure',
+                self::callback(static fn (array $ctx): bool => ($ctx['status'] ?? null) === 401 && is_string($ctx['hint'] ?? null)),
+            );
+
+        $service = new MicrosoftCalendarService($mockClient, $logger);
         $userOAuth = (new UserOAuth())->setProvider('microsoft-entra-id');
 
         $this->expectException(CalendarReauthRequiredException::class);

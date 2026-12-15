@@ -162,6 +162,8 @@ class CalendarSyncOrchestrator
                 );
 
                 $this->persistUpsertResults($userOAuth, $provider, $operationsToUpsert, $batchResult);
+                // Flush event inserts/removals before counting synced rows in DB.
+                $this->entityManager->flush();
 
                 $now = UtcDateTime::now();
                 $syncedCount = $this->issueCalendarEventRepository->countByUserOAuthAndProject($userOAuth, $project);
@@ -418,6 +420,7 @@ class CalendarSyncOrchestrator
                     $accessToken = $this->tokenManager->getValidAccessToken($userOAuth);
                     $deletedIds = $client->deleteEvents($userOAuth, $accessToken, [$existingEvent]);
                     $this->removeDeletedCalendarEvents([$existingEvent], $deletedIds);
+                    $this->entityManager->flush();
 
                     if ($syncConfig instanceof ProjectCalendarSync) {
                         $syncConfig->setLastSyncedCount(
@@ -455,6 +458,7 @@ class CalendarSyncOrchestrator
                 $accessToken = $this->tokenManager->getValidAccessToken($userOAuth);
                 $batchResult = $client->upsertEvents($userOAuth, $accessToken, [$operation], recreateMissing: false);
                 $this->persistUpsertResults($userOAuth, $provider, [$operation], $batchResult);
+                $this->entityManager->flush();
 
                 $now = UtcDateTime::now();
                 $userOAuth->setLastSyncedAt($now);

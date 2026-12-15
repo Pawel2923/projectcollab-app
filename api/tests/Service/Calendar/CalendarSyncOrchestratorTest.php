@@ -126,9 +126,12 @@ final class CalendarSyncOrchestratorTest extends TestCase
             ->setAutoSyncEnabled(true)
             ->setScope(CalendarSyncScopeEnum::ALL_ISSUES);
 
+        $flushCount = 0;
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('remove')->with($existing2);
-        $em->expects(self::atLeastOnce())->method('flush');
+        $em->expects(self::atLeast(2))->method('flush')->willReturnCallback(function () use (&$flushCount): void {
+            ++$flushCount;
+        });
 
         $userRepo = $this->createStub(UserRepository::class);
         $userRepo->method('find')->willReturn($user);
@@ -143,7 +146,11 @@ final class CalendarSyncOrchestratorTest extends TestCase
 
         $eventRepo = $this->createStub(IssueCalendarEventRepository::class);
         $eventRepo->method('findByUserOAuthAndProject')->willReturn([$existing1, $existing2]);
-        $eventRepo->method('countByUserOAuthAndProject')->willReturn(2);
+        $eventRepo->method('countByUserOAuthAndProject')->willReturnCallback(function () use (&$flushCount): int {
+            self::assertGreaterThanOrEqual(1, $flushCount, 'Event rows must be flushed before counting synced events.');
+
+            return 2;
+        });
 
         $googleService = $this->createMock(GoogleCalendarService::class);
         $googleService->expects(self::once())
