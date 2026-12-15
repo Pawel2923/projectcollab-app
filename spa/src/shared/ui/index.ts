@@ -51,6 +51,13 @@ export {
   CardHeader,
   CardTitle,
 } from "./card"
+export {
+  InteractiveCard,
+  InteractiveCardAction,
+  InteractiveCardContent,
+  InteractiveCardHeader,
+  InteractiveCardLink,
+} from "./interactive-card"
 export { Input } from "./input"
 export { Textarea } from "./textarea"
 export {
