@@ -12,6 +12,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StaticCard,
   Table,
   TableBody,
   TableCell,
@@ -90,9 +91,9 @@ export function ProjectMembersTable({
 
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border py-12 text-center text-muted-foreground">
+      <StaticCard className="py-12 text-center text-muted-foreground">
         {m.project_settings_members_empty()}
-      </div>
+      </StaticCard>
     )
   }
 
@@ -115,7 +116,7 @@ export function ProjectMembersTable({
         </div>
       )}
 
-      <Table>
+      <Table containerClassName="rounded-xl bg-card text-card-foreground">
         <TableHeader>
           <TableRow>
             <TableHead>{m.project_settings_members_col_member()}</TableHead>

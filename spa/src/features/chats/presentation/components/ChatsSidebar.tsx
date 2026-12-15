@@ -115,7 +115,7 @@ export function ChatsSidebar({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-3">
         <h2 className="text-sm font-semibold">{m.chat_sidebar_title()}</h2>
         <div className="flex items-center gap-1.5">

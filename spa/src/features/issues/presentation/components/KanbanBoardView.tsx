@@ -354,7 +354,7 @@ export function KanbanBoardView({
         </div>
       )}
 
-      <section className="space-y-6 rounded-lg border border-border bg-background p-4">
+      <section className="space-y-6 rounded-xl border border-border bg-card p-4 text-card-foreground">
         <div className="flex flex-wrap items-start gap-3">
           <IssueFilterDialog
             filterOptions={filterOptions}

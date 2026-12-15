@@ -63,7 +63,7 @@ export function ProductBacklog({
 
       {backlogQuery.isLoading && !backlogQuery.data ? (
         <div
-          className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background p-8 text-sm text-muted-foreground"
+          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground"
           aria-busy="true"
         >
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -87,25 +87,24 @@ export function ProductBacklog({
           </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-background">
-          <IssuesListTable
-            organizationId={organizationId}
-            projectId={projectId}
-            issues={backlogQuery.data ?? []}
-            statuses={statuses}
-            resolutions={resolutions}
-            expandedIssueIds={expandedIssueIds}
-            onToggleExpand={handleToggleExpand}
-            canEdit={false}
-            allowReorder={false}
-            canDragIssues={canManageSprints}
-            dragPurpose="sprint-assignment"
-            activeDropZone={null}
-            activeDragIssue={null}
-            detailSource="sprints"
-            emptyMessage={m.sprints_product_backlog_empty()}
-          />
-        </div>
+        <IssuesListTable
+          organizationId={organizationId}
+          projectId={projectId}
+          issues={backlogQuery.data ?? []}
+          statuses={statuses}
+          resolutions={resolutions}
+          expandedIssueIds={expandedIssueIds}
+          onToggleExpand={handleToggleExpand}
+          canEdit={false}
+          allowReorder={false}
+          canDragIssues={canManageSprints}
+          dragPurpose="sprint-assignment"
+          activeDropZone={null}
+          activeDragIssue={null}
+          detailSource="sprints"
+          emptyMessage={m.sprints_product_backlog_empty()}
+          tableContainerClassName="rounded-xl bg-card text-card-foreground"
+        />
       )}
     </section>
   )

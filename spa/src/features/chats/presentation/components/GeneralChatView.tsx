@@ -2,7 +2,7 @@ import * as React from "react"
 import { Hash, MessageSquare, RefreshCw } from "lucide-react"
 import { useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
-import { Button, Card, CardContent } from "@/shared/ui"
+import { Button, Card, CardContent, StaticCard } from "@/shared/ui"
 import type { Chat, ChatMessage } from "../../domain/models/chat"
 import { getChatDisplayName } from "../../domain/services/chat-naming"
 import { useChatMentionCatalog } from "../hooks/use-chat-mention-catalog"
@@ -97,7 +97,7 @@ function GeneralChatRoom({ chat, currentUserId }: GeneralChatRoomProps) {
 
   return (
     <div className={CONTAINER_CLASSES}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
         <header className="flex items-center gap-3 border-b border-border px-4 py-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Hash className="size-4" aria-hidden="true" />
@@ -206,7 +206,7 @@ export function GeneralChatView({ organizationId }: GeneralChatViewProps) {
         aria-busy="true"
         aria-label={m.chat_loading_aria_label()}
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
           <div className="flex items-center gap-3 border-b border-border px-4 py-3">
             <div className="size-8 animate-pulse rounded-lg bg-muted" />
             <div className="space-y-1.5">
@@ -257,7 +257,7 @@ export function GeneralChatView({ organizationId }: GeneralChatViewProps) {
   if (!generalChat || currentUserId === null) {
     return (
       <div className={CONTAINER_CLASSES}>
-        <Card className="flex flex-1 items-center justify-center">
+        <StaticCard className="flex flex-1 items-center justify-center">
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <MessageSquare
               className="size-8 text-muted-foreground"
@@ -270,7 +270,7 @@ export function GeneralChatView({ organizationId }: GeneralChatViewProps) {
               {m.chat_empty_not_found_description()}
             </p>
           </CardContent>
-        </Card>
+        </StaticCard>
       </div>
     )
   }

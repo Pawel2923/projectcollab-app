@@ -6,6 +6,7 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
+  StaticCard,
 } from "@/shared/ui"
 import type {
   IssueResolution,
@@ -62,7 +63,7 @@ function SprintStatusSection({
   return (
     <AccordionItem
       value={value}
-      className="w-full rounded-lg border border-border bg-background px-4 last:border-b"
+      className="w-full rounded-xl border border-border bg-card px-4 text-card-foreground last:border-b"
     >
       <AccordionTrigger className="hover:no-underline">
         <h2 className="text-lg font-semibold text-foreground">{title}</h2>
@@ -106,12 +107,12 @@ export function SprintsList({
 
   if (sprints.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-background p-8 text-center text-muted-foreground">
+      <StaticCard className="p-8 text-center text-muted-foreground">
         <div className="flex flex-col items-center gap-2">
           <Inbox className="size-10 opacity-60" aria-hidden="true" />
           <p className="text-sm">{m.sprints_empty_all()}</p>
         </div>
-      </div>
+      </StaticCard>
     )
   }
 
@@ -123,7 +124,7 @@ export function SprintsList({
     >
       <AccordionItem
         value="active"
-        className="w-full rounded-lg border border-border bg-background px-4 last:border-b"
+        className="w-full rounded-xl border border-border bg-card px-4 text-card-foreground last:border-b"
       >
         <AccordionTrigger className="hover:no-underline">
           <h2 className="text-lg font-semibold text-foreground">
