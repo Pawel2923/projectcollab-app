@@ -1,5 +1,4 @@
 import * as React from "react"
-import { Link } from "@tanstack/react-router"
 import { Users } from "lucide-react"
 import { useUserContext } from "@/features/authentication"
 import {
@@ -8,12 +7,13 @@ import {
 } from "@/features/organizations"
 import { m } from "@/paraglide/messages"
 import {
-  Card,
-  CardAction,
-  CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
+  InteractiveCard,
+  InteractiveCardAction,
+  InteractiveCardContent,
+  InteractiveCardHeader,
+  InteractiveCardLink,
 } from "@/shared/ui"
 import type { Project } from "../../domain/models/project"
 import { canInviteProjectMembers } from "../../domain/services/project-permissions"
@@ -65,21 +65,20 @@ export function ProjectCard({
   })
 
   return (
-    <Card className="relative transition-colors hover:bg-hover">
-      <Link
+    <InteractiveCard>
+      <InteractiveCardLink
         aria-label={m.projects_card_open_aria_label({ name: project.name })}
-        className="absolute inset-0 z-10 rounded-xl"
         to="/organizations/$organizationId/projects/$projectId/summary"
         params={{
           organizationId: String(organizationId),
           projectId: String(project.id),
         }}
       />
-      <CardHeader className="pointer-events-none relative">
+      <InteractiveCardHeader>
         <CardTitle className="text-xl">{project.name}</CardTitle>
         <CardDescription>{m.projects_card_subtitle()}</CardDescription>
         {canManage && (
-          <CardAction className="pointer-events-auto relative z-20">
+          <InteractiveCardAction>
             <ProjectCardMenu
               organizationId={organizationId}
               projectId={project.id}
@@ -103,15 +102,15 @@ export function ProjectCard({
               inviteDialogOpen={inviteDialogOpen}
               onInviteDialogOpenChange={setInviteDialogOpen}
             />
-          </CardAction>
+          </InteractiveCardAction>
         )}
-      </CardHeader>
-      <CardContent className="pointer-events-none relative z-0 space-y-3">
+      </InteractiveCardHeader>
+      <InteractiveCardContent className="space-y-3">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Users className="h-4 w-4" aria-hidden="true" />
           <span>{formatMemberCount(project.memberCount)}</span>
         </div>
-      </CardContent>
-    </Card>
+      </InteractiveCardContent>
+    </InteractiveCard>
   )
 }

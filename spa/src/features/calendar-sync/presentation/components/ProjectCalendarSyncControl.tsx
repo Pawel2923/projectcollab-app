@@ -42,7 +42,7 @@ export function ProjectCalendarSyncControl({
   organizationId,
   projectId,
 }: ProjectCalendarSyncControlProps) {
-  const { user } = useUserContext()
+  const userContext = useUserContext()
   const [actionError, setActionError] = React.useState<string | null>(null)
   const [disconnectProvider, setDisconnectProvider] =
     React.useState<CalendarProvider | null>(null)
@@ -50,7 +50,7 @@ export function ProjectCalendarSyncControl({
     React.useState<CalendarProvider | null>(null)
 
   const syncQuery = useProjectCalendarSyncQuery(projectId)
-  useCalendarSyncRealtimeSync(user?.id, projectId)
+  useCalendarSyncRealtimeSync(userContext?.user?.id, projectId)
 
   const updateMutation = useUpdateProjectCalendarSyncMutation(projectId)
   const triggerMutation = useTriggerProjectCalendarSyncMutation(projectId)
