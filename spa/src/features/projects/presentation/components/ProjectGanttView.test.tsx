@@ -27,6 +27,13 @@ vi.mock("@tanstack/react-router", () => ({
   },
 }))
 
+vi.mock("@/features/authentication", () => ({
+  useUserContext: () => ({
+    user: { id: 1, email: "dev@example.com", roles: ["ROLE_USER"] },
+  }),
+}))
+
+import { calendarSyncKeys } from "@/features/calendar-sync"
 import type { UtcIsoString } from "@/shared/datetime"
 import { projectKeys } from "../../application/project-keys"
 import { ProjectGanttView } from "./ProjectGanttView"
@@ -96,6 +103,10 @@ describe("ProjectGanttView", () => {
   it("renders sprint groups, unassigned tasks, range buttons, timeline bars, and issue links", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(projectKeys.overview(11), SAMPLE_SNAPSHOT)
+    queryClient.setQueryData(calendarSyncKeys.project(11), {
+      projectId: 11,
+      providers: [],
+    })
 
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
@@ -130,6 +141,7 @@ describe("ProjectGanttView", () => {
     expect(html).toContain(m.project_gantt_range_week())
     expect(html).toContain(m.project_gantt_range_month())
     expect(html).toContain(m.project_gantt_week_label({ number: "1" }))
+    expect(html).toContain('data-slot="calendar-sync-trigger"')
   })
 
   it("hides the today marker when navigated to a period outside today", () => {
