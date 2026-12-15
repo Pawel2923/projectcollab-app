@@ -96,6 +96,7 @@ export {
   type ThemeToggleProps,
 } from "./theme-toggle"
 export { Checkbox } from "./checkbox"
+export { Switch } from "./switch"
 export {
   Select,
   SelectContent,

@@ -6,6 +6,11 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react"
+import {
+  CalendarOAuthFeedbackBanner,
+  ProjectCalendarSyncControl,
+  type CalendarOAuthFeedback,
+} from "@/features/calendar-sync"
 import { m } from "@/paraglide/messages"
 import { getAppLocale } from "@/shared/i18n"
 import { cn } from "@/shared/lib/utils"
@@ -48,6 +53,8 @@ export interface ProjectGanttViewProps {
   readonly onViewRangeChange: (range: GanttViewRange) => void
   readonly onNavigateRange: (direction: GanttNavigationDirection) => void
   readonly onResetToToday: () => void
+  readonly calendarFeedback?: CalendarOAuthFeedback | null
+  readonly onDismissCalendarFeedback?: () => void
   readonly nowMs?: number
 }
 
@@ -85,6 +92,8 @@ export function ProjectGanttView({
   onViewRangeChange,
   onNavigateRange,
   onResetToToday,
+  calendarFeedback = null,
+  onDismissCalendarFeedback,
   nowMs,
 }: ProjectGanttViewProps) {
   const [mountTime] = React.useState(() => Date.now())
@@ -175,7 +184,12 @@ export function ProjectGanttView({
 
   return (
     <div className="space-y-4 rounded-lg border border-border bg-background p-4">
-      {/* Toolbar: Sprint filter + Period navigation + View range switcher */}
+      <CalendarOAuthFeedbackBanner
+        feedback={calendarFeedback}
+        onDismiss={() => onDismissCalendarFeedback?.()}
+      />
+
+      {/* Toolbar: Sprint filter + Period navigation + View range switcher + Calendar sync */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Select
@@ -256,32 +270,39 @@ export function ProjectGanttView({
           </span>
         </div>
 
-        <div
-          role="group"
-          aria-label={m.project_gantt_range_aria_label()}
-          className="inline-flex items-center gap-1 rounded-md border border-border bg-background p-1"
-        >
-          {GANTT_VIEW_RANGES.map((range) => {
-            const isActive = viewRange === range
-            return (
-              <Button
-                key={range}
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-pressed={isActive}
-                onClick={() => onViewRangeChange(range)}
-                className={cn(
-                  "h-7 px-3 text-sm font-medium",
-                  isActive
-                    ? "bg-secondary text-foreground hover:bg-secondary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {getRangeLabel(range)}
-              </Button>
-            )
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={m.project_gantt_range_aria_label()}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-background p-1"
+          >
+            {GANTT_VIEW_RANGES.map((range) => {
+              const isActive = viewRange === range
+              return (
+                <Button
+                  key={range}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={isActive}
+                  onClick={() => onViewRangeChange(range)}
+                  className={cn(
+                    "h-7 px-3 text-sm font-medium",
+                    isActive
+                      ? "bg-secondary text-foreground hover:bg-secondary"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {getRangeLabel(range)}
+                </Button>
+              )
+            })}
+          </div>
+
+          <ProjectCalendarSyncControl
+            organizationId={organizationId}
+            projectId={projectId}
+          />
         </div>
       </div>
 

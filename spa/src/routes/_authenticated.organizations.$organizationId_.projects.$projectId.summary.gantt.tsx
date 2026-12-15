@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { parseCalendarOAuthFeedback } from "@/features/calendar-sync"
 import { parseOrganizationId } from "@/features/organizations"
 import {
   ProjectDetailErrorState,
@@ -21,6 +22,8 @@ interface ProjectGanttSearchParams {
   sprint?: string
   range?: GanttViewRange
   date?: string
+  calendarConnected?: string
+  calendarError?: string
 }
 
 export const Route = createFileRoute(
@@ -34,11 +37,23 @@ export const Route = createFileRoute(
     )
     const range = serializeGanttViewRange(parseGanttViewRange(search.range))
     const date = parseGanttAnchorDate(search.date)
+    const calendarConnected =
+      typeof search.calendarConnected === "string" &&
+      search.calendarConnected.trim() !== ""
+        ? search.calendarConnected.trim()
+        : undefined
+    const calendarError =
+      typeof search.calendarError === "string" &&
+      search.calendarError.trim() !== ""
+        ? search.calendarError.trim()
+        : undefined
 
     return {
       ...(sprint !== undefined ? { sprint } : {}),
       ...(range !== undefined ? { range } : {}),
       ...(date !== null ? { date } : {}),
+      ...(calendarConnected !== undefined ? { calendarConnected } : {}),
+      ...(calendarError !== undefined ? { calendarError } : {}),
     }
   },
   component: ProjectSummaryGanttRoute,
@@ -61,6 +76,10 @@ function ProjectSummaryGanttRoute() {
   const sprintFilter = parseGanttSprintFilter(search.sprint)
   const viewRange = parseGanttViewRange(search.range)
   const anchorDate = parseGanttAnchorDate(search.date)
+  const calendarFeedback = parseCalendarOAuthFeedback({
+    calendarConnected: search.calendarConnected,
+    calendarError: search.calendarError,
+  })
 
   const handleSprintFilterChange = (nextFilter: GanttSprintFilter) => {
     const nextSprint = serializeGanttSprintFilter(nextFilter)
@@ -116,6 +135,17 @@ function ProjectSummaryGanttRoute() {
     })
   }
 
+  const handleDismissCalendarFeedback = () => {
+    void navigate({
+      search: (prev) => ({
+        ...(prev.sprint !== undefined ? { sprint: prev.sprint } : {}),
+        ...(prev.range !== undefined ? { range: prev.range } : {}),
+        ...(prev.date !== undefined ? { date: prev.date } : {}),
+      }),
+      replace: true,
+    })
+  }
+
   return (
     <ProjectGanttView
       organizationId={parsedOrgId}
@@ -123,10 +153,12 @@ function ProjectSummaryGanttRoute() {
       sprintFilter={sprintFilter}
       viewRange={viewRange}
       anchorDate={anchorDate}
+      calendarFeedback={calendarFeedback}
       onSprintFilterChange={handleSprintFilterChange}
       onViewRangeChange={handleViewRangeChange}
       onNavigateRange={handleNavigateRange}
       onResetToToday={handleResetToToday}
+      onDismissCalendarFeedback={handleDismissCalendarFeedback}
     />
   )
 }
