@@ -2,7 +2,9 @@
 
 namespace App\Security;
 
+use App\Entity\User;
 use App\Exception\OAuthException;
+use App\Repository\UserRepository;
 use App\Security\OAuth\OAuthProviderRegistry;
 use App\Security\OAuth\OAuthRedirectUrlResolver;
 use App\Security\OAuth\OAuthStateManager;
@@ -10,10 +12,13 @@ use App\Security\OAuth\OAuthStatePayload;
 use App\Service\Auth\OAuthUserResolver;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationSuccessHandler;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
@@ -34,6 +39,9 @@ class OAuthAuthenticator extends AbstractAuthenticator
         private readonly AuthenticationSuccessHandler $authenticationSuccessHandler,
         private readonly RefreshTokenManagerInterface $refreshTokenManager,
         private readonly LoggerInterface $logger,
+        private readonly ?JWTTokenManagerInterface $jwtManager = null,
+        private readonly ?UserRepository $userRepository = null,
+        private readonly ?HubInterface $hub = null,
     ) {
     }
 
@@ -68,6 +76,18 @@ class OAuthAuthenticator extends AbstractAuthenticator
         $callbackUrl = $this->redirectUrlResolver->getCallbackUrl($provider);
         $identity = $handler->exchangeAuthorizationCode($code, $callbackUrl);
 
+        if ($statePayload->isLinkMode()) {
+            $linkedUser = $this->resolveAuthenticatedLinkUser($request, $statePayload);
+            $this->userResolver->linkProviderToUser($linkedUser, $provider, $identity);
+
+            return new SelfValidatingPassport(
+                new UserBadge(
+                    $linkedUser->getUserIdentifier(),
+                    static fn () => $linkedUser,
+                ),
+            );
+        }
+
         $email = trim((string) $identity->userData->getEmail());
         if ($email === '') {
             throw OAuthException::callbackFailed('OAuth provider did not return an email address');
@@ -84,6 +104,23 @@ class OAuthAuthenticator extends AbstractAuthenticator
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
         $user = $token->getUser();
+        $statePayload = $request->attributes->get(self::STATE_ATTRIBUTE);
+
+        if ($statePayload instanceof OAuthStatePayload && $statePayload->isLinkMode()) {
+            if ($user instanceof User) {
+                $this->publishCalendarConnectionUpdate($user, $statePayload->provider);
+            }
+
+            $response = new RedirectResponse(
+                $this->redirectUrlResolver->buildFrontendCalendarCallbackUrl(
+                    $statePayload->redirectUrl,
+                    connectedProvider: $statePayload->provider,
+                ),
+            );
+            $response->headers->setCookie($this->stateManager->createClearCookie($request));
+
+            return $response;
+        }
 
         // Refresh-token cookies are scoped to /core-api/auth, so the browser sends any
         // pre-existing cookie to /core-api/auth/oauth/{provider}/callback. Revoke and strip it
@@ -105,7 +142,6 @@ class OAuthAuthenticator extends AbstractAuthenticator
 
         $jwtResponse = $this->authenticationSuccessHandler->handleAuthenticationSuccess($user);
 
-        $statePayload = $request->attributes->get(self::STATE_ATTRIBUTE);
         $targetPath = $statePayload instanceof OAuthStatePayload ? $statePayload->redirectUrl : null;
 
         $response = new RedirectResponse($this->redirectUrlResolver->buildFrontendSuccessUrl($targetPath));
@@ -135,6 +171,18 @@ class OAuthAuthenticator extends AbstractAuthenticator
             $statePayload = is_string($rawState) ? $this->stateManager->peekPayload($rawState) : null;
         }
 
+        if ($statePayload instanceof OAuthStatePayload && $statePayload->isLinkMode()) {
+            $response = new RedirectResponse(
+                $this->redirectUrlResolver->buildFrontendCalendarCallbackUrl(
+                    $statePayload->redirectUrl,
+                    errorCode: $errorCode,
+                ),
+            );
+            $response->headers->setCookie($this->stateManager->createClearCookie($request));
+
+            return $response;
+        }
+
         $origin = $statePayload?->origin ?? 'signin';
         $redirectUrl = $statePayload?->redirectUrl;
 
@@ -144,6 +192,65 @@ class OAuthAuthenticator extends AbstractAuthenticator
         $response->headers->setCookie($this->stateManager->createClearCookie($request));
 
         return $response;
+    }
+
+    private function resolveAuthenticatedLinkUser(Request $request, OAuthStatePayload $statePayload): User
+    {
+        if ($this->jwtManager === null || $this->userRepository === null) {
+            throw OAuthException::configuration('OAuth account linking is not configured');
+        }
+
+        $jwtCookie = $request->cookies->get('token');
+        if (!is_string($jwtCookie) || trim($jwtCookie) === '') {
+            throw OAuthException::accessDenied('Active authenticated session is required to link a calendar');
+        }
+
+        try {
+            $claims = $this->jwtManager->parse($jwtCookie);
+        } catch (Throwable $exception) {
+            throw OAuthException::accessDenied('Invalid authentication session during calendar linking', $exception);
+        }
+
+        $email = is_string($claims['email'] ?? null)
+            ? trim($claims['email'])
+            : (is_string($claims['username'] ?? null) ? trim($claims['username']) : '');
+
+        if ($email === '') {
+            throw OAuthException::accessDenied('Authenticated session is missing user identity');
+        }
+
+        $user = $this->userRepository->findOneBy(['email' => $email]);
+        if (!$user instanceof User || $user->getId() !== $statePayload->linkUserId) {
+            throw OAuthException::accessDenied('Authenticated user does not match calendar linking request');
+        }
+
+        return $user;
+    }
+
+    private function publishCalendarConnectionUpdate(User $user, string $provider): void
+    {
+        if ($this->hub === null || $user->getId() === null) {
+            return;
+        }
+
+        try {
+            $this->hub->publish(new Update(
+                "/users/{$user->getId()}/calendar-sync",
+                json_encode(['status' => 'connected', 'provider' => $provider], JSON_THROW_ON_ERROR),
+                true,
+            ));
+            $this->hub->publish(new Update(
+                "/users/{$user->getId()}/oauth",
+                json_encode(['status' => 'updated', 'provider' => $provider], JSON_THROW_ON_ERROR),
+                true,
+            ));
+        } catch (Throwable $exception) {
+            $this->logger->warning('Failed to publish Mercure update after calendar OAuth link', [
+                'userId' => $user->getId(),
+                'provider' => $provider,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     private function resolveErrorCode(AuthenticationException $exception): string

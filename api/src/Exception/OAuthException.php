@@ -10,6 +10,7 @@ final class OAuthException extends CustomUserMessageAuthenticationException
     public const string ERROR_CONFIGURATION = 'Configuration';
     public const string ERROR_ACCESS_DENIED = 'AccessDenied';
     public const string ERROR_CALLBACK = 'OAuthCallback';
+    public const string ERROR_ALREADY_LINKED = 'AccountAlreadyLinked';
 
     public function __construct(
         private readonly string $errorCode,
@@ -32,6 +33,11 @@ final class OAuthException extends CustomUserMessageAuthenticationException
     public static function callbackFailed(string $message = 'OAuth callback failed', ?Throwable $previous = null): self
     {
         return new self(self::ERROR_CALLBACK, $message, $previous);
+    }
+
+    public static function alreadyLinked(string $message = 'OAuth account is already linked to another user', ?Throwable $previous = null): self
+    {
+        return new self(self::ERROR_ALREADY_LINKED, $message, $previous);
     }
 
     public function getErrorCode(): string
