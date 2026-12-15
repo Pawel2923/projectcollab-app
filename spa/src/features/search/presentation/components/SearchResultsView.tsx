@@ -1,4 +1,4 @@
-import { Link, useCanGoBack, useRouter } from "@tanstack/react-router"
+import { useCanGoBack, useRouter } from "@tanstack/react-router"
 import {
   ArrowLeft,
   Building2,
@@ -12,10 +12,13 @@ import { m } from "@/paraglide/messages"
 import {
   Button,
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  InteractiveCard,
+  InteractiveCardContent,
+  InteractiveCardHeader,
+  InteractiveCardLink,
   PageHeader,
 } from "@/shared/ui"
 import {
@@ -39,9 +42,6 @@ export interface SearchResultsViewProps {
   readonly gateway?: SearchGatewayPort
 }
 
-const RESULT_CARD_CLASS = "relative h-full transition-colors hover:bg-hover"
-const RESULT_CARD_LINK_CLASS = "absolute inset-0 z-10 rounded-xl"
-
 function SearchResultsSections({
   results,
 }: {
@@ -59,14 +59,13 @@ function SearchResultsSections({
             {results.issues.map((issue) => {
               const dest = getIssueSearchDestination(issue)
               return (
-                <Card key={issue.id} className={RESULT_CARD_CLASS}>
-                  <Link
+                <InteractiveCard key={issue.id} className="h-full">
+                  <InteractiveCardLink
                     aria-label={`${issue.key} - ${issue.title}`}
                     to={dest.to}
                     params={dest.params as never}
-                    className={RESULT_CARD_LINK_CLASS}
                   />
-                  <CardHeader className="pointer-events-none relative">
+                  <InteractiveCardHeader>
                     <CardTitle className="flex items-start justify-between gap-2 text-base">
                       <span className="truncate">{issue.title}</span>
                       <span className="shrink-0 rounded bg-muted px-2 py-1 text-xs font-normal whitespace-nowrap text-muted-foreground">
@@ -76,13 +75,13 @@ function SearchResultsSections({
                     <CardDescription className="line-clamp-1">
                       {issue.projectName}
                     </CardDescription>
-                  </CardHeader>
-                  <CardContent className="pointer-events-none relative z-0">
+                  </InteractiveCardHeader>
+                  <InteractiveCardContent>
                     <div className="text-sm text-muted-foreground">
                       {m.search_issue_type_label({ type: issue.type })}
                     </div>
-                  </CardContent>
-                </Card>
+                  </InteractiveCardContent>
+                </InteractiveCard>
               )
             })}
           </div>
@@ -99,20 +98,19 @@ function SearchResultsSections({
             {results.projects.map((project) => {
               const dest = getProjectSearchDestination(project)
               return (
-                <Card key={project.id} className={RESULT_CARD_CLASS}>
-                  <Link
+                <InteractiveCard key={project.id} className="h-full">
+                  <InteractiveCardLink
                     aria-label={project.name}
                     to={dest.to}
                     params={dest.params as never}
-                    className={RESULT_CARD_LINK_CLASS}
                   />
-                  <CardHeader className="pointer-events-none relative">
+                  <InteractiveCardHeader>
                     <CardTitle className="text-base">{project.name}</CardTitle>
                     <CardDescription>
                       {project.organizationName}
                     </CardDescription>
-                  </CardHeader>
-                </Card>
+                  </InteractiveCardHeader>
+                </InteractiveCard>
               )
             })}
           </div>
@@ -129,17 +127,16 @@ function SearchResultsSections({
             {results.organizations.map((org) => {
               const dest = getOrganizationSearchDestination(org)
               return (
-                <Card key={org.id} className={RESULT_CARD_CLASS}>
-                  <Link
+                <InteractiveCard key={org.id} className="h-full">
+                  <InteractiveCardLink
                     aria-label={org.name}
                     to={dest.to}
                     params={dest.params as never}
-                    className={RESULT_CARD_LINK_CLASS}
                   />
-                  <CardHeader className="pointer-events-none relative">
+                  <InteractiveCardHeader>
                     <CardTitle className="text-base">{org.name}</CardTitle>
-                  </CardHeader>
-                </Card>
+                  </InteractiveCardHeader>
+                </InteractiveCard>
               )
             })}
           </div>
@@ -156,18 +153,17 @@ function SearchResultsSections({
             {results.chats.map((chat) => {
               const dest = getChatSearchDestination(chat)
               return (
-                <Card key={chat.id} className={RESULT_CARD_CLASS}>
-                  <Link
+                <InteractiveCard key={chat.id} className="h-full">
+                  <InteractiveCardLink
                     aria-label={chat.name}
                     to={dest.to}
                     params={dest.params as never}
-                    className={RESULT_CARD_LINK_CLASS}
                   />
-                  <CardHeader className="pointer-events-none relative">
+                  <InteractiveCardHeader>
                     <CardTitle className="text-base">{chat.name}</CardTitle>
                     <CardDescription>{chat.organizationName}</CardDescription>
-                  </CardHeader>
-                </Card>
+                  </InteractiveCardHeader>
+                </InteractiveCard>
               )
             })}
           </div>

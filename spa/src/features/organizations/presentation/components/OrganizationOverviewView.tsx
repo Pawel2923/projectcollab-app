@@ -18,6 +18,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  InteractiveCard,
+  InteractiveCardContent,
+  InteractiveCardHeader,
+  InteractiveCardLink,
   PageHeader,
 } from "@/shared/ui"
 import type {
@@ -95,29 +99,28 @@ function ProjectSummaryCard({
   readonly project: OrganizationProjectSummary
 }) {
   return (
-    <Card className="relative transition-colors hover:bg-hover">
-      <Link
+    <InteractiveCard>
+      <InteractiveCardLink
         aria-label={m.org_overview_project_open_aria_label({
           name: project.name,
         })}
-        className="absolute inset-0 z-10 rounded-xl"
         to="/organizations/$organizationId/projects/$projectId/summary"
         params={{
           organizationId: String(organizationId),
           projectId: String(project.id),
         }}
       />
-      <CardHeader className="pointer-events-none relative">
+      <InteractiveCardHeader>
         <CardTitle className="text-xl">{project.name}</CardTitle>
         <CardDescription>{m.org_overview_project_subtitle()}</CardDescription>
-      </CardHeader>
-      <CardContent className="pointer-events-none relative">
+      </InteractiveCardHeader>
+      <InteractiveCardContent>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Users className="size-4" aria-hidden="true" />
           <span>{formatMemberCount(project.memberCount)}</span>
         </div>
-      </CardContent>
-    </Card>
+      </InteractiveCardContent>
+    </InteractiveCard>
   )
 }
 
@@ -167,17 +170,16 @@ function ChatSummaryCard({
     : null
 
   return (
-    <Card className="relative transition-colors hover:bg-hover">
-      <Link
+    <InteractiveCard>
+      <InteractiveCardLink
         aria-label={m.org_overview_chat_open_aria_label({ name: displayName })}
-        className="absolute inset-0 z-10 rounded-xl"
         to="/organizations/$organizationId/chats/$chatId"
         params={{
           organizationId: String(organizationId),
           chatId: String(chat.id),
         }}
       />
-      <CardHeader className="pointer-events-none relative">
+      <InteractiveCardHeader>
         <CardTitle className="text-base">{displayName}</CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-2">
           <MessageSquare className="size-3.5" aria-hidden="true" />
@@ -189,8 +191,8 @@ function ChatSummaryCard({
             </>
           )}
         </CardDescription>
-      </CardHeader>
-    </Card>
+      </InteractiveCardHeader>
+    </InteractiveCard>
   )
 }
 
