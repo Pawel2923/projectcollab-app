@@ -83,6 +83,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
                 }
 
                 if ($status === 401 || $status === 403) {
+                    $this->logAuthorizationFailure('upsert', $status, $body, ['issueId' => $issueId]);
                     throw new CalendarReauthRequiredException(
                         self::PROVIDER_KEY,
                         'Microsoft Graph rejected authorization token.',
@@ -184,6 +185,8 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
                 $status = (int) ($item['status'] ?? 0);
 
                 if ($status === 401 || $status === 403) {
+                    $itemBody = is_array($item['body'] ?? null) ? $item['body'] : [];
+                    $this->logAuthorizationFailure('delete', $status, $itemBody, ['calendarEventId' => $rowId]);
                     throw new CalendarReauthRequiredException(
                         self::PROVIDER_KEY,
                         'Microsoft Graph rejected authorization token during delete.',
@@ -264,6 +267,8 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
         } catch (HttpExceptionInterface $exception) {
             $status = $exception->getResponse()->getStatusCode();
             if ($status === 401 || $status === 403) {
+                $decoded = json_decode($exception->getResponse()->getContent(false), true);
+                $this->logAuthorizationFailure('batch', $status, is_array($decoded) ? $decoded : []);
                 throw new CalendarReauthRequiredException(
                     self::PROVIDER_KEY,
                     'Microsoft Graph batch request unauthorized.',
@@ -315,6 +320,8 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
         } catch (HttpExceptionInterface $exception) {
             $status = $exception->getResponse()->getStatusCode();
             if ($status === 401 || $status === 403) {
+                $decoded = json_decode($exception->getResponse()->getContent(false), true);
+                $this->logAuthorizationFailure('recreate', $status, is_array($decoded) ? $decoded : [], ['issueId' => $payload->issueId]);
                 throw new CalendarReauthRequiredException(
                     self::PROVIDER_KEY,
                     'Microsoft Graph rejected token while re-creating event.',
@@ -336,5 +343,26 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
 
             return null;
         }
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @param array<string, mixed> $context
+     */
+    private function logAuthorizationFailure(string $operation, int $status, array $body, array $context = []): void
+    {
+        $errorObj = is_array($body['error'] ?? null) ? $body['error'] : null;
+        $graphCode = is_string($errorObj['code'] ?? null) ? $errorObj['code'] : null;
+        $graphMessage = is_string($errorObj['message'] ?? null) ? $errorObj['message'] : null;
+
+        $this->logger->warning('MicrosoftCalendarService: Graph authorization/mailbox failure', array_merge($context, [
+            'operation' => $operation,
+            'status' => $status,
+            'graphErrorCode' => $graphCode,
+            'graphErrorMessage' => $graphMessage,
+            'hint' => ($status === 401 && $graphCode === null && $graphMessage === null)
+                ? 'Empty 401 response from Exchange/Graph often indicates the signed-in Entra account has no Exchange Online mailbox (e.g. #EXT# guest or single-tenant config instead of common).'
+                : null,
+        ]));
     }
 }
