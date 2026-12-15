@@ -48,7 +48,7 @@ export function getIssueSearchDestination(issue: SearchIssueItem) {
       projectId: String(issue.projectId),
       issueId: String(issue.id),
     },
-  }
+  } as const
 }
 
 export function getProjectSearchDestination(project: SearchProjectItem) {
@@ -58,7 +58,7 @@ export function getProjectSearchDestination(project: SearchProjectItem) {
       organizationId: String(project.organizationId),
       projectId: String(project.id),
     },
-  }
+  } as const
 }
 
 export function getOrganizationSearchDestination(
@@ -69,7 +69,7 @@ export function getOrganizationSearchDestination(
     params: {
       organizationId: String(organization.id),
     },
-  }
+  } as const
 }
 
 export function getChatSearchDestination(chat: SearchChatItem) {
@@ -79,17 +79,19 @@ export function getChatSearchDestination(chat: SearchChatItem) {
       organizationId: String(chat.organizationId),
       chatId: String(chat.id),
     },
-  }
+  } as const
 }
 
 export function getUserSearchDestination(user: SearchUserItem) {
   return {
     to: "/search",
     search: { q: user.username },
-  }
+  } as const
 }
 
 export function getSearchPageDestination(query?: string) {
   const trimmed = query?.trim()
-  return trimmed ? { to: "/search", search: { q: trimmed } } : { to: "/search" }
+  return trimmed
+    ? ({ to: "/search", search: { q: trimmed } } as const)
+    : ({ to: "/search" } as const)
 }
