@@ -18,10 +18,9 @@ use DateTimeInterface;
                 tags: ['User'],
                 summary: 'Get user OAuth providers',
                 description: 'Get user OAuth providers',
-
             ),
             provider: UserOAuthProvider::class,
-        )
+        ),
     ],
 )]
 class UserOAuthProviders
@@ -30,6 +29,13 @@ class UserOAuthProviders
      * @var string[]
      */
     private array $providers = [];
+
+    private ?DateTimeImmutable $lastSyncedAt = null;
+
+    /**
+     * @var list<array{provider: string, providerEmail: ?string, needsReauth: bool, lastSyncedAt: ?DateTimeImmutable}>
+     */
+    private array $connections = [];
 
     public function getProviders(): array
     {
@@ -41,8 +47,6 @@ class UserOAuthProviders
         $this->providers = $providers;
     }
 
-    private ?DateTimeImmutable $lastSyncedAt = null;
-
     public function getLastSyncedAt(): ?DateTimeImmutable
     {
         return $this->lastSyncedAt;
@@ -51,5 +55,21 @@ class UserOAuthProviders
     public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): void
     {
         $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
+    }
+
+    /**
+     * @return list<array{provider: string, providerEmail: ?string, needsReauth: bool, lastSyncedAt: ?DateTimeImmutable}>
+     */
+    public function getConnections(): array
+    {
+        return $this->connections;
+    }
+
+    /**
+     * @param list<array{provider: string, providerEmail: ?string, needsReauth: bool, lastSyncedAt: ?DateTimeImmutable}> $connections
+     */
+    public function setConnections(array $connections): void
+    {
+        $this->connections = $connections;
     }
 }
