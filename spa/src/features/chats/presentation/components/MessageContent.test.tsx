@@ -113,4 +113,19 @@ describe("MessageContent", () => {
     expect(html).toContain("bg-primary-foreground/20")
     expect(html).toContain("@Alice")
   })
+
+  it("renders readable light and dark mode styles for incoming mentions", () => {
+    const html = renderToString(
+      <TooltipProvider>
+        <MessageContent
+          content="Ping @Alice"
+          mentionCatalog={sampleCatalog}
+          isOwnMessage={false}
+        />
+      </TooltipProvider>
+    )
+
+    expect(html).toContain("text-dark-primary")
+    expect(html).not.toContain("dark:text-primary-foreground")
+  })
 })
