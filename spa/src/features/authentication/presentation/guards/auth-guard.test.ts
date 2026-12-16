@@ -24,17 +24,11 @@ describe("Auth Guards", () => {
       expect(formatRedirectUrl({ pathname: "" })).toBe("/organizations")
     })
 
-    it("strips /spa router basepath prefix from pathname", () => {
-      expect(formatRedirectUrl({ pathname: "/spa/organizations" })).toBe(
-        "/organizations"
-      )
-    })
-
-    it("prefers href if available and strips /spa basepath prefix", () => {
+    it("prefers href over pathname when available", () => {
       expect(
         formatRedirectUrl({
-          pathname: "/spa/organizations",
-          href: "/spa/organizations?page=2",
+          pathname: "/organizations",
+          href: "/organizations?page=2",
         })
       ).toBe("/organizations?page=2")
     })
@@ -51,9 +45,6 @@ describe("Auth Guards", () => {
     it("sanitizes auth loop paths to /organizations", () => {
       expect(formatRedirectUrl({ pathname: "/signin" })).toBe("/organizations")
       expect(formatRedirectUrl({ pathname: "/signup" })).toBe("/organizations")
-      expect(formatRedirectUrl({ pathname: "/spa/signin" })).toBe(
-        "/organizations"
-      )
       expect(formatRedirectUrl({ pathname: "/logout" })).toBe("/organizations")
     })
   })
@@ -132,8 +123,8 @@ describe("Auth Guards", () => {
     it("throws a redirect to /signin preserving query string in redirectUrl", async () => {
       mockQueryClient.ensureQueryData.mockResolvedValueOnce(null)
       const locationWithQuery: AuthGuardLocation = {
-        pathname: "/spa/organizations",
-        href: "/spa/organizations?page=3",
+        pathname: "/organizations",
+        href: "/organizations?page=3",
       }
 
       try {

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Entity;
 
 use App\DTO\Auth\UserOAuthProviders;
-use App\DTO\CalendarSyncRequest;
 use App\DTO\OrganizationInvitation\OrganizationInvitationPreviewOutput;
 use App\DTO\ReportGenerateInput;
 use App\Entity\Comment;
@@ -101,10 +100,6 @@ final class EntityUtcDateTimeImmutabilityTest extends TestCase
         $oauthProviders = new UserOAuthProviders();
         $oauthProviders->setLastSyncedAt($offsetInput);
         self::assertSame('2026-11-30T13:00:00Z', $oauthProviders->getLastSyncedAt()?->format('Y-m-d\TH:i:s\Z'));
-
-        $syncRequest = new CalendarSyncRequest();
-        $syncRequest->setLastSyncedAt($offsetInput);
-        self::assertSame('2026-11-30T13:00:00Z', $syncRequest->getLastSyncedAt()?->format('Y-m-d\TH:i:s\Z'));
 
         $invitation = new OrganizationInvitation();
         $invitation->setCreatedAt($offsetInput);

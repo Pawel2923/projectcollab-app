@@ -28,10 +28,6 @@ export {
   getOrganizationOverviewUrl,
   getOrganizationMembersUrl,
   getOrganizationSettingsUrl,
-  getLegacyOrganizationProjectsUrl,
-  getLegacyProjectSummaryUrl,
-  getLegacyOrganizationChatsUrl,
-  getLegacyChatUrl,
 } from "./domain/services/organization-filtering"
 export {
   extractAndNormalizeInvitationCode,

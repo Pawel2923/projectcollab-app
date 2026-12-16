@@ -25,10 +25,6 @@ readonly class AuthenticationSuccessListener
      * The access-token cookie is handled automatically by LexikJWT via `set_cookies` config.
      * The refresh-token cookie is handled automatically by gesdinet via `cookie:` config.
      *
-     * Both `token` and `refresh_token` are kept in the JSON response body for backward
-     * compatibility with the /frontend Next.js application.
-     * @deprecated Body tokens will be removed once /frontend is fully migrated to /spa.
-     *
      * @throws DateMalformedStringException
      */
     public function onAuthenticationSuccess(AuthenticationSuccessEvent $event): void

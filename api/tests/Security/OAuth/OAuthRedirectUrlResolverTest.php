@@ -11,7 +11,7 @@ final class OAuthRedirectUrlResolverTest extends TestCase
 {
     private function createResolver(
         string $backendUrl = 'https://localhost/core-api',
-        string $frontendUrl = 'https://localhost/spa',
+        string $frontendUrl = 'https://localhost',
     ): OAuthRedirectUrlResolver {
         $urlManager = $this->createStub(UrlManagerInterface::class);
         $urlManager->method('getBackendUrl')->willReturn($backendUrl);
@@ -27,7 +27,7 @@ final class OAuthRedirectUrlResolverTest extends TestCase
 
     public function testBuildsCanonicalCallbackUrlFromBackendOrigin(): void
     {
-        $resolver = $this->createResolver('https://localhost/core-api', 'https://localhost/spa');
+        $resolver = $this->createResolver('https://localhost/core-api', 'https://localhost');
 
         self::assertSame(
             'https://localhost/core-api/auth/oauth/google/callback',
@@ -41,7 +41,7 @@ final class OAuthRedirectUrlResolverTest extends TestCase
 
     public function testPreservesCustomPortInCallbackUrl(): void
     {
-        $resolver = $this->createResolver('https://example.com:8443/core-api', 'https://example.com:8443/spa');
+        $resolver = $this->createResolver('https://example.com:8443/core-api', 'https://example.com:8443');
 
         self::assertSame(
             'https://example.com:8443/core-api/auth/oauth/google/callback',
@@ -49,13 +49,15 @@ final class OAuthRedirectUrlResolverTest extends TestCase
         );
     }
 
-    public function testSanitizesValidDeepLinkAndStripsDuplicateSpaBasePath(): void
+    public function testSanitizesValidDeepLinkAndStripsDuplicateSubpathBasePath(): void
     {
-        $resolver = $this->createResolver();
+        $rootResolver = $this->createResolver();
+        self::assertSame('/organizations/42/projects/7?tab=list', $rootResolver->sanitizeTargetRedirect('/organizations/42/projects/7?tab=list'));
+        self::assertSame('https://localhost/organizations/42', $rootResolver->buildFrontendSuccessUrl('/organizations/42'));
 
-        self::assertSame('/organizations/42/projects/7?tab=list', $resolver->sanitizeTargetRedirect('/organizations/42/projects/7?tab=list'));
-        self::assertSame('/organizations/42', $resolver->sanitizeTargetRedirect('/spa/organizations/42'));
-        self::assertSame('https://localhost/spa/organizations/42', $resolver->buildFrontendSuccessUrl('/spa/organizations/42'));
+        $subpathResolver = $this->createResolver('https://localhost/core-api', 'https://localhost/app');
+        self::assertSame('/organizations/42', $subpathResolver->sanitizeTargetRedirect('/app/organizations/42'));
+        self::assertSame('https://localhost/app/organizations/42', $subpathResolver->buildFrontendSuccessUrl('/app/organizations/42'));
     }
 
     public function testRejectsOpenRedirectsAndAuthLoopTargets(): void
@@ -66,7 +68,7 @@ final class OAuthRedirectUrlResolverTest extends TestCase
         self::assertSame('/organizations', $resolver->sanitizeTargetRedirect('//evil.com/phish'));
         self::assertSame('/organizations', $resolver->sanitizeTargetRedirect('/\\evil.com'));
         self::assertSame('/organizations', $resolver->sanitizeTargetRedirect('/signin'));
-        self::assertSame('/organizations', $resolver->sanitizeTargetRedirect('/spa/signup'));
+        self::assertSame('/organizations', $resolver->sanitizeTargetRedirect('/signup'));
         self::assertSame('/organizations', $resolver->sanitizeTargetRedirect('/'));
         self::assertSame('/organizations', $resolver->sanitizeTargetRedirect(null));
     }
@@ -76,11 +78,11 @@ final class OAuthRedirectUrlResolverTest extends TestCase
         $resolver = $this->createResolver();
 
         self::assertSame(
-            'https://localhost/spa/signin?error=AccessDenied',
+            'https://localhost/signin?error=AccessDenied',
             $resolver->buildFrontendErrorUrl('AccessDenied'),
         );
         self::assertSame(
-            'https://localhost/spa/signup?error=Configuration&redirectUrl=%2Forganizations%2Fjoin%2Fabc',
+            'https://localhost/signup?error=Configuration&redirectUrl=%2Forganizations%2Fjoin%2Fabc',
             $resolver->buildFrontendErrorUrl('Configuration', 'signup', '/organizations/join/abc'),
         );
     }

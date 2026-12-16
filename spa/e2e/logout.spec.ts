@@ -57,7 +57,7 @@ async function mockAuthenticatedSession(
 }
 
 test.describe("Logout flow", () => {
-  test("logs out from desktop user settings menu and redirects to /spa/signin", async ({
+  test("logs out from desktop user settings menu and redirects to /signin", async ({
     page,
     isMobile,
   }) => {
@@ -79,7 +79,7 @@ test.describe("Logout flow", () => {
     await expect(logoutItem).toBeVisible()
     await logoutItem.click()
 
-    await expect(page).toHaveURL(/\/spa\/signin$/)
+    await expect(page).toHaveURL(/\/signin$/)
     await expect(
       page.getByRole("heading", { name: "Witaj ponownie" })
     ).toBeVisible()
@@ -87,10 +87,10 @@ test.describe("Logout flow", () => {
 
     // Verify protected route is no longer accessible after logout
     await page.goto("./organizations")
-    await expect(page).toHaveURL(/\/spa\/signin\?redirectUrl=%2Forganizations/)
+    await expect(page).toHaveURL(/\/signin\?redirectUrl=%2Forganizations/)
   })
 
-  test("logs out from mobile navigation menu and redirects to /spa/signin", async ({
+  test("logs out from mobile navigation menu and redirects to /signin", async ({
     page,
     isMobile,
   }) => {
@@ -112,30 +112,30 @@ test.describe("Logout flow", () => {
     await expect(logoutButton).toBeVisible()
     await logoutButton.click()
 
-    await expect(page).toHaveURL(/\/spa\/signin$/)
+    await expect(page).toHaveURL(/\/signin$/)
     expect(session.getLogoutCalls()).toBe(1)
   })
 
-  test("logs out when navigating directly to /spa/logout", async ({ page }) => {
+  test("logs out when navigating directly to /logout", async ({ page }) => {
     const session = await mockAuthenticatedSession(page)
 
     await page.goto("./logout")
 
-    await expect(page).toHaveURL(/\/spa\/signin$/)
+    await expect(page).toHaveURL(/\/signin$/)
     await expect(
       page.getByRole("heading", { name: "Witaj ponownie" })
     ).toBeVisible()
     expect(session.getLogoutCalls()).toBe(1)
   })
 
-  test("clears local session and redirects to /spa/signin even if backend logout fails", async ({
+  test("clears local session and redirects to /signin even if backend logout fails", async ({
     page,
   }) => {
     const session = await mockAuthenticatedSession(page, { logoutStatus: 500 })
 
     await page.goto("./logout")
 
-    await expect(page).toHaveURL(/\/spa\/signin$/)
+    await expect(page).toHaveURL(/\/signin$/)
     await expect(
       page.getByRole("heading", { name: "Witaj ponownie" })
     ).toBeVisible()

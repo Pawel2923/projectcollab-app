@@ -125,7 +125,7 @@ test.describe("Email Verification Flow", () => {
       name: "Przejdź do aplikacji",
     })
     await expect(goToAppBtn).toBeVisible()
-    await expect(goToAppBtn).toHaveAttribute("href", "/spa/organizations")
+    await expect(goToAppBtn).toHaveAttribute("href", "/organizations")
   })
 
   test("shows invalid link error on /verify-email/verify without calling API when query params are incomplete", async ({
@@ -147,7 +147,7 @@ test.describe("Email Verification Flow", () => {
     const requestNewLink = page.getByRole("button", {
       name: "Poproś o nowy link weryfikacyjny",
     })
-    await expect(requestNewLink).toHaveAttribute("href", "/spa/verify-email")
+    await expect(requestNewLink).toHaveAttribute("href", "/verify-email")
   })
 
   test("verifies email once via POST /core-api/verify-email, clears stored identity, and shows success state", async ({
@@ -198,7 +198,7 @@ test.describe("Email Verification Flow", () => {
 
     await expect(
       page.getByRole("button", { name: "Zaloguj się" })
-    ).toHaveAttribute("href", "/spa/signin")
+    ).toHaveAttribute("href", "/signin")
   })
 
   test("shows user not found error when API returns USER_NOT_FOUND", async ({
@@ -224,7 +224,7 @@ test.describe("Email Verification Flow", () => {
     ).toBeVisible()
     await expect(
       page.getByRole("button", { name: "Utwórz konto" })
-    ).toHaveAttribute("href", "/spa/signup")
+    ).toHaveAttribute("href", "/signup")
   })
 
   test("allows retrying after transient server error on /verify-email/verify", async ({

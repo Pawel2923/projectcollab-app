@@ -54,9 +54,6 @@ export {
   calculateProjectsTotalPages,
   filterProjectsByName,
   generateProjectAcronym,
-  getLegacyProjectBoardUrl,
-  getLegacyProjectIssueListUrl,
-  getLegacyProjectIssueUrl,
   normalizeProjectsPage,
   parseProjectId,
 } from "./domain/services/project-filtering"

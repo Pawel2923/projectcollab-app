@@ -22,7 +22,7 @@ test.describe("Password reset", () => {
     })
     await page.getByRole("button", { name: "Wyślij link resetujący" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/reset-password\/sent$/)
+    await expect(page).toHaveURL(/\/reset-password\/sent$/)
     await expect(
       page.getByRole("heading", { name: "Sprawdź swoją skrzynkę email" })
     ).toBeVisible()
@@ -50,7 +50,7 @@ test.describe("Password reset", () => {
     ).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Poproś o nowy link" })
-    ).toHaveAttribute("href", "/spa/reset-password")
+    ).toHaveAttribute("href", "/reset-password")
   })
 
   test("keeps a rate-limited request on the same privacy-safe confirmation", async ({
@@ -67,7 +67,7 @@ test.describe("Password reset", () => {
     await page.locator("#reset-email").fill("person@example.com")
     await page.getByRole("button", { name: "Wyślij link resetujący" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/reset-password\/sent$/)
+    await expect(page).toHaveURL(/\/reset-password\/sent$/)
     await expect(
       page.getByText(/Jeśli istnieje konto z tym adresem email/)
     ).toBeVisible()
@@ -104,6 +104,6 @@ test.describe("Password reset", () => {
     ).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Wróć do logowania" })
-    ).toHaveAttribute("href", "/spa/signin")
+    ).toHaveAttribute("href", "/signin")
   })
 })

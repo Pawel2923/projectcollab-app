@@ -577,7 +577,7 @@ test.describe("Organization Direct & Group Chats", () => {
     await setupChatsMocks(page)
 
     await page.goto("./organizations/1/chats")
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/21$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/21$/)
     await expect(page.getByText("Witajcie w czacie ogólnym!")).toBeVisible()
 
     // Navigate to Core Devs group chat
@@ -585,7 +585,7 @@ test.describe("Organization Direct & Group Chats", () => {
       await page.getByRole("button", { name: "Lista czatów" }).click()
     }
     await page.getByRole("link", { name: "Core Devs" }).click()
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/22$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/22$/)
     await expect(page.getByText("Plan wdrożenia na dzisiaj")).toBeVisible()
 
     // Invite Carol Danvers to Core Devs
@@ -598,7 +598,7 @@ test.describe("Organization Direct & Group Chats", () => {
 
     // Refresh while having the group chat open -> all 3 participants remain visible
     await page.reload()
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/22$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/22$/)
     await expect(page.getByText("3 uczestników")).toBeVisible()
     await page.getByRole("button", { name: "Pokaż uczestników czatu" }).click()
     const participantsDialog = page.getByRole("dialog")
@@ -680,7 +680,7 @@ test.describe("Organization Direct & Group Chats", () => {
     await page.getByRole("button", { name: /Bob Builder/ }).click()
     await page.getByRole("button", { name: "Rozpocznij czat" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/100$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/100$/)
     await expect(
       page.getByRole("heading", { name: "Bob Builder" })
     ).toBeVisible()
@@ -694,7 +694,7 @@ test.describe("Organization Direct & Group Chats", () => {
     await page.getByRole("button", { name: "Nowy czat" }).first().click()
     await page.getByRole("button", { name: /Bob Builder/ }).click()
     await page.getByRole("button", { name: "Otwórz czat" }).click()
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/100$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/100$/)
     expect(chats.length).toBe(countBeforeReuse)
 
     // Create a new Group Chat with Carol Danvers
@@ -704,7 +704,7 @@ test.describe("Organization Direct & Group Chats", () => {
     await page.getByText("Carol Danvers").click()
     await page.getByRole("button", { name: "Utwórz czat grupowy" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/101$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/101$/)
     await expect(
       page.getByRole("heading", { name: "Design Team" })
     ).toBeVisible()
@@ -797,7 +797,7 @@ test.describe("Organization Direct & Group Chats", () => {
 
     // Clicking a #chat mention navigates client-side via TanStack Router
     await chatMention.click()
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/23$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/chats\/23$/)
     await expect(
       page.getByRole("heading", { name: "Product Sync" })
     ).toBeVisible()
@@ -813,7 +813,7 @@ test.describe("Organization Direct & Group Chats", () => {
       await setupChatsMocks(page)
 
       await page.goto("./organizations/1/chats")
-      await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/21$/)
+      await expect(page).toHaveURL(/\/organizations\/1\/chats\/21$/)
       // Backend returns name: "Ogólny", rendered as "General" in English
       await expect(page.getByRole("heading", { name: "General" })).toBeVisible()
 
@@ -821,7 +821,7 @@ test.describe("Organization Direct & Group Chats", () => {
         await page.getByRole("button", { name: "Chats list" }).click()
       }
       await page.getByRole("link", { name: "Core Devs" }).click()
-      await expect(page).toHaveURL(/\/spa\/organizations\/1\/chats\/22$/)
+      await expect(page).toHaveURL(/\/organizations\/1\/chats\/22$/)
 
       // Invite Carol Danvers -> localized English system message
       await page.getByRole("button", { name: "Invite", exact: true }).click()

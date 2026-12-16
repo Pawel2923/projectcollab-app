@@ -73,21 +73,12 @@ final class LogoutControllerTest extends TestCase
         }
     }
 
-    public function testRevokesRefreshTokenFromBodyFallbackWhenCookieMissing(): void
+    public function testIgnoresBodyRefreshTokenWhenCookieMissing(): void
     {
-        $refreshTokenEntity = new RefreshToken();
-
-        $repository = $this->createMock(EntityRepository::class);
-        $repository
-            ->expects(self::once())
-            ->method('findOneBy')
-            ->with(['refreshToken' => 'body-refresh-token'])
-            ->willReturn($refreshTokenEntity);
-
         $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->willReturn($repository);
-        $em->expects(self::once())->method('remove')->with($refreshTokenEntity);
-        $em->expects(self::once())->method('flush');
+        $em->expects(self::never())->method('getRepository');
+        $em->expects(self::never())->method('remove');
+        $em->expects(self::never())->method('flush');
 
         $logger = $this->createMock(LoggerInterface::class);
 
@@ -105,6 +96,7 @@ final class LogoutControllerTest extends TestCase
         $response   = $controller($request, $em);
 
         self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
+        self::assertCount(5, $response->headers->getCookies());
     }
 
     public function testClearsCookiesEvenWhenDatabaseRevocationFails(): void

@@ -25,16 +25,9 @@ final class LogoutController extends AbstractController
     public function __invoke(Request $request, EntityManagerInterface $em): Response
     {
         // ── Resolve refresh token ────────────────────────────────────────
-        // Cookie-first: SPA/browser clients send the refresh_token cookie automatically
+        // SPA/browser clients send the refresh_token cookie automatically
         // because it is issued with Path=/core-api/auth (covering /auth/refresh and /auth/logout).
         $refreshToken = $request->cookies->get('refresh_token');
-
-        // Body fallback for /frontend server actions and CLI tools (deprecated).
-        // @deprecated Will be removed once /frontend is fully migrated to /spa.
-        if (!is_string($refreshToken) || $refreshToken === '') {
-            $data         = json_decode((string) $request->getContent(), true);
-            $refreshToken = is_array($data) ? ($data['refresh_token'] ?? null) : null;
-        }
 
         // ── Revoke refresh token in database ─────────────────────────────
         if (is_string($refreshToken) && $refreshToken !== '') {

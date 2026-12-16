@@ -21,7 +21,7 @@ final class AuthControllerTest extends TestCase
     {
         $urlManager = $this->createStub(UrlManagerInterface::class);
         $urlManager->method('getBackendUrl')->willReturn('https://localhost/core-api');
-        $urlManager->method('getFrontendUrl')->willReturn('https://localhost/spa');
+        $urlManager->method('getFrontendUrl')->willReturn('https://localhost');
 
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator
@@ -140,7 +140,7 @@ final class AuthControllerTest extends TestCase
         $response = $controller->connect('google', $request);
 
         self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame('https://localhost/spa/signup?error=Configuration', $response->getTargetUrl());
+        self::assertSame('https://localhost/signup?error=Configuration', $response->getTargetUrl());
     }
 
     public function testConnectRedirectsToSpaConfigurationErrorForUnsupportedProvider(): void
@@ -159,6 +159,6 @@ final class AuthControllerTest extends TestCase
         $response = $controller->connect('github', $request);
 
         self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame('https://localhost/spa/signin?error=Configuration', $response->getTargetUrl());
+        self::assertSame('https://localhost/signin?error=Configuration', $response->getTargetUrl());
     }
 }

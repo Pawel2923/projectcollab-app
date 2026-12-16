@@ -25,8 +25,7 @@ export interface GuestGuardOptions {
 
 export function formatRedirectUrl(location: AuthGuardLocation): string {
   const rawPath = location.href || location.pathname || "/organizations"
-  const relativePath = rawPath.replace(/^\/spa/, "") || "/organizations"
-  return getPostLoginRedirect(relativePath)
+  return getPostLoginRedirect(rawPath)
 }
 
 export async function requireAuth({

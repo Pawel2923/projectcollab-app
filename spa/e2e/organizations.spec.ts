@@ -458,12 +458,12 @@ async function setupOrganizationsMocks(
 }
 
 test.describe("Organizations Page", () => {
-  test("redirects unauthenticated users to /spa/signin", async ({ page }) => {
+  test("redirects unauthenticated users to /signin", async ({ page }) => {
     await setupOrganizationsMocks(page, { authenticated: false })
 
     await page.goto("./organizations")
 
-    await expect(page).toHaveURL(/\/spa\/signin\?redirectUrl=%2Forganizations/)
+    await expect(page).toHaveURL(/\/signin\?redirectUrl=%2Forganizations/)
   })
 
   test("renders authenticated header, organization cards, member counts, and SPA overview links", async ({
@@ -484,7 +484,7 @@ test.describe("Organizations Page", () => {
     await expect(page.getByText("1 członek")).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Otwórz organizację Acme Engineering" })
-    ).toHaveAttribute("href", "/spa/organizations/1/overview")
+    ).toHaveAttribute("href", "/organizations/1/overview")
 
     await expect(page.getByText("Design Guild")).toBeVisible()
     await expect(page.getByText("2 członków")).toBeVisible()
@@ -551,7 +551,7 @@ test.describe("Organizations Page", () => {
 
     await page.getByRole("button", { name: "Następna" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations\?page=2/)
+    await expect(page).toHaveURL(/\/organizations\?page=2/)
     await expect(page.getByText("Strona 2 z 2")).toBeVisible()
     await expect(page.getByText("Org 13", { exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "Następna" })).toBeDisabled()
@@ -596,7 +596,7 @@ test.describe("Organizations Page", () => {
     await expect(manageMembersItem).toBeVisible()
     await expect(manageMembersItem).toHaveAttribute(
       "href",
-      "/spa/organizations/1/members"
+      "/organizations/1/members"
     )
     await expect(
       page.getByRole("menuitem", { name: "Usuń organizację" })
@@ -651,7 +651,7 @@ test.describe("Organizations Page", () => {
     await page.locator("#organization-invite-code").fill("k7m4-p9q2-r8w3")
     await page.getByRole("button", { name: "Dalej" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/join\/K7M4P9Q2R8W3$/)
+    await expect(page).toHaveURL(/\/organizations\/join\/K7M4P9Q2R8W3$/)
     await expect(page.getByText("External Labs")).toBeVisible()
     await page.getByRole("button", { name: "Dołącz do organizacji" }).click()
 

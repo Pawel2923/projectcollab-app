@@ -340,7 +340,7 @@ test.describe("Projects List & Overview", () => {
     )
     await orgNav.getByRole("link", { name: "Projekty" }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/projects$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/projects$/)
     await expect(page.getByRole("heading", { name: "Projekty" })).toBeVisible()
     await expect(page.getByText("Web Platform")).toBeVisible()
     await expect(page.getByText("Mobile App")).toBeVisible()
@@ -373,9 +373,7 @@ test.describe("Projects List & Overview", () => {
     await page
       .getByRole("link", { name: "Otwórz projekt Web Platform" })
       .click()
-    await expect(page).toHaveURL(
-      /\/spa\/organizations\/1\/projects\/11\/summary$/
-    )
+    await expect(page).toHaveURL(/\/organizations\/1\/projects\/11\/summary$/)
     await expect(
       page.getByRole("heading", { name: "Podsumowanie" })
     ).toBeVisible()
@@ -386,7 +384,7 @@ test.describe("Projects List & Overview", () => {
     await expect(projectNav.getByText("WP", { exact: true })).toBeVisible()
     await expect(
       projectNav.getByRole("link", { name: "Tablica Kanban" })
-    ).toHaveAttribute("href", "/spa/organizations/1/projects/11/table")
+    ).toHaveAttribute("href", "/organizations/1/projects/11/table")
     await expect(
       projectNav.getByRole("link", { name: "Lista zadań" })
     ).toHaveAttribute("href", "/organizations/1/projects/11/list")
@@ -395,7 +393,7 @@ test.describe("Projects List & Overview", () => {
     ).toHaveAttribute("href", "/organizations/1/projects/11/sprints")
     await expect(
       projectNav.getByRole("link", { name: "Ustawienia" })
-    ).toHaveAttribute("href", "/spa/organizations/1/projects/11/settings")
+    ).toHaveAttribute("href", "/organizations/1/projects/11/settings")
 
     // Overview KPI metrics & lists
     await expect(
@@ -417,9 +415,7 @@ test.describe("Projects List & Overview", () => {
 
     await page.goto("./organizations/1/projects/11")
 
-    await expect(page).toHaveURL(
-      /\/spa\/organizations\/1\/projects\/11\/summary$/
-    )
+    await expect(page).toHaveURL(/\/organizations\/1\/projects\/11\/summary$/)
     const projectNav = getProjectNav(page, isMobile)
     await expect(
       projectNav.getByRole("link", { name: "Ustawienia" })
@@ -602,9 +598,7 @@ test.describe("Projects List & Overview", () => {
     const projectNav = getProjectNav(page, isMobile)
     await projectNav.getByRole("link", { name: "Ustawienia" }).click()
 
-    await expect(page).toHaveURL(
-      /\/spa\/organizations\/1\/projects\/11\/settings$/
-    )
+    await expect(page).toHaveURL(/\/organizations\/1\/projects\/11\/settings$/)
     await expect(
       page.getByRole("heading", { name: "Ustawienia projektu" })
     ).toBeVisible()
@@ -663,7 +657,7 @@ test.describe("Projects List & Overview", () => {
     await page.getByRole("button", { name: "Zarchiwizuj projekt" }).click()
     await page.getByRole("button", { name: "Zarchiwizuj", exact: true }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/projects$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/projects$/)
     expect(patchRequests[2]?.contentType).toContain(
       "application/merge-patch+json"
     )
@@ -679,8 +673,6 @@ test.describe("Projects List & Overview", () => {
     })
 
     await page.goto("./organizations/1/projects/11/settings")
-    await expect(page).toHaveURL(
-      /\/spa\/organizations\/1\/projects\/11\/summary$/
-    )
+    await expect(page).toHaveURL(/\/organizations\/1\/projects\/11\/summary$/)
   })
 })

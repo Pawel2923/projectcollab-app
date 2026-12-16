@@ -17,13 +17,13 @@ Fixes # (issue)
 ## Architectural & Coding Compliance
 
 - [ ] Routine dev commands run in Docker containers; services restarted if dependencies changed.
-- [ ] Frontend forms validate on client first (e.g. `react-hook-form` + Zod); Server Actions used appropriately for backend mutations.
+- [ ] SPA forms validate on client first (e.g. `react-hook-form` + Zod).
 - [ ] Strict TypeScript typing used throughout (no `any`).
 - [ ] API merge-patch headers used for API Platform `PATCH` requests where applicable.
 
 ## Verification Checklist
 
-- [ ] `docker compose exec frontend pnpm dev-check` passed successfully.
+- [ ] `docker compose exec spa pnpm dev-check` passed successfully.
 - [ ] `docker compose exec api php bin/console doctrine:schema:validate` passed successfully.
 - [ ] `docker compose exec api bin/phpunit` passed successfully (if backend changes made).
 - [ ] Tested locally in browser.

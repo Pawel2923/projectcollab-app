@@ -23,8 +23,8 @@ The development environment is orchestrated with Docker Compose to provide consi
 > 
 > - **Routine development commands** (e.g. tests, linters, Doctrine schema validation) are executed inside running containers using `docker compose exec`:
 >   ```bash
->   # Frontend checks
->   docker compose exec frontend pnpm dev-check
+>   # SPA checks
+>   docker compose exec spa pnpm dev-check
 >
 >   # Backend checks
 >   docker compose exec api php bin/console doctrine:schema:validate
@@ -39,7 +39,7 @@ The development environment is orchestrated with Docker Compose to provide consi
 > - **Dependency & package management:** Because the development services (`pnpm dev`, FrankenPHP server) run continuously, simply executing package installation commands inside a running container is often not enough. If new packages are added or dependencies change (e.g., `pnpm add`, `composer require`), the affected container needs to be restarted or rebuilt to properly reflect changes in the running server:
 >   ```bash
 >   # Restart service to apply dependency changes
->   docker compose restart frontend
+>   docker compose restart spa
 >
 >   # Or rebuild if Docker configuration or base dependencies changed
 >   docker compose up --build -d
@@ -111,9 +111,9 @@ Branch naming conventions are flexible and not strictly enforced, but we recomme
 * `feat/` – New feature (e.g., `feat/kanban-filter`)
 * `fix/` – Bug fix (e.g., `fix/jwt-refresh-token`)
 * `docs/` – Documentation updates (e.g., `docs/contributing-guide`)
-* `refactor/` – Code refactoring without changing functionality (e.g., `refactor/server-actions`)
+* `refactor/` – Code refactoring without changing functionality (e.g., `refactor/chat-mentions`)
 * `test/` – Adding or updating tests (e.g., `test/task-service`)
-* `chore/` – Tooling or dependency maintenance (e.g., `chore/bump-next`)
+* `chore/` – Tooling or dependency maintenance (e.g., `chore/bump-vite`)
 
 ### Commit Messages
 The [Conventional Commits](https://www.conventionalcommits.org/) standard is **strictly required**. Structure your commits as follows:
@@ -125,76 +125,55 @@ The [Conventional Commits](https://www.conventionalcommits.org/) standard is **s
 
 * **Examples:**
   * `feat: add filter drawer to kanban board`
-  * `feat(frontend): add filter drawer to kanban board`
+  * `feat(spa): add filter drawer to kanban board`
   * `fix: correct user authorization check on sprint creation`
   * `fix(api): correct user authorization check on sprint creation`
   * `docs: update setup instructions in README`
 
 ---
 
-## Frontend Architecture & Coding Standards (`/frontend`)
+## Frontend Architecture & Coding Standards (`/spa`)
 
-The frontend application is built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS**, **`shadcn/ui`**, **`react-hook-form`**, and **Zod**.
+The SPA application is built with **React 19**, **Vite**, **TanStack Router**, **TanStack Query**, **Tailwind CSS**, **`shadcn/ui` (Base UI)**, **`react-hook-form`**, and **Zod**, organized by Domain-Driven Design bounded contexts under `spa/src/features/`.
 
 ### Architectural Rules
 
 1. **Form Management & Validation:**
    * **Client-First Validation:** Validate form inputs on the client side first using Zod schemas with `react-hook-form` (via `@hookform/resolvers/zod`). This ensures instantaneous user feedback without unnecessary network roundtrips.
-   * **Selective Server Action Usage:** Not all form changes or interactions need to call the backend. Handle client-only UI states and local updates directly on the client. Use Server Actions only when mutating data or interacting with the Symfony backend API.
-   * **Server Action Integration:** When a form communicates with the backend, invoke the Server Action after client-side validation passes. Server Actions perform secondary server-side validation and securely proxy requests to Symfony API Platform.
-   * **UI Feedback & Pending States:** Honor loading and pending states during submission (`isSubmitting` from `react-hook-form` or `isPending` from `useActionState` / transitions). Disable input fields and show loading indicators on buttons during submission.
+   * **UI Feedback & Pending States:** Honor loading and pending states during submission (`isSubmitting` from `react-hook-form` or TanStack Query mutation pending state). Disable input fields and show loading indicators on buttons during submission.
+   * **API Platform Merge Patch:** When sending `PATCH` requests to API Platform, include header: `Content-Type: application/merge-patch+json`.
 
-2. **Server Action Pattern:**
-   When a Server Action is required, it must follow the project's standard blueprint:
-   * Accept `(_prevState: unknown, formData: FormData | { ... })` and return `Promise<ActionResult<T>>`.
-   * Validate parameters with Zod schemas. On validation failure, return:
-     ```typescript
-     { ok: false, code: "VALIDATION_ERROR", status: 400, errors: z.treeifyError(validated.error) }
-     ```
-   * Fetch/refresh authentication tokens via `getOrRefreshAccessToken(nextApiUrl)`.
-   * When sending `PATCH` requests to API Platform, include header: `Content-Type: application/merge-patch+json`.
-   * Wrap calls with `handleApiError(error, "Action Context Description")`.
-
-3. **Type Safety & Component Structure:**
+2. **Type Safety & Component Structure:**
    * Use strict TypeScript. Never use `any`.
-   * When an ID or entity-scoped parameter is required (e.g., `organizationId`), include it in the form registration or submission payload.
+   * Follow the bounded-context layer boundaries (`domain/`, `application/`, `infrastructure/`, `presentation/`) defined in [`AGENTS.md`](AGENTS.md).
    * Prefer `shadcn/ui` layout primitives (`Card`, `CardHeader`, `CardTitle`, `CardContent`, `CardFooter`).
 
 ### Quality & Testing Commands (Run inside Container)
 
 ```bash
-# Run full development check (type-check, lint, format, and test)
-docker compose exec frontend pnpm dev-check
+# Run full development check (i18n, typecheck, lint, format, and tests)
+docker compose exec spa pnpm dev-check
 
 # Type check TypeScript
-docker compose exec frontend pnpm check-types
+docker compose exec spa pnpm typecheck
 
 # Lint code
-docker compose exec frontend pnpm lint
-
-# Fix linting issues automatically
-docker compose exec frontend pnpm lint:fix
+docker compose exec spa pnpm lint
 
 # Format check with Prettier
-docker compose exec frontend pnpm format-check
+docker compose exec spa pnpm format:check
 
 # Auto-format files
-docker compose exec frontend pnpm format
+docker compose exec spa pnpm format
 
-# Run unit / component tests
-docker compose exec frontend pnpm test
-
-# Open a shell inside the frontend container
-docker compose exec frontend sh
+# Run unit / domain tests
+docker compose exec spa pnpm test
 
 # Build static SPA application
-docker compose exec frontend pnpm spa:build
+docker compose exec spa pnpm build
 
-# Run SPA tests
-docker compose exec frontend pnpm spa:test
-
-# Run SPA dev-check (i18n, typecheck, lint, format, tests)
-docker compose exec frontend pnpm spa:dev-check
+# Open a shell inside the spa container
+docker compose exec spa sh
 ```
 
 ---
@@ -258,7 +237,7 @@ docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
 Before submitting a Pull Request, ensure that:
 
 - [ ] All code runs cleanly inside Docker containers (`docker compose up --build`).
-- [ ] Quality checks pass (individually: `docker compose exec frontend pnpm dev-check`, `docker compose exec api php bin/console doctrine:schema:validate`, `docker compose exec api bin/phpunit`).
+- [ ] Quality checks pass (individually: `docker compose exec spa pnpm dev-check`, `docker compose exec api php bin/console doctrine:schema:validate`, `docker compose exec api bin/phpunit`).
 - [ ] Code adheres to the architectural rules in [`AGENTS.md`](AGENTS.md).
 - [ ] Commits follow Conventional Commits formatting.
 - [ ] PR title and description clearly explain the problem solved, changes made, and testing steps.

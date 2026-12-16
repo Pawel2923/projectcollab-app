@@ -356,7 +356,7 @@ test.describe("Issue Details: linking, relations, and attachments", () => {
   }) => {
     const mocks = await setupIssueDetailsMocks(page, { role: "ADMIN" })
 
-    await page.goto("/spa/organizations/1/projects/11/issues/42")
+    await page.goto("/organizations/1/projects/11/issues/42")
 
     await expect(page.getByText("WEB-42")).toBeVisible()
     await expect(page.getByRole("link", { name: "WEB-10" })).toBeVisible()
@@ -415,7 +415,7 @@ test.describe("Issue Details: linking, relations, and attachments", () => {
   }) => {
     const mocks = await setupIssueDetailsMocks(page, { role: "VIEWER" })
 
-    await page.goto("/spa/organizations/1/projects/11/issues/42")
+    await page.goto("/organizations/1/projects/11/issues/42")
 
     await expect(page.getByRole("link", { name: "WEB-10" })).toBeVisible()
     await expect(

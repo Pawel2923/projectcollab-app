@@ -61,12 +61,8 @@
 		}
 	}
 
-	handle /spa* {
-		reverse_proxy spa:5173
-	}
-
 	handle {
-		reverse_proxy http://{$FRONTEND_UPSTREAM}
+		reverse_proxy spa:5173
 	}
 }
 

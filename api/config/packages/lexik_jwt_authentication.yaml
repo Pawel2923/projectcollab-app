@@ -5,16 +5,14 @@ lexik_jwt_authentication:
     user_id_claim: email
     token_ttl: 3600
 
-    # Keep tokens in the JSON response body for backward compatibility with /frontend.
-    # @deprecated The body tokens will be removed once /frontend is fully migrated to /spa.
-    remove_token_from_body_when_cookies_used: false
+    remove_token_from_body_when_cookies_used: true
 
     token_extractors:
         cookie:
             enabled: true
             name: token                    # read access JWT from this cookie name
         authorization_header:
-            enabled: true                  # kept for /frontend server actions and CLI tools
+            enabled: true                  # kept for API/CLI tools
             prefix: Bearer
             name: Authorization
 

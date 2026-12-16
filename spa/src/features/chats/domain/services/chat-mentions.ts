@@ -612,12 +612,8 @@ export function applyMentionSuggestion(
  * Resolves navigation destination for a parsed mention target.
  *
  * @remarks
- * `#chat` and `#project` mentions target migrated `/spa` routes and navigate
- * client-side via TanStack Router `<Link>`. `#issue` and `#sprint` mentions
- * temporarily return `legacy-href` destinations while those views still live in
- * `/frontend`. Once Issues and Sprints views are migrated to `/spa`, replace
- * these `legacy-href` branches with typed TanStack Router SPA destinations so
- * all resource mentions use client-side navigation.
+ * `#chat`, `#project`, `#issue`, and `#sprint` mentions resolve to typed
+ * TanStack Router SPA destinations for client-side navigation via `<Link>`.
  */
 export function getMentionDestination(
   target: ChatMentionTarget
@@ -642,9 +638,10 @@ export function getMentionDestination(
         return Object.freeze({ kind: "none" })
       }
       return Object.freeze({
-        kind: "legacy-href",
-        resourceKind: "issue",
-        href: `/organizations/${target.organizationId}/projects/${target.projectId}/issues/${target.id}`,
+        kind: "spa-issue",
+        organizationId: target.organizationId,
+        projectId: target.projectId,
+        issueId: target.id,
       })
 
     case "sprint":

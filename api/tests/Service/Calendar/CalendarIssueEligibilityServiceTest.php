@@ -18,7 +18,7 @@ final class CalendarIssueEligibilityServiceTest extends TestCase
     private function createService(): CalendarIssueEligibilityService
     {
         $urlManager = $this->createStub(UrlManagerInterface::class);
-        $urlManager->method('getFrontendUrl')->willReturn('https://localhost/spa');
+        $urlManager->method('getFrontendUrl')->willReturn('https://localhost');
 
         return new CalendarIssueEligibilityService($urlManager);
     }
@@ -100,7 +100,7 @@ final class CalendarIssueEligibilityServiceTest extends TestCase
         self::assertSame('2026-12-20', $payload->startDateYmd);
         self::assertSame('2026-12-21', $payload->endDateExclusiveYmd);
         self::assertSame('WEB-42 - Ship calendar sync', $payload->summary);
-        self::assertSame('https://localhost/spa/organizations/3/projects/7/issues/42', $payload->issueUrl);
+        self::assertSame('https://localhost/organizations/3/projects/7/issues/42', $payload->issueUrl);
         self::assertSame('pc-u9-i42-google', $payload->externalTransactionId);
         self::assertSame(64, strlen($payload->payloadHash));
     }

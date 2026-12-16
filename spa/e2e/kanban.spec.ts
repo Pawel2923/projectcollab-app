@@ -946,9 +946,7 @@ test.describe("Kanban Board", () => {
     )
     await projectNav.getByRole("link", { name: "Tablica Kanban" }).click()
 
-    await expect(page).toHaveURL(
-      /\/spa\/organizations\/1\/projects\/11\/table$/
-    )
+    await expect(page).toHaveURL(/\/organizations\/1\/projects\/11\/table$/)
     await expect(
       page.getByRole("heading", { name: "Tablica Kanban" })
     ).toBeVisible()

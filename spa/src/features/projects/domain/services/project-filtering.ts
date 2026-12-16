@@ -73,25 +73,3 @@ export function generateProjectAcronym(name: string): string {
     .toUpperCase()
     .slice(0, 2)
 }
-
-export function getLegacyProjectBoardUrl(
-  organizationId: number,
-  projectId: number
-): string {
-  return `/organizations/${organizationId}/projects/${projectId}/table`
-}
-
-export function getLegacyProjectIssueListUrl(
-  organizationId: number,
-  projectId: number
-): string {
-  return `/organizations/${organizationId}/projects/${projectId}/list`
-}
-
-export function getLegacyProjectIssueUrl(
-  organizationId: number,
-  projectId: number,
-  issueId: number
-): string {
-  return `/organizations/${organizationId}/projects/${projectId}/issues/${issueId}`
-}

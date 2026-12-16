@@ -38,7 +38,7 @@ body:
     id: logs
     attributes:
       label: Container / Server Logs
-      description: Include relevant Docker logs (`docker compose logs api` or `docker compose logs frontend`).
+      description: Include relevant Docker logs (`docker compose logs api` or `docker compose logs spa`).
       render: shell
   - type: dropdown
     id: environment

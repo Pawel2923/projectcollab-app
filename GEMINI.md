@@ -10,10 +10,6 @@ Before executing any commands or answering prompts, read, internalize, and stric
 1. NEVER run pnpm, npm, composer or other package management commands on the host machine. It's same for any commands like symfony console, artisan, etc. Routine commands are meant to be run in containers, for example:
 
 ```bash
-docker compose exec frontend pnpm dev-check
-```
-
-```bash
 docker compose exec spa pnpm dev-check
 ```
 
