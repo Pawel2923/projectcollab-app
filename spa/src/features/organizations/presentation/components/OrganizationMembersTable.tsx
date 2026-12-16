@@ -1,13 +1,13 @@
 import * as React from "react"
 import { Loader2, Trash2 } from "lucide-react"
+import { generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import {
-  AvatarFallback,
+  AppAvatar,
   Badge,
   Button,
   Checkbox,
   FormattedDateTime,
-  PrimitiveAvatar,
   Select,
   SelectContent,
   SelectItem,
@@ -25,7 +25,6 @@ import type {
   OrganizationMember,
   OrganizationRoleValue,
 } from "../../domain/models/organization"
-import { generateOrganizationAcronym } from "../../domain/services/organization-filtering"
 import {
   canChangeOrganizationMemberRole,
   canRemoveOrganizationMember,
@@ -275,9 +274,7 @@ export function OrganizationMembersTable({
             const canRemove =
               !readOnly && canRemoveOrganizationMember(entry, currentUserId)
             const isUpdating = updatingIds.has(entry.id)
-            const initials =
-              generateOrganizationAcronym(displayName) ||
-              displayName.slice(0, 1).toUpperCase()
+            const initials = generateUserInitials(entry.member)
 
             return (
               <TableRow
@@ -308,9 +305,11 @@ export function OrganizationMembersTable({
                 )}
                 <TableCell>
                   <div className="flex items-center gap-2.5">
-                    <PrimitiveAvatar size="sm">
-                      <AvatarFallback>{initials}</AvatarFallback>
-                    </PrimitiveAvatar>
+                    <AppAvatar
+                      initials={initials}
+                      size="medium"
+                      ariaLabel={displayName}
+                    />
                     <span className="font-medium">
                       {displayName}
                       {isCurrentUser && (
