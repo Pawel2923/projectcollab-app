@@ -1,11 +1,18 @@
 import * as React from "react"
 import { cn } from "@/shared/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+export interface TableProps extends React.ComponentProps<"table"> {
+  readonly containerClassName?: string
+}
+
+function Table({ className, containerClassName, ...props }: TableProps) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-lg border border-border"
+      className={cn(
+        "relative w-full overflow-x-auto rounded-lg border border-border",
+        containerClassName
+      )}
     >
       <table
         data-slot="table"

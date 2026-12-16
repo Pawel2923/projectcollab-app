@@ -116,4 +116,13 @@ describe("OrganizationMembersTable", () => {
       m.org_members_remove_aria_label({ member: "Admin Self" })
     )
   })
+
+  it("renders high-contrast AppAvatar badges for members so avatars do not blend into the table background", () => {
+    const html = renderToString(
+      <OrganizationMembersTable members={MEMBERS} currentUserId={99} readOnly />
+    )
+
+    expect(html).toContain("bg-primary")
+    expect(html).toContain("text-primary-foreground")
+  })
 })

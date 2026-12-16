@@ -7,7 +7,7 @@ import {
   XIcon,
 } from "lucide-react"
 import { m } from "@/paraglide/messages"
-import { Button, Input, PageHeader } from "@/shared/ui"
+import { Button, Input, PageHeader, StaticCard } from "@/shared/ui"
 import { DEFAULT_ORGANIZATIONS_PAGE_SIZE } from "../../domain/models/organization"
 import {
   calculateTotalPages,
@@ -168,7 +168,7 @@ export function OrganizationsView({
               )}
             </>
           ) : (
-            <div className="rounded-lg border py-12 text-center text-muted-foreground">
+            <StaticCard className="py-12 text-center text-muted-foreground">
               {searchQuery.trim() ? (
                 <p>
                   {m.organizations_empty_search({
@@ -183,7 +183,7 @@ export function OrganizationsView({
                   </p>
                 </>
               )}
-            </div>
+            </StaticCard>
           )}
         </div>
 

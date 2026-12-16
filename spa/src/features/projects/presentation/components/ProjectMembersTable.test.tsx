@@ -134,4 +134,20 @@ describe("ProjectMembersTable", () => {
       `aria-label="${m.project_settings_remove_member()} Member"`
     )
   })
+
+  it("renders high-contrast AppAvatar badges for members so avatars do not blend into the table background", () => {
+    const html = renderToString(
+      <ProjectMembersTable
+        members={members}
+        currentUserId={2}
+        canEditRoles={false}
+        canRemoveMembers={false}
+        onRoleChange={vi.fn()}
+        onRequestRemoveMember={vi.fn()}
+      />
+    )
+
+    expect(html).toContain("bg-primary")
+    expect(html).toContain("text-primary-foreground")
+  })
 })

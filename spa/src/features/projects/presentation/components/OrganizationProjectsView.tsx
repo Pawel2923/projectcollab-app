@@ -8,7 +8,7 @@ import {
 } from "@/features/organizations"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
-import { Button, Input, PageHeader } from "@/shared/ui"
+import { Button, Input, PageHeader, StaticCard } from "@/shared/ui"
 import { DEFAULT_PROJECTS_PAGE_SIZE } from "../../domain/models/project"
 import {
   calculateProjectsTotalPages,
@@ -174,7 +174,7 @@ export function OrganizationProjectsView({
               )}
             </>
           ) : (
-            <div className="rounded-lg border py-12 text-center text-muted-foreground">
+            <StaticCard className="py-12 text-center text-muted-foreground">
               {searchQuery.trim() ? (
                 <p>
                   {m.projects_empty_search({
@@ -191,7 +191,7 @@ export function OrganizationProjectsView({
                   )}
                 </>
               )}
-            </div>
+            </StaticCard>
           )}
         </div>
 

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { createLink } from "@tanstack/react-router"
+import { Link, type LinkComponent } from "@tanstack/react-router"
 import { cn } from "@/shared/lib/utils"
 import { Card, CardAction, CardContent, CardHeader } from "./card"
 
@@ -12,19 +12,20 @@ function InteractiveCard({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-const BaseInteractiveCardLink = React.forwardRef<
-  HTMLAnchorElement,
-  React.ComponentPropsWithoutRef<"a">
->(({ className, ...props }, ref) => (
-  <a
-    ref={ref}
-    className={cn("absolute inset-0 z-10 rounded-xl", className)}
-    {...props}
-  />
-))
-BaseInteractiveCardLink.displayName = "InteractiveCardLink"
+function InteractiveCardLinkImpl({
+  className,
+  ...props
+}: React.ComponentProps<typeof Link>) {
+  return (
+    <Link
+      className={cn("absolute inset-0 z-10 rounded-xl", className)}
+      {...props}
+    />
+  )
+}
 
-const InteractiveCardLink = createLink(BaseInteractiveCardLink)
+const InteractiveCardLink =
+  InteractiveCardLinkImpl as unknown as LinkComponent<"a">
 
 function InteractiveCardHeader({
   className,

@@ -21,6 +21,8 @@ import {
   CardHeader,
   CardTitle,
   FormattedDateTime,
+  StaticCard,
+  SummaryCard,
   Table,
   TableBody,
   TableCell,
@@ -136,77 +138,42 @@ export function ProjectOverviewView({
     <div className="space-y-6">
       {/* Top Row: KPI Metrics */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m.project_overview_metric_total_tasks()}
-            </CardTitle>
-            <List
-              className="h-4 w-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.totalTasks}</div>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title={m.project_overview_metric_total_tasks()}
+          icon={<List className="h-4 w-4" />}
+          value={metrics.totalTasks}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m.project_overview_metric_completed()}
-            </CardTitle>
-            <CheckCircle2
-              className="h-4 w-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
+        <SummaryCard
+          title={m.project_overview_metric_completed()}
+          icon={<CheckCircle2 className="h-4 w-4" />}
+          value={
+            <>
               {metrics.completedTasks}{" "}
               <span className="text-sm font-normal text-muted-foreground">
                 {`(${metrics.completionPercentage}%)`}
               </span>
-            </div>
-          </CardContent>
-        </Card>
+            </>
+          }
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m.project_overview_metric_in_progress()}
-            </CardTitle>
-            <Clock
-              className="h-4 w-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.inProgressTasks}</div>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title={m.project_overview_metric_in_progress()}
+          icon={<Clock className="h-4 w-4" />}
+          value={metrics.inProgressTasks}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-destructive">
-              {m.project_overview_metric_overdue()}
-            </CardTitle>
-            <AlertCircle
-              className="h-4 w-4 text-destructive"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">
-              {metrics.overdueTasks}
-            </div>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title={m.project_overview_metric_overdue()}
+          icon={<AlertCircle className="h-4 w-4" />}
+          value={metrics.overdueTasks}
+          tone="destructive"
+        />
       </div>
 
       {/* Middle Row: Progress & Status */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
+        <StaticCard className="lg:col-span-4">
           <CardHeader>
             <CardTitle>{m.project_overview_progress_title()}</CardTitle>
           </CardHeader>
@@ -251,9 +218,9 @@ export function ProjectOverviewView({
               </p>
             </div>
           </CardContent>
-        </Card>
+        </StaticCard>
 
-        <Card className="lg:col-span-3">
+        <StaticCard className="lg:col-span-3">
           <CardHeader>
             <CardTitle>{m.project_overview_statuses_title()}</CardTitle>
           </CardHeader>
@@ -279,12 +246,12 @@ export function ProjectOverviewView({
               </p>
             )}
           </CardContent>
-        </Card>
+        </StaticCard>
       </div>
 
       {/* Bottom Row: Deadlines & High Priority */}
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
+        <StaticCard>
           <CardHeader>
             <CardTitle>{m.project_overview_deadlines_title()}</CardTitle>
           </CardHeader>
@@ -338,9 +305,9 @@ export function ProjectOverviewView({
               </TableBody>
             </Table>
           </CardContent>
-        </Card>
+        </StaticCard>
 
-        <Card>
+        <StaticCard>
           <CardHeader>
             <CardTitle>{m.project_overview_high_priority_title()}</CardTitle>
           </CardHeader>
@@ -375,7 +342,7 @@ export function ProjectOverviewView({
               </p>
             )}
           </CardContent>
-        </Card>
+        </StaticCard>
       </div>
     </div>
   )

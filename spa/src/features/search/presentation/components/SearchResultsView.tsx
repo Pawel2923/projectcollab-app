@@ -11,7 +11,6 @@ import {
 import { m } from "@/paraglide/messages"
 import {
   Button,
-  Card,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -20,6 +19,7 @@ import {
   InteractiveCardHeader,
   InteractiveCardLink,
   PageHeader,
+  StaticCard,
 } from "@/shared/ui"
 import {
   hasSearchResults,
@@ -178,12 +178,12 @@ function SearchResultsSections({
           </h2>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {results.users.map((user) => (
-              <Card key={user.id} className="h-full">
+              <StaticCard key={user.id} className="h-full">
                 <CardHeader>
                   <CardTitle className="text-base">{user.username}</CardTitle>
                   <CardDescription>{user.email}</CardDescription>
                 </CardHeader>
-              </Card>
+              </StaticCard>
             ))}
           </div>
         </section>

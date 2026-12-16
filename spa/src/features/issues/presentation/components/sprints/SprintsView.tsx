@@ -63,7 +63,7 @@ export interface SprintsViewProps {
 function SprintsLoadingSkeleton() {
   return (
     <div
-      className="space-y-3 rounded-lg border border-border bg-background p-4"
+      className="space-y-3 rounded-xl border border-border bg-card p-4"
       aria-busy="true"
       aria-label={m.sprints_loading()}
     >
