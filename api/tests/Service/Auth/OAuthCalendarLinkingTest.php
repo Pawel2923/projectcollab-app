@@ -121,7 +121,7 @@ final class OAuthCalendarLinkingTest extends TestCase
     public function testStateManagerEncodesAndValidatesLinkModeWithUserId(): void
     {
         $urlManager = $this->createStub(UrlManagerInterface::class);
-        $urlManager->method('getFrontendUrl')->willReturn('https://localhost/spa');
+        $urlManager->method('getFrontendUrl')->willReturn('https://localhost');
         $urlManager->method('getBackendUrl')->willReturn('https://localhost/core-api');
 
         $redirectResolver = new OAuthRedirectUrlResolver(

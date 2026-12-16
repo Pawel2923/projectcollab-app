@@ -79,16 +79,13 @@ test.describe("Sign In Page", () => {
   }) => {
     const signupLink = page.getByRole("link", { name: "Zarejestruj się" })
     await expect(signupLink).toBeVisible()
-    await expect(signupLink).toHaveAttribute("href", "/spa/signup")
+    await expect(signupLink).toHaveAttribute("href", "/signup")
 
     const forgotPasswordLink = page.getByRole("link", {
       name: "Zapomniałeś hasła?",
     })
     await expect(forgotPasswordLink).toBeVisible()
-    await expect(forgotPasswordLink).toHaveAttribute(
-      "href",
-      "/spa/reset-password"
-    )
+    await expect(forgotPasswordLink).toHaveAttribute("href", "/reset-password")
 
     const termsLink = page.getByRole("link", {
       name: "Warunki korzystania z usługi",
@@ -96,7 +93,7 @@ test.describe("Sign In Page", () => {
     await expect(termsLink).toBeVisible()
     await expect(termsLink).toHaveAttribute(
       "href",
-      "/spa/policy/terms?referer=%2Fsignin"
+      "/policy/terms?referer=%2Fsignin"
     )
 
     const privacyLink = page.getByRole("link", {
@@ -105,7 +102,7 @@ test.describe("Sign In Page", () => {
     await expect(privacyLink).toBeVisible()
     await expect(privacyLink).toHaveAttribute(
       "href",
-      "/spa/policy/privacy?referer=%2Fsignin"
+      "/policy/privacy?referer=%2Fsignin"
     )
   })
 })

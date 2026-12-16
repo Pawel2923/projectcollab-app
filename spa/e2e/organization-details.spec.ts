@@ -424,7 +424,7 @@ test.describe("Organization Details Page", () => {
 
     await page.goto("./organizations/1")
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/overview$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/overview$/)
     await expect(page.getByRole("heading", { name: "Przegląd" })).toBeVisible()
 
     // Organization nav shows organization name, acronym, and navigation links
@@ -433,7 +433,7 @@ test.describe("Organization Details Page", () => {
     await expect(orgNav.getByText("AE", { exact: true })).toBeVisible()
     await expect(
       orgNav.getByRole("link", { name: "Projekty" })
-    ).toHaveAttribute("href", "/spa/organizations/1/projects")
+    ).toHaveAttribute("href", "/organizations/1/projects")
     await expect(orgNav.getByRole("link", { name: "Członkowie" })).toBeVisible()
     await expect(orgNav.getByRole("link", { name: "Ustawienia" })).toBeVisible()
 
@@ -441,12 +441,12 @@ test.describe("Organization Details Page", () => {
     await expect(page.getByText("Web Platform")).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Otwórz projekt Web Platform" })
-    ).toHaveAttribute("href", "/spa/organizations/1/projects/11/summary")
+    ).toHaveAttribute("href", "/organizations/1/projects/11/summary")
 
     await expect(page.getByText("General")).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Otwórz czat General" })
-    ).toHaveAttribute("href", "/spa/organizations/1/chats/21")
+    ).toHaveAttribute("href", "/organizations/1/chats/21")
   })
 
   test("persists sidebar collapse state across reloads", async ({
@@ -508,7 +508,7 @@ test.describe("Organization Details Page", () => {
 
     await page.goto("./organizations/1/members")
 
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/members$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/members$/)
     await expect(
       page.getByRole("heading", { name: "Członkowie" })
     ).toBeVisible()
@@ -532,7 +532,7 @@ test.describe("Organization Details Page", () => {
 
     // Settings still redirects regular MEMBER to overview
     await page.goto("./organizations/1/settings")
-    await expect(page).toHaveURL(/\/spa\/organizations\/1\/overview$/)
+    await expect(page).toHaveURL(/\/organizations\/1\/overview$/)
   })
 
   test("manages organization members: updates role, bulk updates roles, invites, and removes a member", async ({
@@ -636,14 +636,14 @@ test.describe("Organization Details Page", () => {
     )
     expect(mocks.renameRequests[0]?.body).toEqual({ name: "Acme Platform" })
 
-    // Delete from Danger Zone redirects to /spa/organizations
+    // Delete from Danger Zone redirects to /organizations
     await page.getByRole("button", { name: "Usuń organizację" }).click()
     await expect(
       page.getByRole("heading", { name: "Usuń organizację" })
     ).toBeVisible()
     await page.getByRole("button", { name: "Usuń", exact: true }).click()
 
-    await expect(page).toHaveURL(/\/spa\/organizations$/)
+    await expect(page).toHaveURL(/\/organizations$/)
     expect(mocks.archivedOrgIds).toEqual([1])
   })
 

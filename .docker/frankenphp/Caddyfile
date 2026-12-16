@@ -62,13 +62,10 @@
 		}
 	}
 
-	handle /spa* {
-		try_files {path} /spa/index.html
-		file_server
-	}
-
 	handle {
-		reverse_proxy http://{$FRONTEND_UPSTREAM}
+		root * /app/public/spa
+		try_files {path} /index.html
+		file_server
 	}
 }
 

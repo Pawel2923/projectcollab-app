@@ -4,10 +4,6 @@ import {
   calculateTotalPages,
   filterOrganizationsByName,
   generateOrganizationAcronym,
-  getLegacyChatUrl,
-  getLegacyOrganizationChatsUrl,
-  getLegacyOrganizationProjectsUrl,
-  getLegacyProjectSummaryUrl,
   getOrganizationMembersUrl,
   getOrganizationOverviewUrl,
   getOrganizationSettingsUrl,
@@ -59,18 +55,10 @@ describe("calculateTotalPages & normalizeOrganizationsPage", () => {
 })
 
 describe("organization navigation URLs", () => {
-  it("builds overview, members, settings, and legacy URLs", () => {
+  it("builds overview, members, and settings URLs", () => {
     expect(getOrganizationOverviewUrl(42)).toBe("/organizations/42/overview")
     expect(getOrganizationMembersUrl(42)).toBe("/organizations/42/members")
     expect(getOrganizationSettingsUrl(42)).toBe("/organizations/42/settings")
-    expect(getLegacyOrganizationProjectsUrl(42)).toBe(
-      "/organizations/42/projects"
-    )
-    expect(getLegacyProjectSummaryUrl(42, 7)).toBe(
-      "/organizations/42/projects/7/summary"
-    )
-    expect(getLegacyOrganizationChatsUrl(42)).toBe("/organizations/42/chats")
-    expect(getLegacyChatUrl(42, 13)).toBe("/organizations/42/chats/13")
   })
 })
 

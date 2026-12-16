@@ -85,27 +85,3 @@ export function getOrganizationMembersUrl(organizationId: number): string {
 export function getOrganizationSettingsUrl(organizationId: number): string {
   return `/organizations/${organizationId}/settings`
 }
-
-export function getLegacyOrganizationProjectsUrl(
-  organizationId: number
-): string {
-  return `/organizations/${organizationId}/projects`
-}
-
-export function getLegacyProjectSummaryUrl(
-  organizationId: number,
-  projectId: number
-): string {
-  return `/organizations/${organizationId}/projects/${projectId}/summary`
-}
-
-export function getLegacyOrganizationChatsUrl(organizationId: number): string {
-  return `/organizations/${organizationId}/chats`
-}
-
-export function getLegacyChatUrl(
-  organizationId: number,
-  chatId: number
-): string {
-  return `/organizations/${organizationId}/chats/${chatId}`
-}

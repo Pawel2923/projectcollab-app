@@ -87,12 +87,8 @@ function formatTooltipContent(target: ChatMentionTarget): {
  * Renders a single resolved `@user` or `#resource` mention chip with tooltip.
  *
  * @remarks
- * `#chat` and `#project` mentions navigate client-side via TanStack Router `<Link>`.
- * `#issue` and `#sprint` mentions temporarily render `<a href>` links while
- * those views still live in `/frontend`.
- * TODO(spa-migration): Switch the `legacy-href` branch to client-side
- * navigation via TanStack Router `<Link>` once Issues and Sprints views are
- * migrated to `/spa`.
+ * `#chat`, `#project`, `#issue`, and `#sprint` mentions navigate client-side
+ * via TanStack Router `<Link>`.
  */
 export function ChatMentionChip({
   segment,
@@ -155,12 +151,15 @@ export function ChatMentionChip({
         data-mention-kind={segment.target.kind}
       />
     )
-  } else if (destination.kind === "legacy-href") {
-    // Temporary fallback until Issues/Sprints views are migrated to /spa,
-    // after which this branch must use TanStack Router <Link> for client-side navigation.
+  } else if (destination.kind === "spa-issue") {
     triggerElement = (
-      <a
-        href={destination.href}
+      <Link
+        to="/organizations/$organizationId/projects/$projectId/issues/$issueId"
+        params={{
+          organizationId: String(destination.organizationId),
+          projectId: String(destination.projectId),
+          issueId: String(destination.issueId),
+        }}
         className={linkClassName}
         onClick={handleStopPropagation}
         data-mention-kind={segment.target.kind}

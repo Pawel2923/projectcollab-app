@@ -24,7 +24,7 @@ final class MicrosoftCalendarServiceTest extends TestCase
             projectId: 7,
             summary: "WEB-{$issueId} - Task {$issueId}",
             plainDescription: $description,
-            issueUrl: "https://localhost/spa/organizations/1/projects/7/issues/{$issueId}",
+            issueUrl: "https://localhost/organizations/1/projects/7/issues/{$issueId}",
             startDateYmd: '2026-12-10',
             endDateExclusiveYmd: '2026-12-12',
             externalTransactionId: "pc-u1-i{$issueId}-microsoft-entra-id",

@@ -27,12 +27,6 @@ services:
       MAILER_DSN: ${MAILER_DSN}
       JWT_PASSPHRASE: ${JWT_PASSPHRASE}
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: ../.docker/frontend/Dockerfile.prod
-      target: prod
-
   database:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

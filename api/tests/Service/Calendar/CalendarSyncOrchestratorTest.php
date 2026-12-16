@@ -70,7 +70,7 @@ final class CalendarSyncOrchestratorTest extends TestCase
         $this->setId($userOAuth, 30);
 
         $urlManager = $this->createStub(UrlManagerInterface::class);
-        $urlManager->method('getFrontendUrl')->willReturn('https://localhost/spa');
+        $urlManager->method('getFrontendUrl')->willReturn('https://localhost');
         $eligibility = new CalendarIssueEligibilityService($urlManager);
 
         // Issue 1: unchanged -> should be skipped on auto-sync

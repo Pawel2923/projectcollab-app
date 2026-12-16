@@ -36,7 +36,7 @@ final class OAuthAuthenticatorTest extends TestCase
     {
         $urlManager = $this->createStub(UrlManagerInterface::class);
         $urlManager->method('getBackendUrl')->willReturn('https://localhost/core-api');
-        $urlManager->method('getFrontendUrl')->willReturn('https://localhost/spa');
+        $urlManager->method('getFrontendUrl')->willReturn('https://localhost');
 
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/core-api/auth/oauth/google/callback');
@@ -182,7 +182,7 @@ final class OAuthAuthenticatorTest extends TestCase
         $response = $authenticator->onAuthenticationSuccess($callbackRequest, $token, 'main');
 
         self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame('https://localhost/spa/organizations/7', $response->getTargetUrl());
+        self::assertSame('https://localhost/organizations/7', $response->getTargetUrl());
         self::assertFalse($callbackRequest->cookies->has('refresh_token'));
 
         $cookiesByName = [];
@@ -240,7 +240,7 @@ final class OAuthAuthenticatorTest extends TestCase
             $response = $authenticator->onAuthenticationFailure($callbackRequest, $exception);
             self::assertInstanceOf(RedirectResponse::class, $response);
             self::assertSame(
-                'https://localhost/spa/signup?error=AccessDenied&redirectUrl=%2Forganizations%2Fjoin%2Fabc',
+                'https://localhost/signup?error=AccessDenied&redirectUrl=%2Forganizations%2Fjoin%2Fabc',
                 $response->getTargetUrl(),
             );
             $cookies = $response->headers->getCookies();

@@ -69,7 +69,6 @@ RUN mkdir -p /data /config /var/run/frankenphp /app/var && \
 COPY --link --from=frankenphp conf.d/app.ini $PHP_INI_DIR/conf.d/
 COPY --link --from=frankenphp --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 COPY --link --from=frankenphp Caddyfile /etc/caddy/Caddyfile
-COPY --link --from=spa_builder /spa/dist /app/public/spa
 
 ENTRYPOINT ["docker-entrypoint"]
 

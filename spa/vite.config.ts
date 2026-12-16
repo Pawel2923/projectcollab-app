@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
   const target = rawTarget.replace(/\/core-api\/?$/, "").replace(/\/$/, "")
 
   return {
-    base: "/spa/",
+    base: "/",
     server: {
       proxy: {
         "/core-api": {

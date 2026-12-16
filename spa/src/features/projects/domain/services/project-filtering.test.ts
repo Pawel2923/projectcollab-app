@@ -4,9 +4,6 @@ import {
   calculateProjectsTotalPages,
   filterProjectsByName,
   generateProjectAcronym,
-  getLegacyProjectBoardUrl,
-  getLegacyProjectIssueListUrl,
-  getLegacyProjectIssueUrl,
   normalizeProjectsPage,
   parseProjectId,
 } from "./project-filtering"
@@ -79,17 +76,5 @@ describe("project-filtering", () => {
     expect(generateProjectAcronym("Core API Engine")).toBe("CA")
     expect(generateProjectAcronym("  CRM  ")).toBe("C")
     expect(generateProjectAcronym("")).toBe("")
-  })
-
-  it("builds legacy /frontend URLs for unmigrated project sections", () => {
-    expect(getLegacyProjectBoardUrl(1, 11)).toBe(
-      "/organizations/1/projects/11/table"
-    )
-    expect(getLegacyProjectIssueListUrl(1, 11)).toBe(
-      "/organizations/1/projects/11/list"
-    )
-    expect(getLegacyProjectIssueUrl(1, 11, 99)).toBe(
-      "/organizations/1/projects/11/issues/99"
-    )
   })
 })

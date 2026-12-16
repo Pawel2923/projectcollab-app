@@ -41,20 +41,6 @@ services:
     healthcheck:
       disable: true
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: ../.docker/frontend/Dockerfile.dev
-      target: dev
-    volumes:
-      - ./frontend:/app
-      - ./frontend/node_modules:/app/node_modules
-      - .:/workspace:cached
-    environment:
-      WATCHPACK_POLLING: "true"
-    stdin_open: true
-    tty: true
-
   spa:
     image: ${IMAGES_PREFIX:-}projectcollab-spa:${IMAGES_TAG:-latest}
     build:
