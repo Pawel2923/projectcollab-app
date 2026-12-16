@@ -3,7 +3,14 @@ import { useDroppable } from "@dnd-kit/core"
 import { ArrowUpToLine, Inbox } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/shared/ui"
+import {
+  StaticCard,
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui"
 import type {
   BoardIssue,
   IssueResolution,
@@ -38,6 +45,7 @@ export interface IssuesListTableProps {
   readonly activeDragIssue: BoardIssue | null
   readonly detailSource?: "board" | "list" | "sprints"
   readonly emptyMessage?: string
+  readonly tableContainerClassName?: string
 }
 
 function IssueListRootDropZone({ visible }: { readonly visible: boolean }) {
@@ -84,6 +92,7 @@ export function IssuesListTable({
   activeDragIssue,
   detailSource = "list",
   emptyMessage,
+  tableContainerClassName,
 }: IssuesListTableProps) {
   const statusByIri = React.useMemo(() => {
     const map = new Map<string, string>()
@@ -108,12 +117,12 @@ export function IssuesListTable({
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-background p-8 text-center text-muted-foreground">
+      <StaticCard className="p-8 text-center text-muted-foreground">
         <div className="flex flex-col items-center gap-2">
           <Inbox className="size-10 opacity-60" aria-hidden="true" />
           <p className="text-sm">{emptyMessage ?? m.issues_list_empty()}</p>
         </div>
-      </div>
+      </StaticCard>
     )
   }
 
@@ -125,7 +134,7 @@ export function IssuesListTable({
   return (
     <div className="relative">
       <IssueListRootDropZone visible={showRootDropZone} />
-      <Table>
+      <Table containerClassName={tableContainerClassName}>
         <TableHeader>
           <TableRow className="bg-muted hover:bg-muted">
             <TableHead className="w-36 px-4">

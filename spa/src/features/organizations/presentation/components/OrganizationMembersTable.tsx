@@ -1,18 +1,19 @@
 import * as React from "react"
 import { Loader2, Trash2 } from "lucide-react"
+import { generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import {
-  AvatarFallback,
+  AppAvatar,
   Badge,
   Button,
   Checkbox,
   FormattedDateTime,
-  PrimitiveAvatar,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StaticCard,
   Table,
   TableBody,
   TableCell,
@@ -24,7 +25,6 @@ import type {
   OrganizationMember,
   OrganizationRoleValue,
 } from "../../domain/models/organization"
-import { generateOrganizationAcronym } from "../../domain/services/organization-filtering"
 import {
   canChangeOrganizationMemberRole,
   canRemoveOrganizationMember,
@@ -175,9 +175,9 @@ export function OrganizationMembersTable({
 
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border py-12 text-center text-muted-foreground">
+      <StaticCard className="py-12 text-center text-muted-foreground">
         <p>{m.org_members_empty()}</p>
-      </div>
+      </StaticCard>
     )
   }
 
@@ -187,7 +187,7 @@ export function OrganizationMembersTable({
         <div
           role="region"
           aria-label={formatSelectedCount(effectiveSelectedIds.size)}
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground"
         >
           <span className="text-sm font-medium">
             {formatSelectedCount(effectiveSelectedIds.size)}
@@ -236,7 +236,7 @@ export function OrganizationMembersTable({
         </div>
       )}
 
-      <Table>
+      <Table containerClassName="rounded-xl bg-card text-card-foreground">
         <TableHeader>
           <TableRow>
             {!readOnly && (
@@ -274,9 +274,7 @@ export function OrganizationMembersTable({
             const canRemove =
               !readOnly && canRemoveOrganizationMember(entry, currentUserId)
             const isUpdating = updatingIds.has(entry.id)
-            const initials =
-              generateOrganizationAcronym(displayName) ||
-              displayName.slice(0, 1).toUpperCase()
+            const initials = generateUserInitials(entry.member)
 
             return (
               <TableRow
@@ -307,9 +305,11 @@ export function OrganizationMembersTable({
                 )}
                 <TableCell>
                   <div className="flex items-center gap-2.5">
-                    <PrimitiveAvatar size="sm">
-                      <AvatarFallback>{initials}</AvatarFallback>
-                    </PrimitiveAvatar>
+                    <AppAvatar
+                      initials={initials}
+                      size="medium"
+                      ariaLabel={displayName}
+                    />
                     <span className="font-medium">
                       {displayName}
                       {isCurrentUser && (

@@ -16,13 +16,14 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
   InteractiveCard,
   InteractiveCardContent,
   InteractiveCardHeader,
   InteractiveCardLink,
   PageHeader,
+  StaticCard,
+  SummaryCard,
 } from "@/shared/ui"
 import type {
   OrganizationChatSummary,
@@ -219,80 +220,29 @@ export function OrganizationOverviewView({
 
       {/* Stats overview */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m.org_overview_stats_projects_title()}
-            </CardTitle>
-            <Activity
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            {projectsQuery.isLoading ? (
-              <div
-                className="h-8 w-16 animate-pulse rounded bg-muted"
-                aria-busy="true"
-              />
-            ) : (
-              <div className="text-2xl font-bold">{totalProjects}</div>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {m.org_overview_stats_projects_subtitle()}
-            </p>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title={m.org_overview_stats_projects_title()}
+          icon={<Activity className="size-4" />}
+          value={totalProjects}
+          description={m.org_overview_stats_projects_subtitle()}
+          isLoading={projectsQuery.isLoading}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m.org_overview_stats_members_title()}
-            </CardTitle>
-            <Users
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            {membersQuery.isLoading ? (
-              <div
-                className="h-8 w-16 animate-pulse rounded bg-muted"
-                aria-busy="true"
-              />
-            ) : (
-              <div className="text-2xl font-bold">{totalMembers}</div>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {m.org_overview_stats_members_subtitle()}
-            </p>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title={m.org_overview_stats_members_title()}
+          icon={<Users className="size-4" />}
+          value={totalMembers}
+          description={m.org_overview_stats_members_subtitle()}
+          isLoading={membersQuery.isLoading}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m.org_overview_stats_chats_title()}
-            </CardTitle>
-            <MessageSquare
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            {chatsQuery.isLoading ? (
-              <div
-                className="h-8 w-16 animate-pulse rounded bg-muted"
-                aria-busy="true"
-              />
-            ) : (
-              <div className="text-2xl font-bold">{recentChats.length}</div>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {m.org_overview_stats_chats_subtitle()}
-            </p>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title={m.org_overview_stats_chats_title()}
+          icon={<MessageSquare className="size-4" />}
+          value={recentChats.length}
+          description={m.org_overview_stats_chats_subtitle()}
+          isLoading={chatsQuery.isLoading}
+        />
       </div>
 
       {/* Recent projects */}
@@ -356,13 +306,13 @@ export function OrganizationOverviewView({
             ))}
           </div>
         ) : (
-          <Card>
+          <StaticCard>
             <CardContent className="flex flex-col items-center justify-center py-8">
               <p className="text-muted-foreground">
                 {m.org_overview_no_projects()}
               </p>
             </CardContent>
-          </Card>
+          </StaticCard>
         )}
       </section>
 
@@ -425,13 +375,13 @@ export function OrganizationOverviewView({
             ))}
           </div>
         ) : (
-          <Card>
+          <StaticCard>
             <CardContent className="flex flex-col items-center justify-center py-8">
               <p className="text-muted-foreground">
                 {m.org_overview_no_chats()}
               </p>
             </CardContent>
-          </Card>
+          </StaticCard>
         )}
       </section>
     </div>

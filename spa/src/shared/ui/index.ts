@@ -58,6 +58,8 @@ export {
   InteractiveCardHeader,
   InteractiveCardLink,
 } from "./interactive-card"
+export { StaticCard } from "./static-card"
+export { SummaryCard, type SummaryCardProps } from "./summary-card"
 export { Input } from "./input"
 export { Textarea } from "./textarea"
 export {

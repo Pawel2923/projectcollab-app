@@ -115,7 +115,7 @@ export function OrganizationChatsLayout({
   return (
     <ChatsWorkspaceContext.Provider value={workspaceContextValue}>
       <div className="mx-auto flex h-[calc(100dvh-9.5rem)] w-full max-w-screen-2xl flex-col p-3 md:h-[calc(100dvh-10.5rem)] md:p-4 lg:h-[calc(100dvh-5.25rem)] lg:p-6">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background md:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground md:flex-row">
           {/* Mobile chats bar + Sheet drawer */}
           <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 md:hidden">
             <Sheet open={isMobileSheetOpen} onOpenChange={setIsMobileSheetOpen}>

@@ -1,17 +1,18 @@
 import * as React from "react"
 import { Loader2Icon, Trash2Icon } from "lucide-react"
+import { generateUserInitials } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import {
-  AvatarFallback,
+  AppAvatar,
   Badge,
   Button,
   FormattedDateTime,
-  PrimitiveAvatar,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StaticCard,
   Table,
   TableBody,
   TableCell,
@@ -90,9 +91,9 @@ export function ProjectMembersTable({
 
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border py-12 text-center text-muted-foreground">
+      <StaticCard className="py-12 text-center text-muted-foreground">
         {m.project_settings_members_empty()}
-      </div>
+      </StaticCard>
     )
   }
 
@@ -115,7 +116,7 @@ export function ProjectMembersTable({
         </div>
       )}
 
-      <Table>
+      <Table containerClassName="rounded-xl bg-card text-card-foreground">
         <TableHeader>
           <TableRow>
             <TableHead>{m.project_settings_members_col_member()}</TableHead>
@@ -147,12 +148,12 @@ export function ProjectMembersTable({
             return (
               <TableRow key={member.id}>
                 <TableCell>
-                  <div className="flex items-center gap-2">
-                    <PrimitiveAvatar className="size-8">
-                      <AvatarFallback>
-                        {name.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </PrimitiveAvatar>
+                  <div className="flex items-center gap-2.5">
+                    <AppAvatar
+                      initials={generateUserInitials(member.member)}
+                      size="medium"
+                      ariaLabel={name}
+                    />
                     <span>
                       {name}
                       {isCurrentUser && (

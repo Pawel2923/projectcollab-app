@@ -27,4 +27,12 @@ describe("Button", () => {
     expect(html).toContain('href="/tasks"')
     expect(html).toContain(">Tasks</a>")
   })
+
+  it("uses a transparent resting background for circular icon buttons so they match any container surface", () => {
+    const html = renderToString(
+      <Button variant="circular" size="icon-sm" aria-label="Menu" />
+    )
+    expect(html).toContain("bg-transparent")
+    expect(html).not.toContain("bg-background")
+  })
 })

@@ -105,7 +105,7 @@ export function ChatMentionChip({
     "inline-flex items-baseline rounded px-1 py-0.5 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none",
     isOwnMessage
       ? "bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30"
-      : "bg-primary/15 text-primary hover:bg-primary/25 dark:bg-primary/25 dark:text-primary-foreground dark:hover:bg-primary/35"
+      : "bg-primary/15 text-dark-primary hover:bg-primary/25 dark:bg-primary/20 dark:hover:bg-primary/30"
   )
 
   const linkClassName = cn(baseClassName, "underline-offset-2 hover:underline")

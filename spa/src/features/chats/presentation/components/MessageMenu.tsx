@@ -43,7 +43,7 @@ export function MessageMenu({
             variant="circular"
             size="icon-sm"
             aria-label={m.chat_message_menu_aria_label()}
-            className="text-muted-foreground"
+            className="rounded-full text-muted-foreground"
           />
         }
       >

@@ -5,16 +5,21 @@ import { m } from "@/paraglide/messages"
 import { organizationKeys } from "../../application/organization-keys"
 import { OrganizationMembersView } from "./OrganizationMembersView"
 
-vi.mock("@/features/authentication", () => ({
-  useUserContext: () => ({
-    user: {
-      id: 42,
-      email: "owner@example.com",
-      username: "Owner",
-      roles: ["ROLE_USER"],
-    },
-  }),
-}))
+vi.mock("@/features/authentication", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/authentication")>()
+  return {
+    ...actual,
+    useUserContext: () => ({
+      user: {
+        id: 42,
+        email: "owner@example.com",
+        username: "Owner",
+        roles: ["ROLE_USER"],
+      },
+    }),
+  }
+})
 
 function createSeededQueryClient() {
   return new QueryClient({
