@@ -2,211 +2,367 @@
 
 namespace App\Service\Calendar;
 
-use ApiPlatform\Metadata\Exception\AccessDeniedException;
-use App\Entity\Issue;
 use App\Entity\IssueCalendarEvent;
-use App\Entity\User;
 use App\Entity\UserOAuth;
-use App\Repository\IssueCalendarEventRepository;
-use App\Repository\IssueRepository;
-use App\Repository\UserOAuthRepository;
-use App\Security\ProviderService;
-use App\Util\UrlManagerInterface;
-use DateMalformedStringException;
-use DateTime;
-use DateTimeImmutable;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
+use App\Exception\CalendarReauthRequiredException;
+use App\Exception\CalendarTransientException;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Throwable;
 
-class MicrosoftCalendarService extends CalendarService
+class MicrosoftCalendarService implements CalendarProviderClientInterface
 {
+    public const string PROVIDER_KEY = 'microsoft-entra-id';
+    public const int MAX_BATCH_SIZE = 20;
+
     public function __construct(
-        EntityManagerInterface                        $entityManager,
-        LoggerInterface                               $logger,
-        ProviderService                               $provider,
-        private readonly HttpClientInterface          $microsoftGraphClient,
-        private readonly UserOAuthRepository          $userOAuthRepository,
-        private readonly IssueCalendarEventRepository $issueCalendarEventRepository,
-        private readonly IssueRepository              $issueRepository,
-        private readonly UrlManagerInterface          $urlManager
-    )
-    {
-        parent::__construct($entityManager, $logger, $provider);
+        private readonly HttpClientInterface $microsoftGraphClient,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
-    /**
-     * @inheritDoc
-     * @param User $user
-     * @param Issue[] $issues
-     * @throws TransportExceptionInterface
-     * @throws ClientExceptionInterface
-     * @throws DecodingExceptionInterface
-     * @throws RedirectionExceptionInterface
-     * @throws ServerExceptionInterface|DateMalformedStringException
-     */
-    public function syncIssues(User $user, array $issues): void
+    public function getProviderKey(): string
     {
-        $userOAuth = $this->userOAuthRepository->findOneBy(['user' => $user, 'provider' => 'microsoft-entra-id']);
-        if (!$userOAuth) {
-            $this->logger->warning('MicrosoftCalendarService: User does not have OAuth');
-            throw new AccessDeniedException();
+        return self::PROVIDER_KEY;
+    }
+
+    public function upsertEvents(
+        UserOAuth $userOAuth,
+        string $accessToken,
+        array $operations,
+        bool $recreateMissing,
+    ): CalendarBatchResult {
+        if ($operations === []) {
+            return new CalendarBatchResult();
         }
 
-        if (!$this->validateTokens($userOAuth, 'microsoft-entra-id')) {
-            $this->logger->warning('MicrosoftCalendarService: User does not have valid OAuth tokens');
-            throw new AccessDeniedException();
-        }
+        $succeeded = [];
+        $removedMissing = [];
+        $failed = [];
+        $hasTransientFailures = false;
 
-        $chunks = $this->buildChunkedPayload($issues);
+        foreach (array_chunk($operations, self::MAX_BATCH_SIZE) as $chunk) {
+            $chunkMap = [];
+            $requests = [];
 
-        foreach ($chunks as $chunk) {
-            try {
-                $response = $this->microsoftGraphClient->request('POST', '$batch', [
-                    'auth_bearer' => $userOAuth->getAccessToken(),
-                    'json' => ['requests' => $chunk]
-                ]);
+            foreach ($chunk as $operation) {
+                $issueId = $operation->payload->issueId;
+                $chunkMap[$issueId] = $operation;
+                $existing = $operation->existingEvent;
+                $isUpdate = $existing instanceof IssueCalendarEvent && $existing->getExternalEventId() !== null && $existing->getExternalEventId() !== '';
 
-                $this->saveEventIdsFromResponse($response->toArray(), $userOAuth);
-            } catch (ClientExceptionInterface $e) {
-                $this->logger->error('MicrosoftCalendarService: Request failed', [
-                    'status' => $e->getResponse()->getStatusCode(),
-                    'content' => $e->getResponse()->getContent(false),
-                ]);
-                throw $e;
+                $requests[] = [
+                    'id' => (string) $issueId,
+                    'method' => $isUpdate ? 'PATCH' : 'POST',
+                    'url' => $isUpdate
+                        ? '/me/events/' . rawurlencode((string) $existing->getExternalEventId())
+                        : '/me/events',
+                    'headers' => [
+                        'Content-Type' => 'application/json',
+                    ],
+                    'body' => $this->buildMicrosoftEventBody($operation->payload, includeTransactionId: !$isUpdate),
+                ];
             }
-        }
 
-        $this->entityManager->flush();
-    }
+            $responses = $this->executeBatchRequest($accessToken, $requests);
 
-    /**
-     * Build batch payload and chunk it
-     * @param Issue[] $issues
-     * @return array
-     * @throws DateMalformedStringException
-     */
-    private function buildChunkedPayload(array $issues): array
-    {
-        $requests = [];
-
-        $existingEvents = $this->issueCalendarEventRepository->findBy(['issue' => $issues, 'provider' => 'microsoft-entra-id']);
-        $eventMap = [];
-        foreach ($existingEvents as $event) {
-            $eventMap[$event->getIssue()->getId()] = $event;
-        }
-
-        foreach ($issues as $issue) {
-            $isUpdate = isset($eventMap[$issue->getId()]);
-            /** @var IssueCalendarEvent|null $existingEvent */
-            $existingEvent = $isUpdate ? $eventMap[$issue->getId()] : null;
-
-            $requests[] = [
-                'id' => (string)$issue->getId(),
-                'method' => $isUpdate ? 'PATCH' : 'POST',
-                'url' => $isUpdate ? "/me/events/{$existingEvent->getExternalEventId()}" : '/me/events',
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                ],
-                'body' => $this->createMicrosoftEventBody($issue),
-            ];
-        }
-
-        return array_chunk($requests, 20);
-    }
-
-    /**
-     * Update issue event or create it
-     * @param array $results
-     * @param UserOAuth $userOAuth
-     * @return void
-     * @throws ClientExceptionInterface
-     * @throws DecodingExceptionInterface
-     * @throws RedirectionExceptionInterface
-     * @throws ServerExceptionInterface
-     * @throws TransportExceptionInterface
-     */
-    private function saveEventIdsFromResponse(array $results, UserOAuth $userOAuth): void
-    {
-        foreach ($results['responses'] as $response) {
-            $issueEvent = $this->issueCalendarEventRepository->findOneBy(['issue' => $response['id'], 'provider' => 'microsoft-entra-id']);
-            if (!$issueEvent) {
-                $issue = $this->issueRepository->find($response['id']);
-                if (!$issue) {
-                    $this->logger->warning('MicrosoftCalendarService: Issue not found');
-                    throw new NotFoundHttpException('Issue not found');
+            foreach ($responses as $item) {
+                if (!is_array($item)) {
+                    continue;
                 }
 
-                $issueEvent = new IssueCalendarEvent()
-                    ->setIssue($issue)
-                    ->setProvider('microsoft-entra-id')
-                    ->setExternalHtmlLink($response['body']['webLink']);
-            }
+                $issueId = (int) ($item['id'] ?? 0);
+                $status = (int) ($item['status'] ?? 0);
+                $body = is_array($item['body'] ?? null) ? $item['body'] : [];
+                $operation = $chunkMap[$issueId] ?? null;
 
-            if ($response['status'] === 404 || $response['status'] === 410) {
-                $this->logger->warning("MicrosoftCalendarService: Event for issue {$response['id']} not found on remote (404/410). Re-creating.");
-                $issue = $issueEvent->getIssue();
+                if ($operation === null) {
+                    continue;
+                }
 
-                try {
-                    $retryResponse = $this->microsoftGraphClient->request('POST', 'me/events', [
-                        'auth_bearer' => $userOAuth->getAccessToken(),
-                        'json' => $this->createMicrosoftEventBody($issue)
-                    ]);
+                if ($status === 401 || $status === 403) {
+                    $this->logAuthorizationFailure('upsert', $status, $body, ['issueId' => $issueId]);
+                    throw new CalendarReauthRequiredException(
+                        self::PROVIDER_KEY,
+                        'Microsoft Graph rejected authorization token.',
+                    );
+                }
 
-                    if ($retryResponse->getStatusCode() === 201) {
-                        $eventData = $retryResponse->toArray();
-                        $issueEvent->setExternalEventId($eventData['id'])
-                            ->setExternalHtmlLink($eventData['webLink'])
-                            ->setLastSyncedAt(new DateTimeImmutable());
-                        $this->logger->info("MicrosoftCalendarService: Successfully re-created event for issue {$issue->getId()}. Link: {$eventData['webLink']}");
+                if ($status === 404 || $status === 410) {
+                    if ($recreateMissing) {
+                        $recreated = $this->createSingleEvent($accessToken, $operation->payload);
+                        if ($recreated !== null) {
+                            $succeeded[] = $recreated;
+                            continue;
+                        }
+                        $failed[] = $issueId;
+                    } else {
+                        $removedMissing[] = $issueId;
                     }
-                } catch (Exception $e) {
-                    $this->logger->error("MicrosoftCalendarService: Failed to re-create event: " . $e->getMessage());
+                    continue;
                 }
-            } elseif ($response['status'] !== 200 && $response['status'] !== 201) {
-                $this->logger->warning("MicrosoftCalendarService: Unexpected status {$response['status']} for issue {$response['id']}. Body: " . json_encode($response['body'] ?? []));
+
+                if ($status === 200 || $status === 201) {
+                    $externalId = is_string($body['id'] ?? null) ? $body['id'] : '';
+                    if ($externalId === '') {
+                        $failed[] = $issueId;
+                        continue;
+                    }
+
+                    $webLink = is_string($body['webLink'] ?? null) ? $body['webLink'] : null;
+
+                    $succeeded[] = new CalendarUpsertSuccess(
+                        issueId: $issueId,
+                        externalEventId: $externalId,
+                        externalHtmlLink: $webLink,
+                        payloadHash: $operation->payload->payloadHash,
+                        externalTransactionId: $operation->payload->externalTransactionId,
+                    );
+                    continue;
+                }
+
+                if ($status === 429 || $status >= 500 || $status === 0) {
+                    $hasTransientFailures = true;
+                }
+
+                $this->logger->warning('MicrosoftCalendarService: Event upsert returned non-success status', [
+                    'issueId' => $issueId,
+                    'status' => $status,
+                ]);
+                $failed[] = $issueId;
             }
-
-            if ($response['status'] === 201 || $response['status'] === 200) {
-                $eventData = $response['body'];
-
-                $issueEvent->setExternalEventId($eventData['id'])
-                    ->setLastSyncedAt(new DateTimeImmutable());
-
-                $this->logger->debug('MicrosoftCalendarService: event data', ['eventData' => $eventData]);
-            }
-
-            $this->entityManager->persist($issueEvent);
         }
+
+        return new CalendarBatchResult(
+            succeeded: $succeeded,
+            removedMissingIssueIds: $removedMissing,
+            failedIssueIds: $failed,
+            hasTransientFailures: $hasTransientFailures,
+        );
+    }
+
+    public function deleteEvents(
+        UserOAuth $userOAuth,
+        string $accessToken,
+        array $events,
+    ): array {
+        if ($events === []) {
+            return [];
+        }
+
+        $deletedIds = [];
+
+        foreach (array_chunk($events, self::MAX_BATCH_SIZE) as $chunk) {
+            $requests = [];
+            foreach ($chunk as $calendarEvent) {
+                $rowId = $calendarEvent->getId();
+                $externalId = $calendarEvent->getExternalEventId();
+                if ($rowId === null || $externalId === null || $externalId === '') {
+                    continue;
+                }
+
+                $requests[] = [
+                    'id' => (string) $rowId,
+                    'method' => 'DELETE',
+                    'url' => '/me/events/' . rawurlencode($externalId),
+                ];
+            }
+
+            if ($requests === []) {
+                continue;
+            }
+
+            $responses = $this->executeBatchRequest($accessToken, $requests);
+
+            foreach ($responses as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                $rowId = (int) ($item['id'] ?? 0);
+                $status = (int) ($item['status'] ?? 0);
+
+                if ($status === 401 || $status === 403) {
+                    $itemBody = is_array($item['body'] ?? null) ? $item['body'] : [];
+                    $this->logAuthorizationFailure('delete', $status, $itemBody, ['calendarEventId' => $rowId]);
+                    throw new CalendarReauthRequiredException(
+                        self::PROVIDER_KEY,
+                        'Microsoft Graph rejected authorization token during delete.',
+                    );
+                }
+
+                if ($status === 200 || $status === 204 || $status === 404 || $status === 410) {
+                    $deletedIds[] = $rowId;
+                    continue;
+                }
+
+                $this->logger->warning('MicrosoftCalendarService: Failed deleting remote event', [
+                    'calendarEventId' => $rowId,
+                    'status' => $status,
+                ]);
+            }
+        }
+
+        return $deletedIds;
     }
 
     /**
-     * @throws DateMalformedStringException
+     * @return array<string, mixed>
      */
-    private function createMicrosoftEventBody(Issue $issue): array
+    public function buildMicrosoftEventBody(CalendarEventPayload $payload, bool $includeTransactionId): array
     {
-        return [
-            'subject' => "{$issue->getKey()} - {$issue->getTitle()}",
+        $escapedDescription = nl2br(
+            htmlspecialchars($payload->plainDescription, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            false,
+        );
+        $escapedUrl = htmlspecialchars($payload->issueUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        $htmlParts = [];
+        if ($escapedDescription !== '') {
+            $htmlParts[] = $escapedDescription;
+        }
+        $htmlParts[] = sprintf('<a href="%s">Open in ProjectCollab</a>', $escapedUrl);
+
+        $body = [
+            'subject' => $payload->summary,
             'isAllDay' => true,
             'start' => [
-                'dateTime' => $issue->getStartDate()->format('Y-m-d\T00:00:00'),
+                'dateTime' => $payload->startDateYmd . 'T00:00:00',
                 'timeZone' => 'UTC',
             ],
             'end' => [
-                'dateTime' => DateTime::createFromInterface($issue->getEndDate())->modify('+1 day')->format('Y-m-d\T00:00:00'),
+                'dateTime' => $payload->endDateExclusiveYmd . 'T00:00:00',
                 'timeZone' => 'UTC',
             ],
             'body' => [
                 'contentType' => 'HTML',
-                'content' => "{$issue->getDescription()}<br/><a href='{$this->urlManager->getFrontendUrl()}/organizations/{$issue->getProject()->getOrganization()->getId()}/projects/{$issue->getProject()->getId()}/issues/{$issue->getId()}'>Przejdź do zadania</a>",
-            ]
+                'content' => implode('<br/><br/>', $htmlParts),
+            ],
         ];
+
+        if ($includeTransactionId) {
+            $body['transactionId'] = $payload->externalTransactionId;
+        }
+
+        return $body;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $requests
+     * @return list<mixed>
+     */
+    private function executeBatchRequest(string $accessToken, array $requests): array
+    {
+        try {
+            $response = $this->microsoftGraphClient->request('POST', '$batch', [
+                'auth_bearer' => $accessToken,
+                'json' => ['requests' => $requests],
+            ]);
+
+            $payload = $response->toArray();
+
+            return is_array($payload['responses'] ?? null) ? array_values($payload['responses']) : [];
+        } catch (HttpExceptionInterface $exception) {
+            $status = $exception->getResponse()->getStatusCode();
+            if ($status === 401 || $status === 403) {
+                $decoded = json_decode($exception->getResponse()->getContent(false), true);
+                $this->logAuthorizationFailure('batch', $status, is_array($decoded) ? $decoded : []);
+                throw new CalendarReauthRequiredException(
+                    self::PROVIDER_KEY,
+                    'Microsoft Graph batch request unauthorized.',
+                    $exception,
+                );
+            }
+
+            throw new CalendarTransientException(
+                self::PROVIDER_KEY,
+                'Microsoft Graph batch request failed with HTTP ' . $status,
+                $status,
+                $exception,
+            );
+        } catch (TransportExceptionInterface|Throwable $exception) {
+            throw new CalendarTransientException(
+                self::PROVIDER_KEY,
+                'Microsoft Graph batch transport failed: ' . $exception->getMessage(),
+                503,
+                $exception,
+            );
+        }
+    }
+
+    private function createSingleEvent(string $accessToken, CalendarEventPayload $payload): ?CalendarUpsertSuccess
+    {
+        try {
+            $response = $this->microsoftGraphClient->request('POST', 'me/events', [
+                'auth_bearer' => $accessToken,
+                'json' => $this->buildMicrosoftEventBody($payload, includeTransactionId: true),
+            ]);
+
+            if ($response->getStatusCode() !== 201 && $response->getStatusCode() !== 200) {
+                return null;
+            }
+
+            $eventData = $response->toArray();
+            $externalId = is_string($eventData['id'] ?? null) ? $eventData['id'] : '';
+            if ($externalId === '') {
+                return null;
+            }
+
+            return new CalendarUpsertSuccess(
+                issueId: $payload->issueId,
+                externalEventId: $externalId,
+                externalHtmlLink: is_string($eventData['webLink'] ?? null) ? $eventData['webLink'] : null,
+                payloadHash: $payload->payloadHash,
+                externalTransactionId: $payload->externalTransactionId,
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $status = $exception->getResponse()->getStatusCode();
+            if ($status === 401 || $status === 403) {
+                $decoded = json_decode($exception->getResponse()->getContent(false), true);
+                $this->logAuthorizationFailure('recreate', $status, is_array($decoded) ? $decoded : [], ['issueId' => $payload->issueId]);
+                throw new CalendarReauthRequiredException(
+                    self::PROVIDER_KEY,
+                    'Microsoft Graph rejected token while re-creating event.',
+                    $exception,
+                );
+            }
+
+            $this->logger->warning('MicrosoftCalendarService: Failed to re-create missing event', [
+                'issueId' => $payload->issueId,
+                'status' => $status,
+            ]);
+
+            return null;
+        } catch (Throwable $exception) {
+            $this->logger->warning('MicrosoftCalendarService: Unexpected error re-creating event', [
+                'issueId' => $payload->issueId,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @param array<string, mixed> $context
+     */
+    private function logAuthorizationFailure(string $operation, int $status, array $body, array $context = []): void
+    {
+        $errorObj = is_array($body['error'] ?? null) ? $body['error'] : null;
+        $graphCode = is_string($errorObj['code'] ?? null) ? $errorObj['code'] : null;
+        $graphMessage = is_string($errorObj['message'] ?? null) ? $errorObj['message'] : null;
+
+        $this->logger->warning('MicrosoftCalendarService: Graph authorization/mailbox failure', array_merge($context, [
+            'operation' => $operation,
+            'status' => $status,
+            'graphErrorCode' => $graphCode,
+            'graphErrorMessage' => $graphMessage,
+            'hint' => ($status === 401 && $graphCode === null && $graphMessage === null)
+                ? 'Empty 401 response from Exchange/Graph often indicates the signed-in Entra account has no Exchange Online mailbox (e.g. #EXT# guest or single-tenant config instead of common).'
+                : null,
+        ]));
     }
 }

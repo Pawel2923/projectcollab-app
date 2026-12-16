@@ -1,2 +1,12 @@
 gesdinet_jwt_refresh_token:
     refresh_token_class: App\Entity\RefreshToken
+    # Cookie settings for the refresh token.
+    # The bundle's built-in RequestCookieExtractor reads refresh_token from cookies.
+    cookie:
+        enabled: true
+        same_site: lax
+        path: /core-api/auth
+        domain: '%env(COOKIE_DOMAIN)%'
+        http_only: true
+        secure: true
+        remove_token_from_body: true

@@ -1,0 +1,25 @@
+reports:
+    types:
+        activity: 'Aktywność'
+        progress: 'Postęp'
+        time: 'Czas pracy'
+    meta:
+        report: 'Raport'
+        project: 'Projekt'
+        generated_at: 'Data wygenerowania'
+        date_range: 'Zakres'
+        no_data: 'Brak danych do wyświetlenia dla wybranych kryteriów.'
+    columns:
+        key: 'Klucz'
+        title: 'Tytuł'
+        status: 'Status'
+        updated_at: 'Data aktualizacji'
+        sprint: 'Sprint'
+        goal: 'Cel'
+        end_date: 'Data zakończenia'
+        estimated_min: 'Szacowany (min)'
+        logged_min: 'Zalogowany (min)'
+    summary:
+        total_logged_time: 'Całkowity czas zalogowany'
+        unit_min: 'min'
+        unit_hours: 'h'

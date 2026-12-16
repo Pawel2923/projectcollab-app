@@ -37,6 +37,11 @@ services:
     decorates: 'api_platform.openapi.factory'
     arguments:
       - '@App\OpenApi\DocsFactory.inner'
+
+  App\Serializer\Iso8601UtcDateTimeNormalizer:
+    decorates: 'serializer.normalizer.datetime'
+    arguments:
+      - '@App\Serializer\Iso8601UtcDateTimeNormalizer.inner'
   
   # Issue filters
   issue.order_filter:
@@ -97,15 +102,6 @@ services:
         estimated: ~
         loggedTime: ~
     tags: ['api_platform.filter']
-  
-  # User filters
-  user.search_filter:
-    parent: 'api_platform.doctrine.orm.search_filter'
-    arguments:
-      $properties:
-        email: 'partial'
-        username: 'partial'
-    tags: ['api_platform.filter']
 
   # Microsoft Graph Client
   microsoft.graph.client:
@@ -125,4 +121,20 @@ services:
     tags:
       - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccess }
     arguments:
-      $mercureSecret: '%env(MERCURE_JWT_SECRET)%'
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  App\Controller\LogoutController:
+    arguments:
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  _instanceof:
+    App\Security\OAuth\OAuthProviderHandlerInterface:
+      tags: ['app.oauth_provider_handler']
+
+  App\Security\OAuth\OAuthStateManager:
+    arguments:
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  App\Security\OAuthAuthenticator:
+    arguments:
+      $authenticationSuccessHandler: '@lexik_jwt_authentication.handler.authentication_success'

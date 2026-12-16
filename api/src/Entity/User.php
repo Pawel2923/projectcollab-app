@@ -5,7 +5,6 @@ namespace App\Entity;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
-use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
@@ -13,6 +12,7 @@ use App\Repository\UserRepository;
 use App\State\Auth\CurrentUserProvider;
 use App\State\Auth\UserCreateProcessor;
 use App\State\Auth\UserPasswordProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -30,10 +30,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new GetCollection(
-            filters: ['user.search_filter']
+        new Get(
+            requirements: ['id' => '\\d+'],
+            security: "is_granted('ROLE_ADMIN') or object == user",
         ),
-        new Get(requirements: ['id' => '\\d+']),
         new Get(
             uriTemplate: '/users/me',
             provider: CurrentUserProvider::class,
@@ -42,9 +42,17 @@ use Symfony\Component\Validator\Constraints as Assert;
             validationContext: ['groups' => ['Default', 'user:create']],
             processor: UserCreateProcessor::class,
         ),
-        new Put(processor: UserPasswordProcessor::class),
-        new Patch(processor: UserPasswordProcessor::class),
-        new Delete(),
+        new Put(
+            security: "is_granted('ROLE_ADMIN') or object == user",
+            processor: UserPasswordProcessor::class,
+        ),
+        new Patch(
+            security: "is_granted('ROLE_ADMIN') or object == user",
+            processor: UserPasswordProcessor::class,
+        ),
+        new Delete(
+            security: "is_granted('ROLE_ADMIN')",
+        ),
     ],
     normalizationContext: ['groups' => ['user:read']],
     denormalizationContext: ['groups' => ['user:create', 'user:update']],
@@ -55,7 +63,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['user:read', 'message:read', 'chat:read', 'organizationMember:read', 'project:read'])]
+    #[Groups(['user:read', 'issue:read', 'comment:read', 'message:read', 'chat:read', 'organizationMember:read', 'projectMember:read', 'project:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
@@ -89,6 +97,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\NotBlank(groups: ['user:create'])]
     #[Assert\NotCompromisedPassword(groups: ['user:create', 'user:update'])]
     private ?string $plainPassword = null;
+
+    #[Groups(['user:create'])]
+    private ?string $locale = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['user:read'])]
@@ -221,6 +232,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?string $locale): static
+    {
+        $this->locale = $locale;
+
+        return $this;
+    }
+
     /**
      * @see UserInterface
      */
@@ -237,7 +260,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setRegisteredAt(): void
     {
         if ($this->registeredAt === null) {
-            $this->registeredAt = new DateTimeImmutable();
+            $this->registeredAt = UtcDateTime::now();
         }
     }
 

@@ -16,12 +16,15 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\MessageRepository;
 use App\State\Message\MessageCreateProcessor;
 use App\State\Message\MessageUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
+use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: MessageRepository::class)]
 #[ApiResource(
@@ -65,6 +68,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\HasLifecycleCallbacks]
 class Message
 {
+    public const string SYSTEM_MEMBER_JOINED = 'member_joined';
+    public const string SYSTEM_MEMBER_REMOVED = 'member_removed';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -81,9 +87,14 @@ class Message
     private ?Chat $chat = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     #[Groups(['message:read'])]
     private ?ChatMember $sender = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['message:read'])]
+    private ?User $senderUser = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['message:read'])]
@@ -96,6 +107,17 @@ class Message
     #[ORM\Column]
     #[Groups(['message:read', 'message:update'])]
     private bool $isDeleted = false;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    #[Groups(['message:read'])]
+    private ?string $systemType = null;
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    #[Groups(['message:read'])]
+    private ?array $systemPayload = null;
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'replies')]
     #[Groups(['message:read', 'message:create'])]
@@ -150,6 +172,21 @@ class Message
     public function setSender(?ChatMember $sender): static
     {
         $this->sender = $sender;
+        if ($sender?->getMember() !== null) {
+            $this->senderUser = $sender->getMember();
+        }
+
+        return $this;
+    }
+
+    public function getSenderUser(): ?User
+    {
+        return $this->senderUser;
+    }
+
+    public function setSenderUser(?User $senderUser): static
+    {
+        $this->senderUser = $senderUser;
 
         return $this;
     }
@@ -159,9 +196,9 @@ class Message
         return $this->createdAt;
     }
 
-    public function setCreatedAt(DateTimeImmutable $createdAt): static
+    public function setCreatedAt(DateTimeInterface $createdAt): static
     {
-        $this->createdAt = $createdAt;
+        $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
@@ -171,13 +208,19 @@ class Message
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeImmutable $updatedAt): static
+    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }
 
+    public function getIsDeleted(): bool
+    {
+        return $this->isDeleted;
+    }
+
+    #[Ignore]
     public function isDeleted(): ?bool
     {
         return $this->isDeleted;
@@ -186,6 +229,36 @@ class Message
     public function setIsDeleted(bool $isDeleted): static
     {
         $this->isDeleted = $isDeleted;
+
+        return $this;
+    }
+
+    public function getSystemType(): ?string
+    {
+        return $this->systemType;
+    }
+
+    public function setSystemType(?string $systemType): static
+    {
+        $this->systemType = $systemType;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getSystemPayload(): ?array
+    {
+        return $this->systemPayload;
+    }
+
+    /**
+     * @param array<string, mixed>|null $systemPayload
+     */
+    public function setSystemPayload(?array $systemPayload): static
+    {
+        $this->systemPayload = $systemPayload;
 
         return $this;
     }
@@ -236,7 +309,7 @@ class Message
     public function setCreatedAtValue(): void
     {
         if ($this->createdAt === null) {
-            $this->createdAt = new DateTimeImmutable();
+            $this->createdAt = UtcDateTime::now();
         }
     }
 }

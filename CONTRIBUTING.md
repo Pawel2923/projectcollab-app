@@ -16,33 +16,33 @@ We expect all contributors to maintain a respectful, inclusive, and professional
 
 ## Running Commands & Docker Workflow
 
-The development environment is orchestrated with Docker Compose to provide consistent dependencies across the stack. A `Makefile` is included to provide convenient aliases for running commands inside the containers.
+The development environment is orchestrated with Docker Compose to provide consistent dependencies across the stack.
 
 > [!NOTE]
 > **Container Execution & Service Restarts**
 > 
-> - **Routine development commands** (e.g. tests, linters, Doctrine schema validation) are executed inside running containers using either the provided `make` targets or `docker compose exec`:
+> - **Routine development commands** (e.g. tests, linters, Doctrine schema validation) are executed inside running containers using `docker compose exec`:
 >   ```bash
->   # Using Make:
->   make check               # Run all frontend and backend quality checks
->   make frontend-dev-check  # Frontend checks
->   make db-validate         # Backend Doctrine schema validation
->   make api-test            # Backend PHPUnit tests
+>   # SPA checks
+>   docker compose exec spa pnpm dev-check
 >
->   # Or using docker compose exec directly:
->   docker compose exec frontend pnpm dev-check
+>   # Backend checks
 >   docker compose exec api php bin/console doctrine:schema:validate
 >   docker compose exec api bin/phpunit
 >   ```
+> - **Cleanup & maintenance:** When you need to tear down containers or reset volumes:
+>   ```bash
+>   docker compose down
+>   # Or to remove persistent volumes as well:
+>   docker compose down -v
+>   ```
 > - **Dependency & package management:** Because the development services (`pnpm dev`, FrankenPHP server) run continuously, simply executing package installation commands inside a running container is often not enough. If new packages are added or dependencies change (e.g., `pnpm add`, `composer require`), the affected container needs to be restarted or rebuilt to properly reflect changes in the running server:
 >   ```bash
->   # Restart service to apply dependency changes (via Make or Docker Compose)
->   make restart c=frontend
->   # Or: docker compose restart frontend
+>   # Restart service to apply dependency changes
+>   docker compose restart spa
 >
 >   # Or rebuild if Docker configuration or base dependencies changed
->   make up
->   # Or: docker compose up --build -d
+>   docker compose up --build -d
 >   ```
 
 ---
@@ -56,7 +56,6 @@ The development environment is orchestrated with Docker Compose to provide consi
 - [Docker](https://www.docker.com/) (and Docker Compose v2)
 - [Node.js (version 22 or newer)](https://nodejs.org/en/download)
 - [Git](https://git-scm.com/)
-- [GNU Make](https://www.gnu.org/software/make/) (optional, for convenience commands)
 
 **Environment Setup**
 
@@ -65,16 +64,6 @@ Configure the required environment variables in the `.env` file in the main proj
 ---
 
 ### Setup Instructions
-
-#### Quick Setup (Automated)
-
-Run:
-```bash
-make init
-```
-This automatically sets up `.env` from `.env.example` (if missing), builds and starts containers with `--wait`, and generates the JWT keypair.
-
-#### Manual Step-by-Step Setup
 
 1. **Clone the repository:**
    ```bash
@@ -85,25 +74,21 @@ This automatically sets up `.env` from `.env.example` (if missing), builds and s
 2. **Copy environment variables:**
    ```bash
    cp .env.example .env
-   # Or: make env
    ```
 
 3. **Build and run the application:**
    ```bash
    docker compose up --build --wait
-   # Or: make up
    ```
 
 4. **Generate JWT keys:**
    ```bash
    docker compose exec api php bin/console lexik:jwt:generate-keypair
-   # Or: make jwt-keys
    ```
 
 5. **Stop the application:**
    ```bash
    docker compose stop
-   # Or: make stop
    ```
 
 > [!NOTE]
@@ -114,15 +99,8 @@ This automatically sets up `.env` from `.env.example` (if missing), builds and s
 #### Loading sample data into the application (do not use in production):
 
 ```bash
-make db-fixtures
-# Or: docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
+docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
 ```
-
----
-
-### Remote Development Support
-
-ProjectCollab supports developing on a remote server with Docker while writing code, testing, and debugging directly from your local IDE (PhpStorm, Visual Studio Code, or any SSH/Dev Container compatible IDE). See the [README](README.md#remote-development-support) for prerequisites.
 
 ---
 
@@ -133,9 +111,9 @@ Branch naming conventions are flexible and not strictly enforced, but we recomme
 * `feat/` – New feature (e.g., `feat/kanban-filter`)
 * `fix/` – Bug fix (e.g., `fix/jwt-refresh-token`)
 * `docs/` – Documentation updates (e.g., `docs/contributing-guide`)
-* `refactor/` – Code refactoring without changing functionality (e.g., `refactor/server-actions`)
+* `refactor/` – Code refactoring without changing functionality (e.g., `refactor/chat-mentions`)
 * `test/` – Adding or updating tests (e.g., `test/task-service`)
-* `chore/` – Tooling or dependency maintenance (e.g., `chore/bump-next`)
+* `chore/` – Tooling or dependency maintenance (e.g., `chore/bump-vite`)
 
 ### Commit Messages
 The [Conventional Commits](https://www.conventionalcommits.org/) standard is **strictly required**. Structure your commits as follows:
@@ -145,78 +123,57 @@ The [Conventional Commits](https://www.conventionalcommits.org/) standard is **s
 [optional body]
 ```
 
-> [!NOTE]
-> The `scope` is optional. Both scoped (e.g., `feat(frontend): add filter drawer to kanban board`) and unscoped (e.g., `feat: add filter drawer to kanban board`) commits are valid.
-
 * **Examples:**
   * `feat: add filter drawer to kanban board`
-  * `feat(frontend): add filter drawer to kanban board`
+  * `feat(spa): add filter drawer to kanban board`
   * `fix: correct user authorization check on sprint creation`
   * `fix(api): correct user authorization check on sprint creation`
   * `docs: update setup instructions in README`
 
 ---
 
-## Frontend Architecture & Coding Standards (`/frontend`)
+## Frontend Architecture & Coding Standards (`/spa`)
 
-The frontend application is built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS**, **`shadcn/ui`**, **`react-hook-form`**, and **Zod**.
+The SPA application is built with **React 19**, **Vite**, **TanStack Router**, **TanStack Query**, **Tailwind CSS**, **`shadcn/ui` (Base UI)**, **`react-hook-form`**, and **Zod**, organized by Domain-Driven Design bounded contexts under `spa/src/features/`.
 
 ### Architectural Rules
 
 1. **Form Management & Validation:**
    * **Client-First Validation:** Validate form inputs on the client side first using Zod schemas with `react-hook-form` (via `@hookform/resolvers/zod`). This ensures instantaneous user feedback without unnecessary network roundtrips.
-   * **Selective Server Action Usage:** Not all form changes or interactions need to call the backend. Handle client-only UI states and local updates directly on the client. Use Server Actions only when mutating data or interacting with the Symfony backend API.
-   * **Server Action Integration:** When a form communicates with the backend, invoke the Server Action after client-side validation passes. Server Actions perform secondary server-side validation and securely proxy requests to Symfony API Platform.
-   * **UI Feedback & Pending States:** Honor loading and pending states during submission (`isSubmitting` from `react-hook-form` or `isPending` from `useActionState` / transitions). Disable input fields and show loading indicators on buttons during submission.
+   * **UI Feedback & Pending States:** Honor loading and pending states during submission (`isSubmitting` from `react-hook-form` or TanStack Query mutation pending state). Disable input fields and show loading indicators on buttons during submission.
+   * **API Platform Merge Patch:** When sending `PATCH` requests to API Platform, include header: `Content-Type: application/merge-patch+json`.
 
-2. **Server Action Pattern:**
-   When a Server Action is required, it must follow the project's standard blueprint:
-   * Accept `(_prevState: unknown, formData: FormData | { ... })` and return `Promise<ActionResult<T>>`.
-   * Validate parameters with Zod schemas. On validation failure, return:
-     ```typescript
-     { ok: false, code: "VALIDATION_ERROR", status: 400, errors: z.treeifyError(validated.error) }
-     ```
-   * Fetch/refresh authentication tokens via `getOrRefreshAccessToken(nextApiUrl)`.
-   * When sending `PATCH` requests to API Platform, include header: `Content-Type: application/merge-patch+json`.
-   * Wrap calls with `handleApiError(error, "Action Context Description")`.
-
-3. **Type Safety & Component Structure:**
+2. **Type Safety & Component Structure:**
    * Use strict TypeScript. Never use `any`.
-   * When an ID or entity-scoped parameter is required (e.g., `organizationId`), include it in the form registration or submission payload.
+   * Follow the bounded-context layer boundaries (`domain/`, `application/`, `infrastructure/`, `presentation/`) defined in [`AGENTS.md`](AGENTS.md).
    * Prefer `shadcn/ui` layout primitives (`Card`, `CardHeader`, `CardTitle`, `CardContent`, `CardFooter`).
 
 ### Quality & Testing Commands (Run inside Container)
 
-You can run individual checks or use `make check` to run the entire test and quality pipeline.
-
 ```bash
-# Run full development check (type-check, lint, format, and test)
-make frontend-dev-check
-# Or: docker compose exec frontend pnpm dev-check
+# Run full development check (i18n, typecheck, lint, format, and tests)
+docker compose exec spa pnpm dev-check
 
 # Type check TypeScript
-make frontend-check-types
-# Or: docker compose exec frontend pnpm check-types
+docker compose exec spa pnpm typecheck
 
 # Lint code
-make frontend-lint
-# Or: docker compose exec frontend pnpm lint
-
-# Fix linting issues automatically
-make frontend-lint-fix
-# Or: docker compose exec frontend pnpm lint:fix
+docker compose exec spa pnpm lint
 
 # Format check with Prettier
-make frontend-format-check
-# Or: docker compose exec frontend pnpm format-check
+docker compose exec spa pnpm format:check
 
 # Auto-format files
-make frontend-format
-# Or: docker compose exec frontend pnpm format
+docker compose exec spa pnpm format
 
-# Run unit / component tests
-make frontend-test
-# Or: docker compose exec frontend pnpm test
+# Run unit / domain tests
+docker compose exec spa pnpm test
+
+# Build static SPA application
+docker compose exec spa pnpm build
+
+# Open a shell inside the spa container
+docker compose exec spa sh
 ```
 
 ---
@@ -234,11 +191,8 @@ The backend API is built with **Symfony 7.3**, **API Platform 4.2**, **PHP 8.4+*
 2. **Database & Migrations:**
    * Never modify the database schema directly. Always generate Doctrine migrations:
      ```bash
-     make db-migration
-     # Or: docker compose exec api php bin/console make:migration
-
-     make db-migrate
-     # Or: docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
+     docker compose exec api php bin/console make:migration
+     docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
      ```
 
 3. **Code Quality Standards:**
@@ -249,20 +203,31 @@ The backend API is built with **Symfony 7.3**, **API Platform 4.2**, **PHP 8.4+*
 
 ```bash
 # Validate Doctrine schema mapping
-make db-validate
-# Or: docker compose exec api php bin/console doctrine:schema:validate
+docker compose exec api php bin/console doctrine:schema:validate
 
 # Format code with PHP-CS-Fixer
-make api-cs-fix
-# Or: docker compose exec api vendor/bin/php-cs-fixer fix
+docker compose exec api vendor/bin/php-cs-fixer fix
 
 # Check code formatting with PHP-CS-Fixer
-make api-cs-check
-# Or: docker compose exec api vendor/bin/php-cs-fixer check
+docker compose exec api vendor/bin/php-cs-fixer check
 
 # Run PHPUnit tests
-make api-test
-# Or: docker compose exec api bin/phpunit
+docker compose exec api bin/phpunit
+
+# Open a shell inside the api container
+docker compose exec api bash
+
+# Clear Symfony cache
+docker compose exec api php bin/console cache:clear
+
+# Run any Symfony console command
+docker compose exec api php bin/console cache:clear
+
+# Reset database (drop, recreate, migrate, load fixtures)
+docker compose exec api php bin/console doctrine:database:drop --if-exists --force
+docker compose exec api php bin/console doctrine:database:create --if-not-exists
+docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
+docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
 ```
 
 ---
@@ -271,8 +236,8 @@ make api-test
 
 Before submitting a Pull Request, ensure that:
 
-- [ ] All code runs cleanly inside Docker containers (`make up` or `docker compose up --build`).
-- [ ] Quality checks pass: `make check` (or individually: `make frontend-dev-check`, `make db-validate`, `make api-test`).
+- [ ] All code runs cleanly inside Docker containers (`docker compose up --build`).
+- [ ] Quality checks pass (individually: `docker compose exec spa pnpm dev-check`, `docker compose exec api php bin/console doctrine:schema:validate`, `docker compose exec api bin/phpunit`).
 - [ ] Code adheres to the architectural rules in [`AGENTS.md`](AGENTS.md).
 - [ ] Commits follow Conventional Commits formatting.
 - [ ] PR title and description clearly explain the problem solved, changes made, and testing steps.

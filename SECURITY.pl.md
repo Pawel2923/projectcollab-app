@@ -46,7 +46,6 @@ Podczas wdrażania ProjectCollab w środowisku produkcyjnym (zobacz [Instrukcja 
   * `JWT_PASSPHRASE`
   * `POSTGRES_PASSWORD`
   * `CADDY_MERCURE_JWT_SECRET`
-  * `AUTH_SECRET`
 * **Nie publikuj sekretów:** Pliki `.env` oraz `.env.prod.local` zawierające produkcyjne dane uwierzytelniające nie powinny być dodawane do systemu kontroli wersji (Git).
 
 ### 2. Kontrola Sieci i CORS
@@ -55,7 +54,7 @@ Podczas wdrażania ProjectCollab w środowisku produkcyjnym (zobacz [Instrukcja 
 
 ### 3. Konfiguracja HTTPS / TLS
 * **Wymuś TLS:** Zawsze konfiguruj `SERVER_NAME` z prefiksem `https://` w środowisku produkcyjnym, aby Caddy mógł automatycznie wygenerować i wymusić certyfikaty TLS.
-* **Bezpieczne pliki cookie (Secure Cookies):** Na produkcji upewnij się, że pliki cookie używane do zarządzania sesją (NextAuth / JWT) mają włączone atrybuty bezpieczeństwa (`Secure`, `HttpOnly`, `SameSite=Lax` lub `Strict`).
+* **Bezpieczne pliki cookie (Secure Cookies):** Na produkcji upewnij się, że pliki cookie używane do zarządzania sesją (JWT) mają włączone atrybuty bezpieczeństwa (`Secure`, `HttpOnly`, `SameSite=Lax` lub `Strict`).
 
 ### 4. Bezpieczeństwo Kluczy JWT
 * Upewnij się, że klucz prywatny (`config/jwt/private.pem`) wygenerowany za pomocą polecenia `docker compose exec api php bin/console lexik:jwt:generate-keypair` ma ograniczone uprawnienia odczytu w systemie hosta, uniemożliwiające dostęp niepowołanym użytkownikom.

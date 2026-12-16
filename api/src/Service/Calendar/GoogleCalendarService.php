@@ -2,235 +2,368 @@
 
 namespace App\Service\Calendar;
 
-use ApiPlatform\Metadata\Exception\AccessDeniedException;
-use App\Entity\Issue;
 use App\Entity\IssueCalendarEvent;
-use App\Entity\User;
-use App\Repository\IssueCalendarEventRepository;
-use App\Repository\IssueRepository;
-use App\Repository\UserOAuthRepository;
-use App\Security\ProviderService;
-use App\Util\UrlManagerInterface;
-use DateMalformedStringException;
-use DateTime;
-use DateTimeImmutable;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Entity\UserOAuth;
+use App\Exception\CalendarReauthRequiredException;
+use App\Exception\CalendarTransientException;
 use Google\Client;
 use Google\Service\Calendar;
-use Google\Service\Exception;
+use Google\Service\Calendar\Event;
+use Google\Service\Calendar\EventDateTime;
+use Google\Service\Calendar\EventExtendedProperties;
+use Google\Service\Calendar\EventSource;
 use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
-class GoogleCalendarService extends CalendarService
+class GoogleCalendarService implements CalendarProviderClientInterface
 {
+    public const string PROVIDER_KEY = 'google';
+    public const int MAX_BATCH_SIZE = 50;
+
     public function __construct(
-        EntityManagerInterface                        $entityManager,
-        LoggerInterface                               $logger,
-        ProviderService                               $provider,
-        private readonly UserOAuthRepository          $userOAuthRepository,
-        private readonly IssueRepository              $issueRepository,
-        private readonly IssueCalendarEventRepository $issueCalendarEventRepository,
-        private readonly Client                       $googleClient,
-        private readonly UrlManagerInterface          $urlManager,
-    )
-    {
-        parent::__construct($entityManager, $logger, $provider);
+        private readonly GoogleClientFactory $clientFactory,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
-    /**
-     * @inheritDoc
-     * @throws \Exception
-     */
-    public function syncIssues(User $user, array $issues): void
+    public function getProviderKey(): string
     {
-        $userOAuth = $this->userOAuthRepository->findOneBy(['user' => $user, 'provider' => 'google']);
-        if (!$userOAuth) {
-            $this->logger->warning('GoogleCalendarService: User does not have OAuth');
-            throw new AccessDeniedException();
-        }
-
-        if (!$this->validateTokens($userOAuth, 'google')) {
-            $this->logger->warning('GoogleCalendarService: User does not have valid OAuth tokens');
-            throw new AccessDeniedException();
-        }
-
-        $this->googleClient->setAccessToken($userOAuth->getAccessToken());
-        // Queue requests instead of executing immediately
-        $this->googleClient->setDefer(true);
-
-        $builtBatch = $this->buildBatch($issues);
-        $requestCount = $builtBatch['requestCount'];
-        $batch = $builtBatch['batch'];
-
-        $this->googleClient->setDefer(false);
-
-        if ($requestCount === 0) {
-            $this->logger->debug('GoogleCalendarService: No requests found');
-            return;
-        }
-
-        try {
-            $results = $batch->execute();
-        } catch (\Exception $e) {
-            $this->logger->warning('GoogleCalendarService: Batch failed: ' . $e->getMessage());
-            throw $e;
-        }
-
-        $this->processResultsAndPersist($results);
-
-        $this->entityManager->flush();
+        return self::PROVIDER_KEY;
     }
 
-    /**
-     * Build batch of requests and return it with requestCount
-     * @param Issue[] $issues
-     * @return array
-     * @throws Exception
-     * @throws DateMalformedStringException
-     */
-    private function buildBatch(array $issues): array
-    {
-        $service = new Calendar($this->googleClient);
-        $batch = $service->createBatch();
-        $requestCount = 0;
-
-        // Fetch existing events to determine if we should insert or patch
-        $existingEvents = $this->issueCalendarEventRepository->findBy(['issue' => $issues, 'provider' => 'google']);
-        $eventMap = [];
-        foreach ($existingEvents as $event) {
-            $eventMap[$event->getIssue()->getId()] = $event;
+    public function upsertEvents(
+        UserOAuth $userOAuth,
+        string $accessToken,
+        array $operations,
+        bool $recreateMissing,
+    ): CalendarBatchResult {
+        if ($operations === []) {
+            return new CalendarBatchResult();
         }
 
-        foreach ($issues as $issue) {
-            $event = $this->createGoogleEvent($issue);
+        $client = $this->clientFactory->createForAccessToken($accessToken);
+        $succeeded = [];
+        $removedMissing = [];
+        $failed = [];
+        $hasTransientFailures = false;
 
-            /** @var RequestInterface $request */
-            if (isset($eventMap[$issue->getId()])) {
-                /** @var IssueCalendarEvent $existingEvent */
-                $existingEvent = $eventMap[$issue->getId()];
-                $request = $service->events->patch('primary', $existingEvent->getExternalEventId(), $event);
-
-                $body = json_decode((string)$request->getBody(), true);
-                if (isset($body['start'])) {
-                    $body['start']['dateTime'] = null;
-                }
-                if (isset($body['end'])) {
-                    $body['end']['dateTime'] = null;
-                }
-                $request = $request->withBody(Utils::streamFor(json_encode($body)));
-            } else {
-                $request = $service->events->insert('primary', $event);
+        foreach (array_chunk($operations, self::MAX_BATCH_SIZE) as $chunk) {
+            $chunkMap = [];
+            foreach ($chunk as $op) {
+                $chunkMap[$op->payload->issueId] = $op;
             }
 
-            $batch->add($request, 'issue_' . $issue->getId());
-            ++$requestCount;
+            $results = $this->executeUpsertBatch($client, $chunk);
+
+            foreach ($results as $key => $result) {
+                if (!preg_match('/issue_(\d+)/', (string) $key, $matches)) {
+                    continue;
+                }
+
+                $issueId = (int) $matches[1];
+                $operation = $chunkMap[$issueId] ?? null;
+                if ($operation === null) {
+                    continue;
+                }
+
+                if ($result instanceof Throwable) {
+                    $statusCode = (int) $result->getCode();
+                    if ($statusCode === 401 || $statusCode === 403) {
+                        throw new CalendarReauthRequiredException(
+                            self::PROVIDER_KEY,
+                            'Google Calendar rejected authorization token.',
+                            $result,
+                        );
+                    }
+
+                    if ($statusCode === 404 || $statusCode === 410) {
+                        if ($recreateMissing) {
+                            $recreated = $this->insertSingleEvent($client, $operation->payload);
+                            if ($recreated !== null) {
+                                $succeeded[] = $recreated;
+                                continue;
+                            }
+                            $failed[] = $issueId;
+                        } else {
+                            $removedMissing[] = $issueId;
+                        }
+                        continue;
+                    }
+
+                    if ($statusCode === 429 || $statusCode >= 500 || $statusCode === 0) {
+                        $hasTransientFailures = true;
+                    }
+
+                    $this->logger->warning('GoogleCalendarService: Failed upserting event', [
+                        'issueId' => $issueId,
+                        'statusCode' => $statusCode,
+                        'error' => $result->getMessage(),
+                    ]);
+                    $failed[] = $issueId;
+                    continue;
+                }
+
+                if (!$result instanceof Event) {
+                    $failed[] = $issueId;
+                    continue;
+                }
+
+                if ($result->getStatus() === 'cancelled') {
+                    if ($recreateMissing) {
+                        $recreated = $this->insertSingleEvent($client, $operation->payload);
+                        if ($recreated !== null) {
+                            $succeeded[] = $recreated;
+                            continue;
+                        }
+                        $failed[] = $issueId;
+                    } else {
+                        $removedMissing[] = $issueId;
+                    }
+                    continue;
+                }
+
+                $eventId = $result->getId();
+                if (!is_string($eventId) || $eventId === '') {
+                    $failed[] = $issueId;
+                    continue;
+                }
+
+                $succeeded[] = new CalendarUpsertSuccess(
+                    issueId: $issueId,
+                    externalEventId: $eventId,
+                    externalHtmlLink: $result->getHtmlLink() ?: null,
+                    payloadHash: $operation->payload->payloadHash,
+                    externalTransactionId: $operation->payload->externalTransactionId,
+                );
+            }
         }
 
-        return [
-            'requestCount' => $requestCount,
-            'batch' => $batch,
-        ];
+        return new CalendarBatchResult(
+            succeeded: $succeeded,
+            removedMissingIssueIds: $removedMissing,
+            failedIssueIds: $failed,
+            hasTransientFailures: $hasTransientFailures,
+        );
     }
 
-    /**
-     * Verify results and update issue event or create it
-     * @param array $results
-     * @return void
-     */
-    private function processResultsAndPersist(array $results): void
-    {
-        /**
-         * @var string $key
-         * @var \Exception|Calendar\Event $result
-         */
-        foreach ($results as $key => $result) {
-            $this->logger->info("GoogleCalendarService: Processing result with key: $key");
+    public function deleteEvents(
+        UserOAuth $userOAuth,
+        string $accessToken,
+        array $events,
+    ): array {
+        if ($events === []) {
+            return [];
+        }
 
-            if (preg_match('/issue_(\d+)/', $key, $matches)) {
-                $eventId = (int)$matches[1];
-            } else {
-                $this->logger->warning("GoogleCalendarService: Could not extract issue ID from key: $key");
+        $client = $this->clientFactory->createForAccessToken($accessToken);
+        $deletedIds = [];
+
+        foreach (array_chunk($events, self::MAX_BATCH_SIZE) as $chunk) {
+            $service = $this->createCalendarService($client);
+            $client->setDefer(true);
+            try {
+                $batch = $service->createBatch();
+                $requestCount = 0;
+
+                foreach ($chunk as $calendarEvent) {
+                    $eventRowId = $calendarEvent->getId();
+                    $externalId = $calendarEvent->getExternalEventId();
+                    if ($eventRowId === null || $externalId === null || $externalId === '') {
+                        continue;
+                    }
+
+                    /** @var RequestInterface $request */
+                    $request = $service->events->delete('primary', $externalId);
+                    $batch->add($request, 'del_' . $eventRowId);
+                    ++$requestCount;
+                }
+            } finally {
+                $client->setDefer(false);
+            }
+
+            if ($requestCount === 0) {
                 continue;
             }
 
-            if ($result instanceof \Exception) {
-                if ($result->getCode() === 404 || $result->getCode() === 410) {
-                    $this->logger->warning("GoogleCalendarService: Event $eventId seems to be deleted on Google (404/410). Re-creating.");
-                    $result = $this->recreateGoogleEvent($eventId);
-                    if (!$result)
+            try {
+                $results = $batch->execute();
+            } catch (Throwable $exception) {
+                $this->throwMappedBatchException($exception);
+            }
+
+            foreach ($results as $key => $result) {
+                if (!preg_match('/del_(\d+)/', (string) $key, $matches)) {
+                    continue;
+                }
+
+                $eventRowId = (int) $matches[1];
+                if ($result instanceof Throwable) {
+                    $code = (int) $result->getCode();
+                    if ($code === 401 || $code === 403) {
+                        throw new CalendarReauthRequiredException(
+                            self::PROVIDER_KEY,
+                            'Google Calendar rejected authorization token during delete.',
+                            $result,
+                        );
+                    }
+                    // 404/410 means already deleted on Google Calendar — treat as deleted.
+                    if ($code === 404 || $code === 410) {
+                        $deletedIds[] = $eventRowId;
                         continue;
-                } else {
-                    $this->logger->warning("GoogleCalendarService: Failed syncing $eventId. Exception message: " . $result->getMessage());
+                    }
+
+                    $this->logger->warning('GoogleCalendarService: Failed deleting remote event', [
+                        'calendarEventId' => $eventRowId,
+                        'statusCode' => $code,
+                        'error' => $result->getMessage(),
+                    ]);
                     continue;
                 }
-            } elseif ($result->getStatus() === 'cancelled') {
-                $this->logger->warning("GoogleCalendarService: Event $eventId is 'cancelled' on Google. Re-creating.");
-                $result = $this->recreateGoogleEvent($eventId);
-                if (!$result)
-                    continue;
+
+                $deletedIds[] = $eventRowId;
             }
-
-            $issueEvent = $this->issueCalendarEventRepository->findOneBy(['issue' => $eventId, 'provider' => 'google']);
-            if (!$issueEvent) {
-                $issue = $this->issueRepository->find($eventId);
-                if (!$issue) {
-                    $this->logger->warning('GoogleCalendarService: Issue not found');
-                    throw new NotFoundHttpException('Issue not found');
-                }
-
-                $issueEvent = new IssueCalendarEvent()
-                    ->setIssue($issue)
-                    ->setProvider('google')
-                    ->setExternalHtmlLink($result->getHtmlLink());
-            }
-
-            $issueEvent->setExternalEventId($result->getId())
-                ->setLastSyncedAt(new DateTimeImmutable());
-
-            $this->entityManager->persist($issueEvent);
-        }
-    }
-
-    private function recreateGoogleEvent(int $issueId): ?Calendar\Event
-    {
-        $issue = $this->issueRepository->find($issueId);
-        if (!$issue) {
-            $this->logger->warning("GoogleCalendarService: Issue $issueId not found during re-creation.");
-            return null;
         }
 
-        try {
-            $service = new Calendar($this->googleClient);
-            $event = $this->createGoogleEvent($issue);
-            return $service->events->insert('primary', $event);
-        } catch (\Exception $e) {
-            $this->logger->error("GoogleCalendarService: Failed to re-create event $issueId: " . $e->getMessage());
-            return null;
-        }
+        return $deletedIds;
     }
 
     /**
-     * @throws DateMalformedStringException
+     * @param list<CalendarSyncOperation> $chunk
+     * @return array<string, mixed>
      */
-    private function createGoogleEvent(Issue $issue): Calendar\Event
+    protected function executeUpsertBatch(Client $client, array $chunk): array
     {
-        return new Calendar\Event([
-            'summary' => "{$issue->getKey()} - {$issue->getTitle()}",
-            'description' => $issue->getDescription(),
-            'start' => new Calendar\EventDateTime([
-                'date' => $issue->getStartDate()->format('Y-m-d'),
+        $service = $this->createCalendarService($client);
+        $client->setDefer(true);
+
+        try {
+            $batch = $service->createBatch();
+            foreach ($chunk as $operation) {
+                $googleEvent = $this->buildGoogleEvent($operation->payload);
+                $existing = $operation->existingEvent;
+
+                if ($existing instanceof IssueCalendarEvent && $existing->getExternalEventId()) {
+                    /** @var RequestInterface $request */
+                    $request = $service->events->patch('primary', $existing->getExternalEventId(), $googleEvent);
+                    $body = json_decode((string) $request->getBody(), true);
+                    if (is_array($body)) {
+                        if (isset($body['start']) && is_array($body['start'])) {
+                            $body['start']['dateTime'] = null;
+                        }
+                        if (isset($body['end']) && is_array($body['end'])) {
+                            $body['end']['dateTime'] = null;
+                        }
+                        $request = $request->withBody(Utils::streamFor(json_encode($body, JSON_THROW_ON_ERROR)));
+                    }
+                } else {
+                    /** @var RequestInterface $request */
+                    $request = $service->events->insert('primary', $googleEvent);
+                }
+
+                $batch->add($request, 'issue_' . $operation->payload->issueId);
+            }
+        } finally {
+            $client->setDefer(false);
+        }
+
+        try {
+            return $batch->execute();
+        } catch (Throwable $exception) {
+            $this->throwMappedBatchException($exception);
+        }
+    }
+
+    protected function insertSingleEvent(Client $client, CalendarEventPayload $payload): ?CalendarUpsertSuccess
+    {
+        try {
+            $client->setDefer(false);
+            $service = $this->createCalendarService($client);
+            $created = $service->events->insert('primary', $this->buildGoogleEvent($payload));
+            $eventId = $created->getId();
+
+            if (!is_string($eventId) || $eventId === '') {
+                return null;
+            }
+
+            return new CalendarUpsertSuccess(
+                issueId: $payload->issueId,
+                externalEventId: $eventId,
+                externalHtmlLink: $created->getHtmlLink() ?: null,
+                payloadHash: $payload->payloadHash,
+                externalTransactionId: $payload->externalTransactionId,
+            );
+        } catch (Throwable $exception) {
+            $code = (int) $exception->getCode();
+            if ($code === 401 || $code === 403) {
+                throw new CalendarReauthRequiredException(
+                    self::PROVIDER_KEY,
+                    'Google Calendar rejected authorization token.',
+                    $exception,
+                );
+            }
+
+            $this->logger->warning('GoogleCalendarService: Failed to re-create missing event', [
+                'issueId' => $payload->issueId,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    protected function createCalendarService(Client $client): Calendar
+    {
+        return new Calendar($client);
+    }
+
+    public function buildGoogleEvent(CalendarEventPayload $payload): Event
+    {
+        $event = new Event([
+            'summary' => $payload->summary,
+            'description' => $payload->plainDescription,
+            'start' => new EventDateTime([
+                'date' => $payload->startDateYmd,
                 'timeZone' => 'UTC',
             ]),
-            'end' => new Calendar\EventDateTime([
-                'date' => DateTime::createFromInterface($issue->getEndDate())->modify('+1 day')->format('Y-m-d'),
+            'end' => new EventDateTime([
+                'date' => $payload->endDateExclusiveYmd,
                 'timeZone' => 'UTC',
             ]),
-            'source' => [
+            'source' => new EventSource([
                 'title' => 'ProjectCollab',
-                'url' => "{$this->urlManager->getFrontendUrl()}/organizations/{$issue->getProject()->getOrganization()->getId()}/projects/{$issue->getProject()->getId()}/issues/{$issue->getId()}",
-            ],
+                'url' => $payload->issueUrl,
+            ]),
         ]);
+
+        $extendedProps = new EventExtendedProperties();
+        $extendedProps->setPrivate([
+            'projectcollab_tx' => $payload->externalTransactionId,
+            'projectcollab_issue_id' => (string) $payload->issueId,
+            'projectcollab_project_id' => (string) $payload->projectId,
+        ]);
+        $event->setExtendedProperties($extendedProps);
+
+        return $event;
+    }
+
+    private function throwMappedBatchException(Throwable $exception): never
+    {
+        $code = (int) $exception->getCode();
+        if ($code === 401 || $code === 403) {
+            throw new CalendarReauthRequiredException(
+                self::PROVIDER_KEY,
+                'Google Calendar authorization failed.',
+                $exception,
+            );
+        }
+
+        throw new CalendarTransientException(
+            self::PROVIDER_KEY,
+            'Google Calendar batch request failed: ' . $exception->getMessage(),
+            $code > 0 ? $code : 503,
+            $exception,
+        );
     }
 }

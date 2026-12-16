@@ -1,13 +1,3 @@
-services:
-    Google\Client:
-        class: Google\Client
-        calls:
-            # Authentication with "API key"
-            - [setDeveloperKey, ['%env(GOOGLE_API_KEY)%']]
-            # Authentication with "OAuth 2.0" using Client ID & Secret
-            - [setClientId, ['%env(GOOGLE_CLIENT_ID)%']]
-            - [setClientSecret, ['%env(GOOGLE_CLIENT_SECRET)%']]
-            - [setAccessType, ['offline']]
-            - [setPrompt, ['consent']]
-            # Authentication with "OAuth 2.0" or "Service account" using JSON
-            - [setAuthConfig, ['%env(resolve:GOOGLE_AUTH_CONFIG)%']]
+# Google\Client instances are created per sync operation by App\Service\Calendar\GoogleClientFactory
+# to avoid sharing mutable access tokens or defer state across users or worker executions.
+services: {}

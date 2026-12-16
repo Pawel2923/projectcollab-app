@@ -61,7 +61,7 @@ readonly class OrganizationCreateProcessor implements ProcessorInterface
         $this->entityManager->persist($data);
 
         $chat = new Chat();
-        $chat->setName('Ogólny');
+        $chat->setName(Chat::DEFAULT_GENERAL_NAME);
         $chat->setType(Chat::TYPE_GENERAL);
         $chat->setOrganization($data);
         $this->entityManager->persist($chat);

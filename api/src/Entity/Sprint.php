@@ -14,6 +14,7 @@ use App\Repository\SprintRepository;
 use App\State\Sprint\SprintDeleteProcessor;
 use App\State\Sprint\SprintProcessor;
 use App\State\Sprint\SprintUpdateProcessor;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -22,7 +23,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: SprintRepository::class)]
@@ -52,6 +52,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => ['sprint:read']],
             denormalizationContext: ['groups' => ['sprint:update']],
             security: "is_granted('SPRINT_EDIT', object)",
+            validationContext: ['groups' => ['Default', 'sprint:update']],
             processor: SprintUpdateProcessor::class
         ),
         new Delete(
@@ -82,21 +83,28 @@ class Sprint
     #[Groups(['sprint:read'])]
     private ?DateTimeImmutable $createdAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['sprint:read'])]
-    private ?DateTimeInterface $updatedAt = null;
+    private ?DateTimeImmutable $updatedAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['sprint:read', 'sprint:create', 'sprint:update'])]
     #[Assert\NotBlank(message: 'Start date is required', groups: ['sprint:create'])]
     #[Assert\GreaterThanOrEqual('now', message: 'Start date cannot be in the past', groups: ['sprint:create'])]
-    private ?DateTimeInterface $startDate = null;
+    private ?DateTimeImmutable $startDate = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['sprint:read', 'sprint:create', 'sprint:update'])]
     #[Assert\NotBlank(message: 'End date is required', groups: ['sprint:create'])]
     #[Assert\GreaterThan(propertyPath: 'startDate', message: 'End date must be after start date', groups: ['sprint:create'])]
-    private ?DateTimeInterface $endDate = null;
+    #[Assert\When(
+        expression: 'this.getStartDate() !== null and this.getEndDate() !== null',
+        constraints: [
+            new Assert\GreaterThan(propertyPath: 'startDate', message: 'End date must be after start date'),
+        ],
+        groups: ['sprint:update'],
+    )]
+    private ?DateTimeImmutable $endDate = null;
 
     #[ORM\Column(type: 'string', enumType: SprintStatusEnum::class)]
     #[Groups(['sprint:read', 'sprint:create', 'sprint:update'])]
@@ -165,42 +173,42 @@ class Sprint
     public function setCreatedAt(): void
     {
         if ($this->createdAt === null) {
-            $this->createdAt = new DateTimeImmutable();
+            $this->createdAt = UtcDateTime::now();
         }
     }
 
-    public function getUpdatedAt(): ?DateTimeInterface
+    public function getUpdatedAt(): ?DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
     public function setUpdatedAt(?DateTimeInterface $updatedAt): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }
 
-    public function getStartDate(): ?DateTimeInterface
+    public function getStartDate(): ?DateTimeImmutable
     {
         return $this->startDate;
     }
 
     public function setStartDate(?DateTimeInterface $startDate): static
     {
-        $this->startDate = $startDate;
+        $this->startDate = UtcDateTime::nullable($startDate);
 
         return $this;
     }
 
-    public function getEndDate(): ?DateTimeInterface
+    public function getEndDate(): ?DateTimeImmutable
     {
         return $this->endDate;
     }
 
     public function setEndDate(?DateTimeInterface $endDate): static
     {
-        $this->endDate = $endDate;
+        $this->endDate = UtcDateTime::nullable($endDate);
 
         return $this;
     }
@@ -217,8 +225,12 @@ class Sprint
         return $this;
     }
 
-    #[Groups(['sprint:read', 'sprint:create', 'sprint:update', 'issue:read:item', 'issue:read'])]
-    #[SerializedName('isArchived')]
+    public function getIsArchived(): bool
+    {
+        return $this->isArchived;
+    }
+
+    #[Ignore]
     public function isArchived(): bool
     {
         return $this->isArchived;

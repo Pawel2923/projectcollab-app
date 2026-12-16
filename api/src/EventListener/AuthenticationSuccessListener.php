@@ -2,52 +2,68 @@
 
 namespace App\EventListener;
 
+use App\Util\UtcDateTime;
 use DateMalformedStringException;
-use DateTimeImmutable;
-use Lcobucci\JWT\Configuration;
-use Lcobucci\JWT\Signer\Hmac\Sha256;
-use Lcobucci\JWT\Signer\Key\InMemory;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Jwt\Grant;
 
 readonly class AuthenticationSuccessListener
 {
     public function __construct(
-        private string $mercureSecret,
-        private RequestStack $requestStack
-    )
-    {
+        private HubInterface $mercureHub,
+        private RequestStack $requestStack,
+        private string $cookieDomain = '',
+    ) {
     }
 
     /**
+     * Sets the Mercure authorization cookie on every successful JWT authentication.
+     *
+     * The access-token cookie is handled automatically by LexikJWT via `set_cookies` config.
+     * The refresh-token cookie is handled automatically by gesdinet via `cookie:` config.
+     *
      * @throws DateMalformedStringException
      */
     public function onAuthenticationSuccess(AuthenticationSuccessEvent $event): void
     {
-        $config = Configuration::forSymmetricSigner(
-            new Sha256(),
-            InMemory::plainText($this->mercureSecret)
+        $request  = $this->requestStack->getCurrentRequest();
+        $isSecure = $request?->isSecure() ?? false;
+        $now      = UtcDateTime::now();
+        $domain   = $this->cookieDomain !== '' ? $this->cookieDomain : null;
+
+        // ── Mercure authorization cookie (Mercure 1.0 RFC 9068) ──────────
+        $tokenFactory = $this->mercureHub->getFactory();
+        if ($tokenFactory === null) {
+            return;
+        }
+
+        $expiresAt      = $now->modify('+1 hour');
+        $claims         = ['exp' => $expiresAt];
+        $userIdentifier = $event->getUser()->getUserIdentifier();
+        if ($userIdentifier !== '') {
+            $claims['sub'] = $userIdentifier;
+        }
+
+        $mercureToken = $tokenFactory->create(
+            [new Grant([Grant::ACTION_SUBSCRIBE], ['*'])],
+            $claims,
         );
 
-        $now = new DateTimeImmutable();
-        $token = $config->builder()
-            ->withClaim('mercure', ['subscribe' => ['*']])
-            ->expiresAt($now->modify('+1 hour'))
-            ->getToken($config->signer(), $config->signingKey());
+        $cookieName = $this->mercureHub->getCookieName();
+        $cookieSecure = $isSecure || str_starts_with($cookieName, '__Secure-') || str_starts_with($cookieName, '__Host-');
 
-        $request = $this->requestStack->getCurrentRequest();
-
-        $cookie = new Cookie(
-            name: 'mercureAuthorization',
-            value: $token->toString(),
-            expire: $now->modify('+1 hour'),
-            path: '/',
-            secure: $request?->isSecure() ?? false,
+        $event->getResponse()->headers->setCookie(new Cookie(
+            name:     $cookieName,
+            value:    $mercureToken,
+            expire:   $expiresAt,
+            path:     '/',
+            domain:   $domain,
+            secure:   $cookieSecure,
             httpOnly: true,
-            sameSite: Cookie::SAMESITE_LAX
-        );
-
-        $event->getResponse()->headers->setCookie($cookie);
+            sameSite: Cookie::SAMESITE_LAX,
+        ));
     }
 }
