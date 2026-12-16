@@ -1,21 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Listener;
 
 use App\Entity\Attachment;
+use App\Service\Attachment\AttachmentStorage;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PostRemoveEventArgs;
 use Doctrine\ORM\Events;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsDoctrineListener(event: Events::postRemove, priority: 500, connection: 'default')]
 readonly class AttachmentRemoveListener
 {
     public function __construct(
-        #[Autowire('%kernel.project_dir%')]
-        private string $projectDir
-    )
-    {
+        private AttachmentStorage $attachmentStorage,
+    ) {
     }
 
     public function postRemove(PostRemoveEventArgs $args): void
@@ -26,10 +26,6 @@ readonly class AttachmentRemoveListener
             return;
         }
 
-        $filePath = "$this->projectDir/public{$entity->getPath()}";
-
-        if (file_exists($filePath)) {
-            unlink($filePath);
-        }
+        $this->attachmentStorage->delete($entity);
     }
 }

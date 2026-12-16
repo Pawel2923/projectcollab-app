@@ -28,6 +28,7 @@ class OrganizationRepository extends ServiceEntityRepository
             ->select('DISTINCT o.id, o.name')
             ->join('o.organizationMembers', 'om')
             ->where('LOWER(o.name) LIKE :query')
+            ->andWhere('o.isArchived = false')
             ->andWhere('om.member = :user')
             ->andWhere('om.isBlocked = false')
             ->setParameter('query', $searchTerm)

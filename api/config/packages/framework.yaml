@@ -7,6 +7,11 @@ framework:
     # See https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers
     trusted_headers: '%env(TRUSTED_HEADERS)%'
 
+    serializer:
+        default_context:
+            datetime_timezone: 'UTC'
+            datetime_force_timezone: true
+
     # Note that the session will be started ONLY if you read or write from it.
     #session: true
 

@@ -5,6 +5,7 @@ namespace App\Entity;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
 use App\Repository\RoleChangeLogRepository;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -144,7 +145,7 @@ class RoleChangeLog
     public function setChangedAt(): void
     {
         if ($this->changedAt === null) {
-            $this->changedAt = new DateTimeImmutable();
+            $this->changedAt = UtcDateTime::now();
         }
     }
 }

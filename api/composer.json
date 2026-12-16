@@ -36,7 +36,7 @@
         "symfony/lock": "^7.3",
         "symfony/mailer": "^7.3",
         "symfony/mailtrap-mailer": "^7.3",
-        "symfony/mercure-bundle": "^0.3.5",
+        "symfony/mercure-bundle": "^0.7",
         "symfony/messenger": "^7.3",
         "symfony/mime": "^7.3",
         "symfony/monolog-bundle": "^3.8",

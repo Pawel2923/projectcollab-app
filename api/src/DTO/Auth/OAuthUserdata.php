@@ -6,7 +6,7 @@ use League\OAuth2\Client\Provider\ResourceOwnerInterface;
 
 class OAuthUserdata implements ResourceOwnerInterface
 {
-    private string $id;
+    private string $id = '';
     private ?string $email = null;
     private ?string $name = null;
     private ?string $avatarUrl = null;
@@ -15,52 +15,75 @@ class OAuthUserdata implements ResourceOwnerInterface
     public function fromResourceOwner(ResourceOwnerInterface $owner): self
     {
         $data = $owner->toArray();
-        $email = null;
-        if (method_exists($owner, 'getEmail')) {
-            $email = $owner->getEmail();
-        }
 
-        if (!$email && method_exists($owner, 'getUpn')) {
-            $email = $owner->getUpn();
-        }
+        $emailCandidates = [
+            method_exists($owner, 'getEmail') ? $owner->getEmail() : null,
+            method_exists($owner, 'getUpn') ? $owner->getUpn() : null,
+            method_exists($owner, 'getPreferredUsername') ? $owner->getPreferredUsername() : null,
+            $data['email'] ?? null,
+            $data['mail'] ?? null,
+            $data['upn'] ?? null,
+            $data['preferred_username'] ?? null,
+            $data['userPrincipalName'] ?? null,
+        ];
 
-        if (!$email && isset($data['email'])) {
-            $email = $data['email'];
-        }
-
-        if (!$email && isset($data['userPrincipalName'])) {
-            $email = $data['userPrincipalName'];
-        }
-
-        if (!$email && isset($data['mail'])) {
-            $email = $data['mail'];
-        }
+        $email = $this->firstValidEmail($emailCandidates);
 
         $name = null;
-        if (method_exists($owner, 'getName')) {
-            $name = $owner->getName();
-        } elseif (isset($data['name'])) {
-            $name = $data['name'];
-        } elseif (isset($data['displayName'])) {
-            $name = $data['displayName'];
+        if (method_exists($owner, 'getName') && is_string($owner->getName()) && trim($owner->getName()) !== '') {
+            $name = trim($owner->getName());
+        } elseif (isset($data['name']) && is_string($data['name']) && trim($data['name']) !== '') {
+            $name = trim($data['name']);
+        } elseif (isset($data['displayName']) && is_string($data['displayName']) && trim($data['displayName']) !== '') {
+            $name = trim($data['displayName']);
+        } else {
+            $composed = trim(
+                (is_string($data['given_name'] ?? null) ? $data['given_name'] : '')
+                . ' '
+                . (is_string($data['family_name'] ?? null) ? $data['family_name'] : ''),
+            );
+            if ($composed !== '') {
+                $name = $composed;
+            }
         }
 
         $avatarUrl = null;
-        if (method_exists($owner, 'getAvatar')) {
+        if (method_exists($owner, 'getAvatar') && is_string($owner->getAvatar())) {
             $avatarUrl = $owner->getAvatar();
-        } elseif (isset($data['picture'])) {
+        } elseif (isset($data['picture']) && is_string($data['picture'])) {
             $avatarUrl = $data['picture'];
-        } elseif (isset($data['avatar_url'])) {
+        } elseif (isset($data['avatar_url']) && is_string($data['avatar_url'])) {
             $avatarUrl = $data['avatar_url'];
         }
 
-        $this->id = (string)$owner->getId();
+        $rawId = $owner->getId() ?? $data['oid'] ?? $data['sub'] ?? '';
+
+        $this->id = trim((string) $rawId);
         $this->email = $email;
         $this->name = $name;
         $this->avatarUrl = $avatarUrl;
         $this->data = $data;
 
         return $this;
+    }
+
+    public function withFallbackProfile(?string $email, ?string $name = null, ?string $id = null): self
+    {
+        $clone = clone $this;
+
+        if ($clone->email === null && $email !== null) {
+            $clone->email = $this->firstValidEmail([$email]);
+        }
+
+        if ($clone->name === null && $name !== null && trim($name) !== '') {
+            $clone->name = trim($name);
+        }
+
+        if ($clone->id === '' && $id !== null && trim($id) !== '') {
+            $clone->id = trim($id);
+        }
+
+        return $clone;
     }
 
     public function getId(): string
@@ -86,5 +109,24 @@ class OAuthUserdata implements ResourceOwnerInterface
     public function toArray(): array
     {
         return $this->data;
+    }
+
+    /**
+     * @param list<mixed> $candidates
+     */
+    private function firstValidEmail(array $candidates): ?string
+    {
+        foreach ($candidates as $candidate) {
+            if (!is_string($candidate)) {
+                continue;
+            }
+
+            $trimmed = trim($candidate);
+            if ($trimmed !== '' && filter_var($trimmed, FILTER_VALIDATE_EMAIL) !== false) {
+                return $trimmed;
+            }
+        }
+
+        return null;
     }
 }

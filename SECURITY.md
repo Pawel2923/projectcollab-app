@@ -46,7 +46,6 @@ When deploying ProjectCollab in a production environment (see [Production Runnin
   * `JWT_PASSPHRASE`
   * `POSTGRES_PASSWORD`
   * `CADDY_MERCURE_JWT_SECRET`
-  * `AUTH_SECRET`
 * **Do not publish secrets:** The `.env` and `.env.prod.local` files containing production credentials should not be added to the version control system (Git).
 
 ### 2. Network Control and CORS
@@ -55,7 +54,7 @@ When deploying ProjectCollab in a production environment (see [Production Runnin
 
 ### 3. HTTPS / TLS Configuration
 * **Enforce TLS:** Always configure `SERVER_NAME` with the `https://` prefix in a production environment so that Caddy can automatically generate and enforce TLS certificates.
-* **Secure Cookies:** In production, ensure that cookies used for session management (NextAuth / JWT) have security attributes enabled (`Secure`, `HttpOnly`, `SameSite=Lax` or `Strict`).
+* **Secure Cookies:** In production, ensure that cookies used for session management (JWT) have security attributes enabled (`Secure`, `HttpOnly`, `SameSite=Lax` or `Strict`).
 
 ### 4. JWT Key Security
 * Ensure that the private key (`config/jwt/private.pem`) generated using the `docker compose exec api php bin/console lexik:jwt:generate-keypair` command has restricted read permissions on the host system, preventing access by unauthorized users.

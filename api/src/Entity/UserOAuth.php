@@ -3,7 +3,11 @@
 namespace App\Entity;
 
 use App\Repository\UserOAuthRepository;
+use App\Util\UtcDateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -26,6 +30,9 @@ class UserOAuth
     #[ORM\Column(length: 255)]
     private ?string $providerId = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $providerEmail = null;
+
     #[ORM\ManyToOne(inversedBy: 'oauthAccounts')]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
@@ -36,12 +43,36 @@ class UserOAuth
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $refreshToken = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
-    private ?DateTimeInterface $expiresAt = null;
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?DateTimeImmutable $expiresAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['user:read'])]
-    private ?DateTimeInterface $lastSyncedAt = null;
+    private ?DateTimeImmutable $lastSyncedAt = null;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $needsReauth = false;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $lastError = null;
+
+    /**
+     * @var Collection<int, IssueCalendarEvent>
+     */
+    #[ORM\OneToMany(targetEntity: IssueCalendarEvent::class, mappedBy: 'userOAuth', orphanRemoval: true)]
+    private Collection $calendarEvents;
+
+    /**
+     * @var Collection<int, ProjectCalendarSync>
+     */
+    #[ORM\OneToMany(targetEntity: ProjectCalendarSync::class, mappedBy: 'userOAuth', orphanRemoval: true)]
+    private Collection $projectCalendarSyncs;
+
+    public function __construct()
+    {
+        $this->calendarEvents = new ArrayCollection();
+        $this->projectCalendarSyncs = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -68,6 +99,18 @@ class UserOAuth
     public function setProviderId(string $providerId): static
     {
         $this->providerId = $providerId;
+
+        return $this;
+    }
+
+    public function getProviderEmail(): ?string
+    {
+        return $this->providerEmail;
+    }
+
+    public function setProviderEmail(?string $providerEmail): static
+    {
+        $this->providerEmail = $providerEmail;
 
         return $this;
     }
@@ -108,27 +151,67 @@ class UserOAuth
         return $this;
     }
 
-    public function getExpiresAt(): ?DateTimeInterface
+    public function getExpiresAt(): ?DateTimeImmutable
     {
         return $this->expiresAt;
     }
 
     public function setExpiresAt(?DateTimeInterface $expiresAt): static
     {
-        $this->expiresAt = $expiresAt;
+        $this->expiresAt = UtcDateTime::nullable($expiresAt);
 
         return $this;
     }
 
-    public function getLastSyncedAt(): ?DateTimeInterface
+    public function getLastSyncedAt(): ?DateTimeImmutable
     {
         return $this->lastSyncedAt;
     }
 
     public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): static
     {
-        $this->lastSyncedAt = $lastSyncedAt;
+        $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
 
         return $this;
+    }
+
+    public function needsReauth(): bool
+    {
+        return $this->needsReauth;
+    }
+
+    public function setNeedsReauth(bool $needsReauth): static
+    {
+        $this->needsReauth = $needsReauth;
+
+        return $this;
+    }
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
+
+    public function setLastError(?string $lastError): static
+    {
+        $this->lastError = $lastError !== null ? mb_substr($lastError, 0, 500) : null;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, IssueCalendarEvent>
+     */
+    public function getCalendarEvents(): Collection
+    {
+        return $this->calendarEvents;
+    }
+
+    /**
+     * @return Collection<int, ProjectCalendarSync>
+     */
+    public function getProjectCalendarSyncs(): Collection
+    {
+        return $this->projectCalendarSyncs;
     }
 }

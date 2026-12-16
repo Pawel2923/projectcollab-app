@@ -2,209 +2,268 @@
 
 namespace App\Security;
 
-use App\DTO\Auth\OAuthUserdata;
 use App\Entity\User;
-use App\Entity\UserOAuth;
-use App\Repository\UserOAuthRepository;
+use App\Exception\OAuthException;
 use App\Repository\UserRepository;
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Gesdinet\JWTRefreshTokenBundle\Generator\RefreshTokenGeneratorInterface;
+use App\Security\OAuth\OAuthProviderRegistry;
+use App\Security\OAuth\OAuthRedirectUrlResolver;
+use App\Security\OAuth\OAuthStateManager;
+use App\Security\OAuth\OAuthStatePayload;
+use App\Service\Auth\OAuthUserResolver;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
-use Lexik\Bundle\JWTAuthenticationBundle\Events;
+use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationSuccessHandler;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
-use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
-use TheNetworg\OAuth2\Client\Provider\Azure;
-use TheNetworg\OAuth2\Client\Token\AccessToken;
 use Throwable;
 
 class OAuthAuthenticator extends AbstractAuthenticator
 {
+    private const string STATE_ATTRIBUTE = '_oauth_state';
+
     public function __construct(
-        private readonly ProviderService                $provider,
-        private readonly EntityManagerInterface         $entityManager,
-        private readonly UserRepository                 $userRepository,
-        private readonly UserOAuthRepository            $userOAuthRepository,
-        private readonly JWTTokenManagerInterface       $jwtManager,
-        private readonly UserPasswordHasherInterface    $passwordHasher,
-        private readonly RefreshTokenGeneratorInterface $refreshTokenGenerator,
-        private readonly RefreshTokenManagerInterface   $refreshTokenManager,
-        private readonly LoggerInterface                $logger,
-        private readonly EventDispatcherInterface       $eventDispatcher
-    )
-    {
+        private readonly OAuthProviderRegistry $providerRegistry,
+        private readonly OAuthStateManager $stateManager,
+        private readonly OAuthRedirectUrlResolver $redirectUrlResolver,
+        private readonly OAuthUserResolver $userResolver,
+        private readonly AuthenticationSuccessHandler $authenticationSuccessHandler,
+        private readonly RefreshTokenManagerInterface $refreshTokenManager,
+        private readonly LoggerInterface $logger,
+        private readonly ?JWTTokenManagerInterface $jwtManager = null,
+        private readonly ?UserRepository $userRepository = null,
+        private readonly ?HubInterface $hub = null,
+    ) {
     }
 
     public function supports(Request $request): ?bool
     {
-        return $request->attributes->get('_route') === 'auth_oauth_check'
-            && $request->isMethod('POST');
+        return $request->attributes->get('_route') === 'auth_oauth_callback'
+            && $request->isMethod('GET');
     }
 
     public function authenticate(Request $request): Passport
     {
-        try {
-            $provider = $request->attributes->get('provider');
-            $payload = $request->getPayload();
-            $accessToken = $payload->get('access_token');
-            $refreshToken = $payload->get('refresh_token');
-            $idToken = $payload->get('id_token');
-            $expiresAt = $payload->get('expires_at');
+        $provider = (string) $request->attributes->get('provider', '');
 
-            if (!$accessToken) {
-                throw new CustomUserMessageAuthenticationException('No access token provided');
+        $providerError = $request->query->get('error');
+        if (is_string($providerError) && $providerError !== '') {
+            if ($providerError === 'access_denied') {
+                throw OAuthException::accessDenied('User denied OAuth access');
             }
 
-            $client = $this->provider->getProviderClient($provider);
-            $accessTokenOptions = ['access_token' => $accessToken];
-            if ($idToken) {
-                $accessTokenOptions['id_token'] = $idToken;
+            throw OAuthException::callbackFailed(sprintf('OAuth provider returned error "%s"', $providerError));
+        }
 
-                // Extract tenant ID from id_token to ensure correct key discovery (Azure only)
-                $oauthProvider = $client->getOAuth2Provider();
-                if ($oauthProvider instanceof Azure) {
-                    $parts = explode('.', $idToken);
-                    if (count($parts) === 3) {
-                        $header = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[0])), true);
-                        $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
+        $statePayload = $this->stateManager->validateRequestState($request, $provider);
+        $request->attributes->set(self::STATE_ATTRIBUTE, $statePayload);
 
-                        error_log('Debug: ID Token Header: ' . print_r($header, true));
-                        error_log('Debug: ID Token Payload TID: ' . ($payload['tid'] ?? 'not set'));
-                        error_log('Debug: Current Provider Tenant: ' . $oauthProvider->tenant);
+        $code = $request->query->get('code');
+        if (!is_string($code) || trim($code) === '') {
+            throw OAuthException::callbackFailed('Missing authorization code');
+        }
 
-                        if (isset($payload['tid'])) {
-                            $oauthProvider->tenant = $payload['tid'];
-                            error_log('Debug: Switched Provider Tenant to: ' . $oauthProvider->tenant);
-                        }
-                    } else {
-                        error_log('Debug: Invalid ID Token format (not 3 parts)');
-                    }
-                }
-            }
+        $handler = $this->providerRegistry->get($provider);
+        $callbackUrl = $this->redirectUrlResolver->getCallbackUrl($provider);
+        $identity = $handler->exchangeAuthorizationCode($code, $callbackUrl);
 
-            $oauthProvider = $client->getOAuth2Provider();
-            if ($oauthProvider instanceof Azure) {
-                $resourceOwner = $client->fetchUserFromToken(new AccessToken($accessTokenOptions, $oauthProvider));
-            } else {
-                $resourceOwner = $client->fetchUserFromToken(new \League\OAuth2\Client\Token\AccessToken($accessTokenOptions));
-            }
-            error_log('Debug: Resource Owner Data: ' . print_r($resourceOwner->toArray(), true));
-            $providerUser = new OAuthUserdata()->fromResourceOwner($resourceOwner);
+        if ($statePayload->isLinkMode()) {
+            $linkedUser = $this->resolveAuthenticatedLinkUser($request, $statePayload);
+            $this->userResolver->linkProviderToUser($linkedUser, $provider, $identity);
 
             return new SelfValidatingPassport(
-                $this->getUserBadge($providerUser, $accessToken, $refreshToken, $expiresAt, $provider)
+                new UserBadge(
+                    $linkedUser->getUserIdentifier(),
+                    static fn () => $linkedUser,
+                ),
             );
-        } catch (Throwable $th) {
-            error_log('OAuth Authentication Error: ' . $th->getMessage());
-            error_log('Trace: ' . $th->getTraceAsString());
-            throw new CustomUserMessageAuthenticationException('Invalid access token: ' . $th->getMessage());
         }
+
+        $email = trim((string) $identity->userData->getEmail());
+        if ($email === '') {
+            throw OAuthException::callbackFailed('OAuth provider did not return an email address');
+        }
+
+        return new SelfValidatingPassport(
+            new UserBadge(
+                $email,
+                fn () => $this->userResolver->resolveUser($provider, $identity),
+            ),
+        );
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
         $user = $token->getUser();
-        $jwt = $this->jwtManager->create($user);
+        $statePayload = $request->attributes->get(self::STATE_ATTRIBUTE);
 
-        $refreshToken = $this->refreshTokenGenerator->createForUserWithTtl($user, 2592000); // 1 month
-        $refreshToken->setUsername($user->getUserIdentifier());
-        $this->refreshTokenManager->save($refreshToken);
+        if ($statePayload instanceof OAuthStatePayload && $statePayload->isLinkMode()) {
+            if ($user instanceof User) {
+                $this->publishCalendarConnectionUpdate($user, $statePayload->provider);
+            }
 
-        $response = new JsonResponse([
-            'token' => $jwt,
-            'refresh_token' => $refreshToken->getRefreshToken(),
-        ]);
+            $response = new RedirectResponse(
+                $this->redirectUrlResolver->buildFrontendCalendarCallbackUrl(
+                    $statePayload->redirectUrl,
+                    connectedProvider: $statePayload->provider,
+                ),
+            );
+            $response->headers->setCookie($this->stateManager->createClearCookie($request));
 
-        $event = new AuthenticationSuccessEvent(['token' => $jwt], $user, $response);
-        $this->eventDispatcher->dispatch($event, Events::AUTHENTICATION_SUCCESS);
+            return $response;
+        }
+
+        // Refresh-token cookies are scoped to /core-api/auth, so the browser sends any
+        // pre-existing cookie to /core-api/auth/oauth/{provider}/callback. Revoke and strip it
+        // so Gesdinet always mints a fresh refresh token bound to the newly authenticated user.
+        $existingRefreshToken = $request->cookies->get('refresh_token');
+        if (is_string($existingRefreshToken) && $existingRefreshToken !== '') {
+            try {
+                $staleToken = $this->refreshTokenManager->get($existingRefreshToken);
+                if ($staleToken !== null) {
+                    $this->refreshTokenManager->delete($staleToken);
+                }
+            } catch (Throwable $exception) {
+                $this->logger->warning('Failed to revoke stale refresh token during OAuth sign-in', [
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+            $request->cookies->remove('refresh_token');
+        }
+
+        $jwtResponse = $this->authenticationSuccessHandler->handleAuthenticationSuccess($user);
+
+        $targetPath = $statePayload instanceof OAuthStatePayload ? $statePayload->redirectUrl : null;
+
+        $response = new RedirectResponse($this->redirectUrlResolver->buildFrontendSuccessUrl($targetPath));
+
+        foreach ($jwtResponse->headers->getCookies() as $cookie) {
+            $response->headers->setCookie($cookie);
+        }
+
+        $response->headers->setCookie($this->stateManager->createClearCookie($request));
 
         return $response;
     }
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
-        return new JsonResponse([
-            'message' => strtr($exception->getMessageKey(), $exception->getMessageData())
-        ], Response::HTTP_UNAUTHORIZED);
-    }
+        $errorCode = $this->resolveErrorCode($exception);
 
-    private function getUserBadge(OAuthUserdata $providerUser, string $accessToken, ?string $refreshToken, ?int $expiresAt, string $provider): UserBadge
-    {
-        $providerId = $providerUser->getId();
-        $email = $providerUser->getEmail();
-
-        if (!$email) {
-            throw new CustomUserMessageAuthenticationException('Provider did not return an email address');
-        }
-
-        $this->logger->debug("OAuthAuthenticator: ", [
-            'providerId' => $providerId,
-            'email' => $email,
-            'accessToken' => $accessToken,
-            'refreshToken' => $refreshToken,
-            'expiresAt' => $expiresAt,
-            'provider' => $provider,
+        $this->logger->warning('OAuth authentication failed', [
+            'provider' => $request->attributes->get('provider'),
+            'error_code' => $errorCode,
+            'message' => $exception->getMessage(),
         ]);
 
-        return new UserBadge($email, function () use ($email, $provider, $providerId, $accessToken, $refreshToken, $expiresAt) {
-            $userOAuth = $this->userOAuthRepository->findOneBy([
+        $statePayload = $request->attributes->get(self::STATE_ATTRIBUTE);
+        if (!$statePayload instanceof OAuthStatePayload) {
+            $rawState = $request->query->get('state');
+            $statePayload = is_string($rawState) ? $this->stateManager->peekPayload($rawState) : null;
+        }
+
+        if ($statePayload instanceof OAuthStatePayload && $statePayload->isLinkMode()) {
+            $response = new RedirectResponse(
+                $this->redirectUrlResolver->buildFrontendCalendarCallbackUrl(
+                    $statePayload->redirectUrl,
+                    errorCode: $errorCode,
+                ),
+            );
+            $response->headers->setCookie($this->stateManager->createClearCookie($request));
+
+            return $response;
+        }
+
+        $origin = $statePayload?->origin ?? 'signin';
+        $redirectUrl = $statePayload?->redirectUrl;
+
+        $response = new RedirectResponse(
+            $this->redirectUrlResolver->buildFrontendErrorUrl($errorCode, $origin, $redirectUrl),
+        );
+        $response->headers->setCookie($this->stateManager->createClearCookie($request));
+
+        return $response;
+    }
+
+    private function resolveAuthenticatedLinkUser(Request $request, OAuthStatePayload $statePayload): User
+    {
+        if ($this->jwtManager === null || $this->userRepository === null) {
+            throw OAuthException::configuration('OAuth account linking is not configured');
+        }
+
+        $jwtCookie = $request->cookies->get('token');
+        if (!is_string($jwtCookie) || trim($jwtCookie) === '') {
+            throw OAuthException::accessDenied('Active authenticated session is required to link a calendar');
+        }
+
+        try {
+            $claims = $this->jwtManager->parse($jwtCookie);
+        } catch (Throwable $exception) {
+            throw OAuthException::accessDenied('Invalid authentication session during calendar linking', $exception);
+        }
+
+        $email = is_string($claims['email'] ?? null)
+            ? trim($claims['email'])
+            : (is_string($claims['username'] ?? null) ? trim($claims['username']) : '');
+
+        if ($email === '') {
+            throw OAuthException::accessDenied('Authenticated session is missing user identity');
+        }
+
+        $user = $this->userRepository->findOneBy(['email' => $email]);
+        if (!$user instanceof User || $user->getId() !== $statePayload->linkUserId) {
+            throw OAuthException::accessDenied('Authenticated user does not match calendar linking request');
+        }
+
+        return $user;
+    }
+
+    private function publishCalendarConnectionUpdate(User $user, string $provider): void
+    {
+        if ($this->hub === null || $user->getId() === null) {
+            return;
+        }
+
+        try {
+            $this->hub->publish(new Update(
+                "/users/{$user->getId()}/calendar-sync",
+                json_encode(['status' => 'connected', 'provider' => $provider], JSON_THROW_ON_ERROR),
+                true,
+            ));
+            $this->hub->publish(new Update(
+                "/users/{$user->getId()}/oauth",
+                json_encode(['status' => 'updated', 'provider' => $provider], JSON_THROW_ON_ERROR),
+                true,
+            ));
+        } catch (Throwable $exception) {
+            $this->logger->warning('Failed to publish Mercure update after calendar OAuth link', [
+                'userId' => $user->getId(),
                 'provider' => $provider,
-                'providerId' => $providerId,
+                'error' => $exception->getMessage(),
             ]);
+        }
+    }
 
-            $expiresDateTime = $expiresAt ? new DateTime()->setTimestamp($expiresAt) : null;
+    private function resolveErrorCode(AuthenticationException $exception): string
+    {
+        if ($exception instanceof OAuthException) {
+            return $exception->getErrorCode();
+        }
 
-            if ($userOAuth) {
-                $userOAuth->setAccessToken($accessToken);
-                if ($refreshToken) {
-                    $userOAuth->setRefreshToken($refreshToken);
-                }
-                if ($expiresDateTime) {
-                    $userOAuth->setExpiresAt($expiresDateTime);
-                }
-                $this->entityManager->flush();
+        $previous = $exception->getPrevious();
+        if ($previous instanceof OAuthException) {
+            return $previous->getErrorCode();
+        }
 
-                return $userOAuth->getUser();
-            }
-
-            $user = $this->userRepository->findOneBy(['email' => $email]);
-
-            if (!$user) {
-                $user = new User();
-                $user->setEmail($email);
-                $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(16))));
-                $this->entityManager->persist($user);
-            }
-
-            $userOAuth = new UserOAuth();
-            $userOAuth->setProvider($provider);
-            $userOAuth->setProviderId($providerId);
-            $userOAuth->setUser($user);
-            $userOAuth->setAccessToken($accessToken);
-            if ($refreshToken) {
-                $userOAuth->setRefreshToken($refreshToken);
-            }
-            if ($expiresDateTime) {
-                $userOAuth->setExpiresAt($expiresDateTime);
-            }
-
-            $this->entityManager->persist($userOAuth);
-            $this->entityManager->flush();
-
-            return $user;
-        });
+        return OAuthException::ERROR_CALLBACK;
     }
 }

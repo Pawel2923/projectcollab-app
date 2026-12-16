@@ -62,28 +62,42 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You do not have permission to update project members');
         }
 
-        // Get the original role to check if it's being changed from CREATOR
+        // Prevent users from changing their own project role
+        if ($data->getMember()?->getId() === $currentUser->getId()) {
+            $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to change their own project role', [
+                'userId' => $currentUser->getId(),
+                'projectId' => $project->getId(),
+            ]);
+            throw new AccessDeniedHttpException('You cannot change your own project role');
+        }
+
+        $newRole = $data->getRole();
+
+        // Get the original role to enforce CREATOR immutability and PRODUCT_OWNER rules
         $unitOfWork = $this->entityManager->getUnitOfWork();
         $originalData = $unitOfWork->getOriginalEntityData($data);
+        $originalRole = $originalData['role'] ?? null;
 
-        if ($originalData && isset($originalData['role'])) {
-            $originalRole = $originalData['role'];
-            $newRole = $data->getRole();
+        if ($originalRole?->getValue() === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role is read-only and cannot be changed');
+        }
 
-            // If changing from CREATOR or PRODUCT_OWNER role, verify user is Organization ADMIN
-            if (in_array($originalRole->getValue(), ['CREATOR', 'PRODUCT_OWNER'], true) && !in_array($newRole?->getValue(), ['CREATOR', 'PRODUCT_OWNER'], true)) {
-                $organization = $project->getOrganization();
-                if ($organization) {
-                    $orgRole = $this->organizationAssociationChecker->getRoleFromEntity($currentUser->getId(), $organization);
+        if ($newRole?->getValue() === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role cannot be assigned manually');
+        }
 
-                    if ($orgRole?->getValue() !== 'ADMIN' && $orgRole?->getValue() !== 'CREATOR') {
-                        $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade CREATOR without org admin permissions', [
-                            'userId' => $currentUser->getId(),
-                            'projectId' => $project->getId(),
-                            'organizationId' => $organization->getId(),
-                        ]);
-                        throw new AccessDeniedHttpException('Only organization administrators can change CREATOR role');
-                    }
+        if ($originalRole?->getValue() === 'PRODUCT_OWNER' && $newRole?->getValue() !== 'PRODUCT_OWNER') {
+            $organization = $project->getOrganization();
+            if ($organization) {
+                $orgRole = $this->organizationAssociationChecker->getRoleFromEntity($currentUser->getId(), $organization);
+
+                if ($orgRole?->getValue() !== 'ADMIN' && $orgRole?->getValue() !== 'CREATOR') {
+                    $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade PRODUCT_OWNER without org admin permissions', [
+                        'userId' => $currentUser->getId(),
+                        'projectId' => $project->getId(),
+                        'organizationId' => $organization->getId(),
+                    ]);
+                    throw new AccessDeniedHttpException('Only organization administrators can change PRODUCT_OWNER role');
                 }
             }
         }
@@ -115,7 +129,7 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
 
         $projectId = $member->getProject()->getId();
         $topic = "/project_members?projectId=$projectId";
-        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['project_member:read']]);
+        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['projectMember:read']]);
 
         $update = new Update(
             $topic,

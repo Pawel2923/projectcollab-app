@@ -3,6 +3,8 @@
 namespace App\Security\Voter;
 
 use App\Entity\Comment;
+use App\Entity\OrganizationMember;
+use App\Entity\Project;
 use App\Entity\User;
 use App\Security\AssociationChecker\ProjectAssociationChecker;
 use App\Security\RoleHierarchy;
@@ -71,6 +73,15 @@ final class CommentVoter extends Voter
             return false;
         }
 
+        if ($this->isOrganizationAdmin($user, $project)) {
+            $this->logger->info('CommentVoter: Granted access via organization ADMIN/CREATOR role', [
+                'userId' => $user->getId(),
+                'projectId' => $project->getId(),
+                'attribute' => $attribute,
+            ]);
+            return true;
+        }
+
         // Check if user is a member of the project
         if (!$this->projectAssociationChecker->isMemberOf($user, $project)) {
             $this->logger->info('CommentVoter: User is not a project member', [
@@ -107,6 +118,26 @@ final class CommentVoter extends Voter
             self::CREATE => $this->canCreate($userRole),
             default => false,
         };
+    }
+
+    private function isOrganizationAdmin(User $user, Project $project): bool
+    {
+        $organization = $project->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {
+            return false;
+        }
+
+        $orgRole = $organizationMember->getRole()?->getValue();
+
+        return $orgRole !== null && $this->roleHierarchy->hasPermission($orgRole, 'ADMIN');
     }
 
     private function canView(string $userRole): bool

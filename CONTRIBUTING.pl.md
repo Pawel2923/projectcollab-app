@@ -16,33 +16,33 @@ Oczekujemy od wszystkich współtwórców utrzymywania profesjonalnego, szacunko
 
 ## Wykonywanie Poleceń i Środowisko Docker
 
-Środowisko deweloperskie jest zarządzane przy użyciu Docker Compose, co zapewnia spójność zależności w całym projekcie. Dostępny plik `Makefile` oferuje wygodne skróty do wykonywania komend wewnątrz kontenerów.
+Środowisko deweloperskie jest zarządzane przy użyciu Docker Compose, co zapewnia spójność zależności w całym projekcie.
 
 > [!NOTE]
 > **Wykonywanie poleceń w kontenerach i restart usług**
 > 
-> - **Standardowe polecenia deweloperskie** (np. testy, lintery, walidacja schematu Doctrine) uruchamia się w działających kontenerach przy użyciu poleceń `make` lub `docker compose exec`:
+> - **Standardowe polecenia deweloperskie** (np. testy, lintery, walidacja schematu Doctrine) uruchamia się w działających kontenerach przy użyciu `docker compose exec`:
 >   ```bash
->   # Za pomocą Make:
->   make check               # Wszystkie kontrole jakości frontendu i backendu
->   make frontend-dev-check  # Weryfikacja frontendu
->   make db-validate         # Walidacja schematu Doctrine backendu
->   make api-test            # Testy backendu (PHPUnit)
+>   # Weryfikacja SPA
+>   docker compose exec spa pnpm dev-check
 >
->   # Lub bezpośrednio przez docker compose exec:
->   docker compose exec frontend pnpm dev-check
+>   # Walidacja backendu
 >   docker compose exec api php bin/console doctrine:schema:validate
 >   docker compose exec api bin/phpunit
 >   ```
+> - **Czyszczenie i konserwacja środowiska:** Jeśli potrzebujesz zatrzymać kontenery lub zresetować wolumeny:
+>   ```bash
+>   docker compose down
+>   # Lub aby usunąć również trwałe wolumeny:
+>   docker compose down -v
+>   ```
 > - **Zarządzanie zależnościami i pakietami:** Ze względu na to, że usługi deweloperskie (`pnpm dev`, serwer FrankenPHP) działają w trybie ciągłym, samo wykonanie instalacji pakietów wewnątrz działającego kontenera często nie wystarcza. W przypadku instalacji nowych pakietów lub zmiany zależności (np. `pnpm add`, `composer require`) dany kontener należy zrestartować lub przebudować, aby zmiany zostały poprawnie uwzględnione przez serwery deweloperskie:
 >   ```bash
->   # Restart usługi w celu załadowania nowych zależności (Make lub Docker Compose)
->   make restart c=frontend
->   # Lub: docker compose restart frontend
+>   # Restart usługi w celu załadowania nowych zależności
+>   docker compose restart spa
 >
 >   # Lub przebudowa, jeśli zmieniła się konfiguracja Dockera
->   make up
->   # Lub: docker compose up --build -d
+>   docker compose up --build -d
 >   ```
 
 ---
@@ -56,7 +56,6 @@ Oczekujemy od wszystkich współtwórców utrzymywania profesjonalnego, szacunko
 - [Docker](https://www.docker.com/) (oraz Docker Compose v2)
 - [Node.js (wersja 22 lub nowsza)](https://nodejs.org/en/download)
 - [Git](https://git-scm.com/)
-- [GNU Make](https://www.gnu.org/software/make/) (opcjonalnie, do wygodnego uruchamiania skrótów komend)
 
 **Konfiguracja środowiska**
 
@@ -65,16 +64,6 @@ Skonfiguruj wymagane zmienne środowiskowe w pliku `.env` w głównym katalogu p
 ---
 
 ### Instrukcja konfiguracji
-
-#### Szybka konfiguracja (automatyczna)
-
-Uruchom:
-```bash
-make init
-```
-Polecenie to automatycznie przygotuje plik `.env` z `.env.example` (jeśli jeszcze nie istnieje), zbuduje i uruchomi kontenery z flagą `--wait` oraz wygeneruje klucze JWT dla pakietu `lexik`.
-
-#### Konfiguracja krok po kroku
 
 1. **Sklonuj repozytorium:**
    ```bash
@@ -85,25 +74,21 @@ Polecenie to automatycznie przygotuje plik `.env` z `.env.example` (jeśli jeszc
 2. **Skopiuj plik zmiennych środowiskowych:**
    ```bash
    cp .env.example .env
-   # Lub: make env
    ```
 
 3. **Zbuduj i uruchom aplikację:**
    ```bash
    docker compose up --build --wait
-   # Lub: make up
    ```
 
 4. **Wygeneruj klucze JWT dla pakietu `lexik`:**
    ```bash
    docker compose exec api php bin/console lexik:jwt:generate-keypair
-   # Lub: make jwt-keys
    ```
 
 5. **Zatrzymaj aplikację:**
    ```bash
    docker compose stop
-   # Lub: make stop
    ```
 
 > [!NOTE]
@@ -114,15 +99,8 @@ Polecenie to automatycznie przygotuje plik `.env` z `.env.example` (jeśli jeszc
 #### Wczytywanie przykładowych danych do aplikacji (nie używać na środowisku produkcyjnym):
 
 ```bash
-make db-fixtures
-# Lub: docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
+docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
 ```
-
----
-
-### Wsparcie dla Remote Development
-
-ProjectCollab wspiera pracę na zdalnym serwerze z kontenerami Docker, umożliwiając tworzenie kodu, testowanie oraz debugowanie bezpośrednio z lokalnego IDE (PhpStorm, Visual Studio Code lub dowolnego IDE obsługującego SSH i Dev Containers). Wymagania wstępne opisano w pliku [README.pl.md](README.pl.md#wsparcie-dla-remote-development).
 
 ---
 
@@ -133,9 +111,9 @@ Nazewnictwo gałęzi jest elastyczne i nie jest ściśle narzucane, jednak zalec
 * `feat/` – Nowa funkcja (np. `feat/kanban-filter`)
 * `fix/` – Naprawa błędu (np. `fix/jwt-refresh-token`)
 * `docs/` – Aktualizacja dokumentacji (np. `docs/contributing-guide`)
-* `refactor/` – Refaktoryzacja kodu bez zmiany funkcjonalności (np. `refactor/server-actions`)
+* `refactor/` – Refaktoryzacja kodu bez zmiany funkcjonalności (np. `refactor/chat-mentions`)
 * `test/` – Dodanie lub aktualizacja testów (np. `test/task-service`)
-* `chore/` – Zadania utrzymaniowe lub aktualizacja zależności (np. `chore/bump-next`)
+* `chore/` – Zadania utrzymaniowe lub aktualizacja zależności (np. `chore/bump-vite`)
 
 ### Wiadomości Komitów (Commit Messages)
 Stosowanie standardu [Conventional Commits](https://www.conventionalcommits.org/pl/v1.0.0/) jest **bezwzględnie wymagane**. Formatuj komity według schematu:
@@ -145,78 +123,57 @@ Stosowanie standardu [Conventional Commits](https://www.conventionalcommits.org/
 [opcjonalny szczegółowy opis]
 ```
 
-> [!NOTE]
-> Zakres (`scope`) jest opcjonalny. Prawidłowe są zarówno komity z zakresem (np. `feat(frontend): dodanie panelu filtrów`), jak i bez (np. `feat: dodanie panelu filtrów`).
-
 * **Przykłady:**
   * `feat: dodanie panelu filtrów do tablicy kanban`
-  * `feat(frontend): dodanie panelu filtrów do tablicy kanban`
+  * `feat(spa): dodanie panelu filtrów do tablicy kanban`
   * `fix: poprawa weryfikacji uprawnień przy tworzeniu sprintu`
   * `fix(api): poprawa weryfikacji uprawnień przy tworzeniu sprintu`
   * `docs: aktualizacja instrukcji instalacji w README`
 
 ---
 
-## Standardy Architektury Frontend (`/frontend`)
+## Standardy Architektury Frontend (`/spa`)
 
-Aplikacja frontendowa zbudowana jest na **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS**, **`shadcn/ui`**, **`react-hook-form`** oraz **Zod**.
+Aplikacja SPA zbudowana jest na **React 19**, **Vite**, **TanStack Router**, **TanStack Query**, **Tailwind CSS**, **`shadcn/ui` (Base UI)**, **`react-hook-form`** oraz **Zod**, zorganizowana według kontekstów domenowych (DDD) w katalogu `spa/src/features/`.
 
 ### Zasady Architektoniczne
 
 1. **Zarządzanie Formularzami i Walidacja:**
    * **Walidacja w pierwszej kolejności po stronie klienta:** Formularze powinny najpierw walidować dane wejściowe po stronie klienta (np. przy użyciu `react-hook-form` z `@hookform/resolvers/zod` i Zod) przed wywołaniem żądań do backendu. Zapewnia to natychmiastową informację zwrotną dla użytkownika i eliminuje zbędne zapytania sieciowe.
-   * **Selektywne użycie Server Actions:** Nie każda zmiana w formularzu wymaga komunikacji z backendem. Zmiany stanu lokalnego oraz akcje wyłącznie interfejsowe powinny być obsługiwane bezpośrednio po stronie klienta. Używaj Server Actions tylko wtedy, gdy wymagana jest mutacja danych w backendzie lub użycie bezpiecznych tokenów/poświadczeń.
-   * **Integracja z Server Actions:** W przypadku formularzy modyfikujących dane na serwerze, Server Action jest wywoływana po przejściu walidacji po stronie klienta. Server Action przeprowadza wtórną walidację i bezpiecznie przesyła żądanie do API Platform w Symfony.
-   * **Informacja o Stanie i Ładowaniu:** Zapewnij przejrzyste stany ładowania podczas wysyłania. Wyłączaj pola formularza i wyświetlaj wskaźniki ładowania (np. korzystając z `isSubmitting` z `react-hook-form` lub `isPending` z `useActionState` / transitions).
+   * **Informacja o Stanie i Ładowaniu:** Zapewnij przejrzyste stany ładowania podczas wysyłania. Wyłączaj pola formularza i wyświetlaj wskaźniki ładowania (np. korzystając z `isSubmitting` z `react-hook-form` lub stanu mutacji TanStack Query).
+   * **API Platform Merge Patch:** Przy zapytaniach `PATCH` do API Platform wysyłaj nagłówek: `Content-Type: application/merge-patch+json`.
 
-2. **Wzorzec Server Action:**
-   Gdy wymagana jest Server Action, musi być zgodna ze standardem projektu:
-   * Przyjmuje `(_prevState: unknown, formData: FormData | { ... })` i zwraca `Promise<ActionResult<T>>`.
-   * Waliduje dane schematem Zod. W przypadku błędu walidacji zwraca:
-     ```typescript
-     { ok: false, code: "VALIDATION_ERROR", status: 400, errors: z.treeifyError(validated.error) }
-     ```
-   * Pobiera/odświeża token auth przez `getOrRefreshAccessToken(nextApiUrl)`.
-   * Przy zapytaniach `PATCH` do API Platform wysyła nagłówek: `Content-Type: application/merge-patch+json`.
-   * Obsługuje błędy przez `handleApiError(error, "Opis kontekstu akcji")`.
-
-3. **Bezpieczeństwo Typów i Struktura Komponentów:**
+2. **Bezpieczeństwo Typów i Struktura Komponentów:**
    * Stosuj ścisły TypeScript. Unikaj `any`.
-   * W przypadku wymaganych identyfikatorów zasobów (np. `organizationId`), uwzględniaj je w polach formularza lub przekazywanym obiekcie danych.
+   * Przestrzegaj podziału warstw kontekstów domenowych (`domain/`, `application/`, `infrastructure/`, `presentation/`) opisanego w [`AGENTS.md`](AGENTS.md).
    * Preferuj komponenty `shadcn/ui` (`Card`, `CardHeader`, `CardTitle`, `CardContent`, `CardFooter`).
 
 ### Komendy Sprawdzania Jakości (Uruchamiane w kontenerze)
 
-Możesz uruchamiać poszczególne polecenia lub skorzystać z `make check`, aby uruchomić pełen zestaw testów i weryfikacji.
-
 ```bash
-# Pełne sprawdzenie przed komitem (typów, lintera, formatowania i testów)
-make frontend-dev-check
-# Lub: docker compose exec frontend pnpm dev-check
+# Pełne sprawdzenie przed komitem (i18n, typecheck, lint, formatowanie i testy)
+docker compose exec spa pnpm dev-check
 
 # Sprawdzanie typów TypeScript
-make frontend-check-types
-# Lub: docker compose exec frontend pnpm check-types
+docker compose exec spa pnpm typecheck
 
 # Linter (ESLint)
-make frontend-lint
-# Lub: docker compose exec frontend pnpm lint
-
-# Automatyczna naprawa błędów lintera
-make frontend-lint-fix
-# Lub: docker compose exec frontend pnpm lint:fix
+docker compose exec spa pnpm lint
 
 # Sprawdzenie formatowania Prettier
-make frontend-format-check
-# Lub: docker compose exec frontend pnpm format-check
+docker compose exec spa pnpm format:check
 
 # Automatyczne formatowanie kodu
-make frontend-format
-# Lub: docker compose exec frontend pnpm format
+docker compose exec spa pnpm format
 
-# Uruchomienie testów jednostkowych i komponentowych
-make frontend-test
-# Lub: docker compose exec frontend pnpm test
+# Uruchomienie testów jednostkowych i domenowych
+docker compose exec spa pnpm test
+
+# Zbudowanie statycznej aplikacji SPA
+docker compose exec spa pnpm build
+
+# Otwarcie powłoki w kontenerze spa
+docker compose exec spa sh
 ```
 
 ---
@@ -234,11 +191,8 @@ API backendowe zbudowane jest na **Symfony 7.3**, **API Platform 4.2**, **PHP 8.
 2. **Baza Danych i Migracje:**
    * Nigdy nie modyfikuj bazy danych ręcznie. Zawsze twórz migracje Doctrine:
      ```bash
-     make db-migration
-     # Lub: docker compose exec api php bin/console make:migration
-
-     make db-migrate
-     # Lub: docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
+     docker compose exec api php bin/console make:migration
+     docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
      ```
 
 3. **Standardy Jakości Kodu:**
@@ -249,20 +203,31 @@ API backendowe zbudowane jest na **Symfony 7.3**, **API Platform 4.2**, **PHP 8.
 
 ```bash
 # Walidacja mapowania schematu Doctrine
-make db-validate
-# Lub: docker compose exec api php bin/console doctrine:schema:validate
+docker compose exec api php bin/console doctrine:schema:validate
 
 # Formatowanie kodu z PHP-CS-Fixer
-make api-cs-fix
-# Lub: docker compose exec api vendor/bin/php-cs-fixer fix
+docker compose exec api vendor/bin/php-cs-fixer fix
 
 # Sprawdzanie formatowania kodu z PHP-CS-Fixer
-make api-cs-check
-# Lub: docker compose exec api vendor/bin/php-cs-fixer check
+docker compose exec api vendor/bin/php-cs-fixer check
 
 # Uruchomienie testów PHPUnit
-make api-test
-# Lub: docker compose exec api bin/phpunit
+docker compose exec api bin/phpunit
+
+# Otwarcie powłoki w kontenerze api
+docker compose exec api bash
+
+# Wyczyszczenie pamięci podręcznej Symfony
+docker compose exec api php bin/console cache:clear
+
+# Wykonanie dowolnego polecenia konsoli Symfony
+docker compose exec api php bin/console cache:clear
+
+# Reset bazy danych (usunięcie, odtworzenie, migracje, fixtures)
+docker compose exec api php bin/console doctrine:database:drop --if-exists --force
+docker compose exec api php bin/console doctrine:database:create --if-not-exists
+docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
+docker compose exec api php bin/console doctrine:fixtures:load --no-interaction
 ```
 
 ---
@@ -271,8 +236,8 @@ make api-test
 
 Przed przesłaniem Pull Requesta upewnij się, że:
 
-- [ ] Aplikacja buduje się i uruchamia poprawnie w Dockerze (`make up` lub `docker compose up --build`).
-- [ ] Wszystkie kontrole jakości przechodzą: `make check` (lub pojedynczo: `make frontend-dev-check`, `make db-validate`, `make api-test`).
+- [ ] Aplikacja buduje się i uruchamia poprawnie w Dockerze (`docker compose up --build`).
+- [ ] Wszystkie kontrole jakości przechodzą (pojedynczo: `docker compose exec spa pnpm dev-check`, `docker compose exec api php bin/console doctrine:schema:validate`, `docker compose exec api bin/phpunit`).
 - [ ] Kod jest zgodny z zasadami z pliku [`AGENTS.md`](AGENTS.md).
 - [ ] Tytuł PR i wiadomości komitów są zgodne z Conventional Commits.
 - [ ] Opis PR wyjaśnia rozwiązywany problem, wprowadzone zmiany oraz sposób przetestowania.

@@ -6,3 +6,7 @@ mercure:
           jwt:
               secret: '%env(MERCURE_JWT_SECRET)%'
               publish: '*'
+              claims:
+                  iss: '%env(MERCURE_TRUSTED_ISSUERS)%'
+                  sub: 'projectcollab-api'
+                  client_id: 'projectcollab-api'

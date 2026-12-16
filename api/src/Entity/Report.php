@@ -8,7 +8,11 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use App\Repository\ReportRepository;
+use App\State\Report\ReportCollectionProvider;
+use App\Util\UtcDateTime;
 use DateTimeImmutable;
+use DateTimeInterface;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 
@@ -21,7 +25,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 'projectId' => new Link(toProperty: 'project', fromClass: Project::class),
             ],
             normalizationContext: ['groups' => ['report:read']],
-            security: "is_granted('ROLE_USER')"
+            security: "is_granted('ROLE_USER')",
+            provider: ReportCollectionProvider::class,
         ),
         new Get(
             normalizationContext: ['groups' => ['report:read']],
@@ -52,7 +57,11 @@ class Report
     #[Groups(['report:read'])]
     private ?string $format = null;
 
-    #[ORM\Column]
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Groups(['report:read'])]
+    private ?string $locale = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['report:read'])]
     private ?DateTimeImmutable $createdAt;
 
@@ -66,7 +75,7 @@ class Report
 
     public function __construct()
     {
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = UtcDateTime::now();
     }
 
     public function getId(): ?int
@@ -110,14 +119,26 @@ class Report
         return $this;
     }
 
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?string $locale): static
+    {
+        $this->locale = $locale;
+
+        return $this;
+    }
+
     public function getCreatedAt(): ?DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(DateTimeImmutable $createdAt): static
+    public function setCreatedAt(DateTimeInterface $createdAt): static
     {
-        $this->createdAt = $createdAt;
+        $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }

@@ -62,12 +62,16 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Chat is required.');
         }
 
+        if ($chat->getType() !== Chat::TYPE_GROUP) {
+            throw new BadRequestHttpException('Members can only be invited to group chats.');
+        }
+
         $invitedUser = $data->getMember();
         if (!$invitedUser) {
             throw new BadRequestHttpException('Member is required.');
         }
 
-        // Check if current user is a member of the chat with appropriate role
+        // Check if current user is a participant of the group chat
         $currentUserChatMembers = $this->chatMemberRepository->findBy([
             'chat' => $chat,
             'member' => $user,
@@ -79,9 +83,9 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
         }
 
         $currentUserRole = $currentUserChatMember->getRole();
-        $allowedRoles = ['CREATOR', 'ADMIN', 'MODERATOR'];
+        $allowedRoles = ['CREATOR', 'ADMIN', 'MODERATOR', 'MEMBER'];
 
-        if (!$currentUserRole || !in_array($currentUserRole->getValue(), $allowedRoles)) {
+        if (!$currentUserRole || !in_array($currentUserRole->getValue(), $allowedRoles, true)) {
             throw new AccessDeniedHttpException('You do not have permission to invite members to this chat.');
         }
 
@@ -96,7 +100,7 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
             throw new BadRequestHttpException('User is already a member of this chat.');
         }
 
-        // Check if invited user is a member of the organization
+        // Check if invited user is an active member of the organization
         $organization = $chat->getOrganization();
         $isOrgMembers = $this->organizationMemberRepository->findBy([
             'organization' => $organization,
@@ -104,7 +108,7 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
         ], null, 1);
         $isOrgMember = $isOrgMembers[0] ?? null;
 
-        if (!$isOrgMember) {
+        if (!$isOrgMember || $isOrgMember->isBlocked()) {
             throw new BadRequestHttpException('User is not a member of this organization.');
         }
 
@@ -116,13 +120,17 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
         }
 
         $data->setRole($memberRole);
+        $chat->addChatMember($data);
         $result = $this->processor->process($data, $operation, $uriVariables, $context);
-        $this->createSystemMessage($chat, $currentUserChatMember, $invitedUser);
+        $systemMessage = $this->createSystemMessage($chat, $currentUserChatMember, $invitedUser);
 
         // Invalidate memberships cache for the invited user to reflect new chat membership
-        $this->roleCacheService->invalidateAllUserMemberships($invitedUser->getId());
+        if ($invitedUser->getId() !== null) {
+            $this->roleCacheService->invalidateAllUserMemberships($invitedUser->getId());
+        }
 
-        $this->publishMercureUpdate($chat, $invitedUser);
+        $this->publishMessageUpdate($systemMessage);
+        $this->publishChatUpdates($chat, $invitedUser);
 
         return $result;
     }
@@ -130,31 +138,72 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
     /**
      * @throws ExceptionInterface
      */
-    private function publishMercureUpdate(Chat $chat, User $invitedUser): void
+    private function publishChatUpdates(Chat $chat, User $invitedUser): void
     {
-        $topic = sprintf('/users/%d/chats', $invitedUser->getId());
         $json = $this->serializer->serialize($chat, 'jsonld', ['groups' => ['chat:read']]);
+        $notifiedUserIds = [];
 
-        $update = new Update(
-            $topic,
-            $json,
-            true
-        );
+        foreach ($chat->getChatMembers() as $chatMember) {
+            $memberId = $chatMember->getMember()?->getId();
+            if ($memberId === null || isset($notifiedUserIds[$memberId])) {
+                continue;
+            }
+            $notifiedUserIds[$memberId] = true;
 
-        $this->hub->publish($update);
+            $this->hub->publish(new Update(
+                sprintf('/users/%d/chats', $memberId),
+                $json,
+                true
+            ));
+        }
+
+        $invitedUserId = $invitedUser->getId();
+        if ($invitedUserId !== null && !isset($notifiedUserIds[$invitedUserId])) {
+            $this->hub->publish(new Update(
+                sprintf('/users/%d/chats', $invitedUserId),
+                $json,
+                true
+            ));
+        }
     }
 
-    private function createSystemMessage(Chat $chat, ChatMember $inviter, User $invitedUser): void
+    /**
+     * @throws ExceptionInterface
+     */
+    private function publishMessageUpdate(Message $message): void
     {
-        $username = $invitedUser->getUsername() ?? $invitedUser->getEmail();
-        $messageContent = "@$username dołączył(a) do czatu";
+        $chatId = $message->getChat()?->getId();
+        if ($chatId === null) {
+            return;
+        }
+
+        $json = $this->serializer->serialize($message, 'jsonld', ['groups' => ['message:read']]);
+        $this->hub->publish(new Update(
+            sprintf('/chats/%d', $chatId),
+            $json,
+            true
+        ));
+    }
+
+    private function createSystemMessage(Chat $chat, ChatMember $inviter, User $invitedUser): Message
+    {
+        $displayName = $invitedUser->getUsername() ?? $invitedUser->getEmail();
+        $messageContent = "@$displayName joined the chat";
 
         $systemMessage = new Message();
         $systemMessage->setChat($chat);
         $systemMessage->setSender($inviter);
         $systemMessage->setContent($messageContent);
+        $systemMessage->setSystemType(Message::SYSTEM_MEMBER_JOINED);
+        $systemMessage->setSystemPayload([
+            'userId' => $invitedUser->getId(),
+            'username' => $invitedUser->getUsername(),
+            'email' => $invitedUser->getEmail(),
+        ]);
 
         $this->entityManager->persist($systemMessage);
         $this->entityManager->flush();
+
+        return $systemMessage;
     }
 }
