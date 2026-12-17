@@ -3,13 +3,15 @@ import {
   createRootRouteWithContext,
   Outlet,
   useNavigate,
+  useRouterState,
 } from "@tanstack/react-router"
 import type { QueryClient } from "@tanstack/react-query"
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 import { ThemeProvider } from "@/shared/theme"
 import { UserProvider } from "@/features/authentication"
-import { I18nProvider } from "@/shared/i18n"
+import { I18nProvider, useLocale } from "@/shared/i18n"
+import { resolveRouteTitle } from "@/shared/routing/resolve-route-title"
 import { TooltipProvider } from "@/shared/ui"
 
 interface MyRouterContext {
@@ -19,6 +21,19 @@ interface MyRouterContext {
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   component: RootComponent,
 })
+
+function RouteTitleSynchronizer() {
+  const { locale } = useLocale()
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+
+  React.useEffect(() => {
+    document.title = resolveRouteTitle(pathname)
+  }, [pathname, locale])
+
+  return null
+}
 
 function RootComponent() {
   const navigate = useNavigate()
@@ -31,6 +46,7 @@ function RootComponent() {
     <ThemeProvider defaultTheme="auto" storageKey="theme">
       <UserProvider onLogoutRedirect={handleLogoutRedirect}>
         <I18nProvider>
+          <RouteTitleSynchronizer />
           <TooltipProvider>
             <Outlet />
           </TooltipProvider>

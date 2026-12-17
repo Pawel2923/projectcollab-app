@@ -35,7 +35,6 @@ export default defineConfig(({ mode }) => {
         emitTsDeclarations: true,
         outputStructure: "message-modules",
         strategy: [
-          "cookie",
           "localStorage",
           "globalVariable",
           "preferredLanguage",
