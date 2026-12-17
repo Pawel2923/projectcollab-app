@@ -150,7 +150,13 @@ export function ThemeProvider({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
+      if (
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        !event.altKey ||
+        !event.shiftKey
+      ) {
         return
       }
 
