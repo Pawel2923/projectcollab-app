@@ -45,15 +45,27 @@ function AuthenticatedMobileMenu() {
           <SheetDescription>{m.landing_nav_menu_desc_user()}</SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-4 p-4">
-          <Button
-            variant="secondary"
-            onClick={() => void userContext?.logout()}
-            disabled={isLoggingOut}
-            className="w-full gap-2"
-          >
-            {m.landing_nav_log_out()}
-            {isLoggingOut && <Loader2 className="size-4 animate-spin" />}
-          </Button>
+          <div className="space-y-2">
+            <SheetClose
+              render={
+                <Link
+                  to="/account"
+                  className="flex w-full items-center justify-center rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
+                >
+                  {m.account_nav_settings()}
+                </Link>
+              }
+            />
+            <Button
+              variant="secondary"
+              onClick={() => void userContext?.logout()}
+              disabled={isLoggingOut}
+              className="w-full gap-2"
+            >
+              {m.landing_nav_log_out()}
+              {isLoggingOut && <Loader2 className="size-4 animate-spin" />}
+            </Button>
+          </div>
           <div className="border-t border-border pt-4">
             <p className="mb-2 text-xs font-medium text-muted-foreground">
               {m.landing_nav_menu_theme()}
@@ -90,7 +102,13 @@ export function AuthenticatedLayout({ searchSlot }: AuthenticatedLayoutProps) {
   const isLoggingOut = userContext?.isLoggingOut ?? false
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        {m.common_skip_to_content()}
+      </a>
       <AppHeader
         logo={
           <Link
@@ -108,6 +126,9 @@ export function AuthenticatedLayout({ searchSlot }: AuthenticatedLayoutProps) {
             <LanguageSwitcher className="hidden sm:inline-flex" tooltip />
             <div className="hidden md:flex">
               <UserSettings>
+                <DropdownMenuItem render={<Link to="/account" />}>
+                  {m.account_nav_settings()}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={isLoggingOut}
                   onClick={() => void userContext?.logout()}
@@ -120,7 +141,7 @@ export function AuthenticatedLayout({ searchSlot }: AuthenticatedLayoutProps) {
         }
         mobileMenu={<AuthenticatedMobileMenu />}
       />
-      <main>
+      <main id="main-content" className="flex-1">
         <Outlet />
       </main>
     </div>

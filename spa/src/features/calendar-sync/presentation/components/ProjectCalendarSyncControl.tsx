@@ -185,6 +185,9 @@ export function ProjectCalendarSyncControl({
             <p className="text-xs text-muted-foreground">
               {m.calendar_sync_popover_description()}
             </p>
+            <p className="text-[11px] leading-snug text-muted-foreground/90">
+              {m.calendar_sync_privacy_notice()}
+            </p>
           </div>
 
           {actionError && (
