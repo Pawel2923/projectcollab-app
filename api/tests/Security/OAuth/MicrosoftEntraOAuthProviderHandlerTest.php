@@ -30,9 +30,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
                     'openid',
                     'profile',
                     'email',
-                    'offline_access',
                     'User.Read',
-                    'Calendars.ReadWrite',
                 ],
                 'prompt' => 'select_account',
             ])
@@ -62,6 +60,53 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
 
         self::assertSame(
             'https://login.microsoftonline.com/tenant-123/oauth2/v2.0/authorize?state=signed-state&prompt=select_account&client_id=ms-client',
+            $response->getTargetUrl(),
+        );
+    }
+
+    public function testCreateAuthorizationRedirectIncludesCalendarScopesWhenRequested(): void
+    {
+        $azureProvider = $this->createMock(Azure::class);
+        $azureProvider->expects(self::once())
+            ->method('getAuthorizationUrl')
+            ->with([
+                'state' => 'signed-state',
+                'redirect_uri' => 'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
+                'scope' => [
+                    'openid',
+                    'profile',
+                    'email',
+                    'offline_access',
+                    'User.Read',
+                    'Calendars.ReadWrite',
+                ],
+                'prompt' => 'select_account',
+            ])
+            ->willReturn('https://login.microsoftonline.com/tenant-123/oauth2/v2.0/authorize?state=signed-state');
+
+        $client = $this->createStub(OAuth2ClientInterface::class);
+        $client->method('getOAuth2Provider')->willReturn($azureProvider);
+
+        $registry = $this->createStub(ClientRegistry::class);
+        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+
+        $handler = new MicrosoftEntraOAuthProviderHandler(
+            new ProviderService($registry, null, 'tenant-123'),
+            $this->createStub(HttpClientInterface::class),
+            $this->createStub(LoggerInterface::class),
+            clientId: 'ms-client',
+            clientSecret: 'ms-secret',
+            tenantId: 'tenant-123',
+        );
+
+        $response = $handler->createAuthorizationRedirect(
+            'signed-state',
+            'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
+            includeCalendarScopes: true,
+        );
+
+        self::assertSame(
+            'https://login.microsoftonline.com/tenant-123/oauth2/v2.0/authorize?state=signed-state',
             $response->getTargetUrl(),
         );
     }
@@ -102,9 +147,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
                     'openid',
                     'profile',
                     'email',
-                    'offline_access',
                     'User.Read',
-                    'Calendars.ReadWrite',
                 ],
             ])
             ->willReturn($accessToken);

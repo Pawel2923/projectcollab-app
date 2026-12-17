@@ -15,7 +15,14 @@ final readonly class GoogleOAuthProviderHandler implements OAuthProviderHandlerI
     public const string PROVIDER_KEY = 'google';
 
     /** @var list<string> */
-    private const array SCOPES = [
+    private const array SIGN_IN_SCOPES = [
+        'openid',
+        'email',
+        'profile',
+    ];
+
+    /** @var list<string> */
+    private const array CALENDAR_SCOPES = [
         'openid',
         'email',
         'profile',
@@ -36,21 +43,26 @@ final readonly class GoogleOAuthProviderHandler implements OAuthProviderHandlerI
         return self::PROVIDER_KEY;
     }
 
-    public function createAuthorizationRedirect(string $state, string $redirectUri): RedirectResponse
+    public function createAuthorizationRedirect(string $state, string $redirectUri, bool $includeCalendarScopes = false): RedirectResponse
     {
         $this->assertConfigured();
 
         $client = $this->providerService->getProviderClient(self::PROVIDER_KEY);
-
-        return $client->redirect(self::SCOPES, [
+        $scopes = $includeCalendarScopes ? self::CALENDAR_SCOPES : self::SIGN_IN_SCOPES;
+        $options = [
             'state' => $state,
             'redirect_uri' => $redirectUri,
-            'access_type' => 'offline',
-            'prompt' => 'consent',
-        ]);
+        ];
+
+        if ($includeCalendarScopes) {
+            $options['access_type'] = 'offline';
+            $options['prompt'] = 'consent';
+        }
+
+        return $client->redirect($scopes, $options);
     }
 
-    public function exchangeAuthorizationCode(string $code, string $redirectUri): OAuthExchangedIdentity
+    public function exchangeAuthorizationCode(string $code, string $redirectUri, bool $includeCalendarScopes = false): OAuthExchangedIdentity
     {
         $this->assertConfigured();
 

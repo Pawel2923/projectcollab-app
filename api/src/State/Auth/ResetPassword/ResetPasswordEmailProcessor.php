@@ -9,7 +9,10 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\ResetPasswordService;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 
 final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
@@ -18,6 +21,8 @@ final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
         private UserRepository       $userRepository,
         private ResetPasswordService $resetPasswordService,
         private LoggerInterface      $logger,
+        #[Autowire(service: 'limiter.reset_password')]
+        private ?RateLimiterFactory  $resetPasswordLimiter = null,
     )
     {
     }
@@ -33,9 +38,20 @@ final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): ResetPasswordEmailRequest
     {
+        if ($this->resetPasswordLimiter !== null) {
+            $key = 'reset_password:' . hash('sha256', mb_strtolower(trim($data->getEmail())));
+            $limit = $this->resetPasswordLimiter->create($key)->consume(1);
+            if (!$limit->isAccepted()) {
+                $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+                throw new TooManyRequestsHttpException($retryAfter, 'Too many password reset requests. Please wait before trying again.');
+            }
+        }
+
         $user = $this->userRepository->findOneBy(['email' => $data->getEmail()]);
         if ($user instanceof User) {
-            $this->logger->info('[ResetPasswordEmailProcessor]: Processing reset email request', ['email' => $data->getEmail()]);
+            $this->logger->info('[ResetPasswordEmailProcessor]: Processing reset email request', [
+                'user_id' => $user->getId(),
+            ]);
             $this->resetPasswordService->sendRequest($user, $data->getLocale());
         }
 

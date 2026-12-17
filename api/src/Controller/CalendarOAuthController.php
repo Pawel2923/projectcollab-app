@@ -64,7 +64,7 @@ class CalendarOAuthController extends AbstractController
                 linkUserId: $user->getId(),
             );
 
-            $response = $handler->createAuthorizationRedirect($issued['state'], $callbackUrl);
+            $response = $handler->createAuthorizationRedirect($issued['state'], $callbackUrl, includeCalendarScopes: true);
             $response->headers->setCookie($issued['cookie']);
 
             return $response;

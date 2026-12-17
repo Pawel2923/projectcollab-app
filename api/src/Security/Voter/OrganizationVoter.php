@@ -55,7 +55,6 @@ final class OrganizationVoter extends Voter
         $this->logger->info('OrganizationVoter: Voting on attribute', [
             'attribute' => $attribute,
             'userId' => $user->getId(),
-            'userEmail' => $user->getEmail(),
             'organizationId' => $subject->getId(),
         ]);
 

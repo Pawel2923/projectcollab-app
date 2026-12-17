@@ -19,7 +19,15 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
     private const string MSA_CONSUMER_TENANT_ID = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
     /** @var list<string> */
-    private const array SCOPES = [
+    private const array SIGN_IN_SCOPES = [
+        'openid',
+        'profile',
+        'email',
+        'User.Read',
+    ];
+
+    /** @var list<string> */
+    private const array CALENDAR_SCOPES = [
         'openid',
         'profile',
         'email',
@@ -46,22 +54,23 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
         return self::PROVIDER_KEY;
     }
 
-    public function createAuthorizationRedirect(string $state, string $redirectUri): RedirectResponse
+    public function createAuthorizationRedirect(string $state, string $redirectUri, bool $includeCalendarScopes = false): RedirectResponse
     {
         $this->assertConfigured();
 
         $client = $this->providerService->getProviderClient(self::PROVIDER_KEY);
+        $scopes = $includeCalendarScopes ? self::CALENDAR_SCOPES : self::SIGN_IN_SCOPES;
         $authorizationUrl = $client->getOAuth2Provider()->getAuthorizationUrl([
             'state' => $state,
             'redirect_uri' => $redirectUri,
-            'scope' => self::SCOPES,
+            'scope' => $scopes,
             'prompt' => 'select_account',
         ]);
 
         return new RedirectResponse($this->stripApprovalPrompt($authorizationUrl));
     }
 
-    public function exchangeAuthorizationCode(string $code, string $redirectUri): OAuthExchangedIdentity
+    public function exchangeAuthorizationCode(string $code, string $redirectUri, bool $includeCalendarScopes = false): OAuthExchangedIdentity
     {
         $this->assertConfigured();
 
@@ -79,10 +88,11 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
                 $oauthProvider->tenant = 'common';
             }
 
+            $scopes = $includeCalendarScopes ? self::CALENDAR_SCOPES : self::SIGN_IN_SCOPES;
             $accessToken = $oauthProvider->getAccessToken('authorization_code', [
                 'code' => $code,
                 'redirect_uri' => $redirectUri,
-                'scope' => self::SCOPES,
+                'scope' => $scopes,
             ]);
 
             if (!$accessToken instanceof AccessToken) {
