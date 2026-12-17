@@ -47,7 +47,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: OrganizationUpdateProcessor::class
         )
     ],
-    mercure: true
+    mercure: ['private' => true]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]
 class Organization
