@@ -41,16 +41,9 @@ final readonly class VerifyEmailProvider implements ProviderInterface
             return new VerifyEmailResponse('USER_NOT_FOUND', false);
         }
 
-        $this->logger->info('Processing email verification request');
-        $this->logger->info('User ID: ' . $user->getId());
-        $this->logger->info('User Email: ' . $user->getEmail());
-        $this->logger->info('Request Query Parameters: ' . json_encode($request->query->all()));
-
-        $requiredParams = ['id', 'expires', 'token', 'signature'];
-        foreach ($requiredParams as $param) {
-            $value = $request->query->get($param);
-            $this->logger->info("Parameter $param: " . ($value ? 'present (' . strlen($value) . ' chars)' : 'missing'));
-        }
+        $this->logger->info('Processing email verification request', [
+            'user_id' => $user->getId(),
+        ]);
 
         try {
             $this->emailVerifier->handleConfirmation($request, $user);

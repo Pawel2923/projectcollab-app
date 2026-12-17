@@ -37,7 +37,9 @@ final readonly class ResetPasswordProcessor implements ProcessorInterface
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        $this->logger->info('Password reset successful for user: ' . $user->getEmail());
+        $this->logger->info('Password reset successful', [
+            'user_id' => $user->getId(),
+        ]);
         // Clear sensitive data
         $data->setToken(null);
         $data->setPlainPassword(null);
