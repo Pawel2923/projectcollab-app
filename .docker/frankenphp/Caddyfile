@@ -15,11 +15,19 @@
 
 (app_config) {
 	log {
-		# Redact the authorization query parameter that can be set by Mercure
+		# Redact sensitive query parameters and auth/cookie headers from access logs
 		format filter {
 			request>uri query {
 				replace authorization REDACTED
+				replace token REDACTED
+				replace reset_token REDACTED
+				replace signature REDACTED
+				replace expires REDACTED
+				replace code REDACTED
+				replace state REDACTED
 			}
+			request>headers>Authorization delete
+			request>headers>Cookie delete
 		}
 	}
 
@@ -29,8 +37,15 @@
 
 	vulcain
 
-	header ?Link `</docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation", </.well-known/mercure>; rel="mercure"`
-	header ?Permissions-Policy "browsing-topics=()"
+	header {
+		?Link `</docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation", </.well-known/mercure>; rel="mercure"`
+		?Permissions-Policy "browsing-topics=()"
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
 
 	handle /.well-known/mercure* {
 		mercure {
@@ -45,7 +60,6 @@
 				}
 			}
 
-			anonymous
 			subscriptions
 
 			{$MERCURE_EXTRA_DIRECTIVES}
