@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { Loader2, Menu } from "lucide-react"
 
 import type { User } from "@/features/authentication"
@@ -64,15 +65,27 @@ export function LandingMobileMenu({
         </SheetHeader>
         <div className="flex-1 space-y-4 p-4">
           {user ? (
-            <Button
-              variant="secondary"
-              onClick={() => void onLogout()}
-              disabled={isLoggingOut}
-              className="w-full gap-2"
-            >
-              {m.landing_nav_log_out()}
-              {isLoggingOut && <Loader2 className="size-4 animate-spin" />}
-            </Button>
+            <div className="space-y-2">
+              <SheetClose
+                render={
+                  <Link
+                    to="/account"
+                    className="flex w-full items-center justify-center rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
+                  >
+                    {m.account_nav_settings()}
+                  </Link>
+                }
+              />
+              <Button
+                variant="secondary"
+                onClick={() => void onLogout()}
+                disabled={isLoggingOut}
+                className="w-full gap-2"
+              >
+                {m.landing_nav_log_out()}
+                {isLoggingOut && <Loader2 className="size-4 animate-spin" />}
+              </Button>
+            </div>
           ) : (
             <LoggedOutContent />
           )}

@@ -84,10 +84,17 @@ export function LandingView() {
           <p className="text-sm">
             {m.landing_footer_copyright({ year: currentYear })}
           </p>
-          <div className="flex flex-wrap justify-center gap-2.5 text-xs underline underline-offset-4 [&_a]:underline [&_a]:underline-offset-4 [&_a]:hover:text-primary">
-            <Link to="/policy/privacy">{m.landing_footer_privacy()}</Link>
-            <Link to="/policy/terms">{m.landing_footer_terms()}</Link>
-          </div>
+          <nav
+            aria-label={m.policy_hub_nav_aria_label()}
+            className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs underline underline-offset-4 [&_a]:underline [&_a]:underline-offset-4 [&_a]:hover:text-primary"
+          >
+            <Link to="/policy/privacy">{m.policy_hub_privacy_title()}</Link>
+            <Link to="/policy/terms">{m.policy_hub_terms_title()}</Link>
+            <Link to="/policy/cookies">{m.policy_hub_cookies_title()}</Link>
+            <Link to="/policy/accessibility">
+              {m.policy_hub_accessibility_title()}
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>
