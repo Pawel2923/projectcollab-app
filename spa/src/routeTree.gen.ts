@@ -16,8 +16,11 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated.account'
 import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated.search'
 import { Route as PolicyIndexRouteImport } from './routes/policy.index'
+import { Route as PolicyAccessibilityRouteImport } from './routes/policy.accessibility'
+import { Route as PolicyCookiesRouteImport } from './routes/policy.cookies'
 import { Route as PolicyPrivacyRouteImport } from './routes/policy.privacy'
 import { Route as PolicyTermsRouteImport } from './routes/policy.terms'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password.index'
@@ -82,6 +85,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -90,6 +98,16 @@ const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
 const PolicyIndexRoute = PolicyIndexRouteImport.update({
   id: '/policy/',
   path: '/policy/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PolicyAccessibilityRoute = PolicyAccessibilityRouteImport.update({
+  id: '/policy/accessibility',
+  path: '/policy/accessibility',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PolicyCookiesRoute = PolicyCookiesRouteImport.update({
+  id: '/policy/cookies',
+  path: '/policy/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PolicyPrivacyRoute = PolicyPrivacyRouteImport.update({
@@ -297,7 +315,10 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
+  '/account': typeof AuthenticatedAccountRoute
   '/search': typeof AuthenticatedSearchRoute
+  '/policy/accessibility': typeof PolicyAccessibilityRoute
+  '/policy/cookies': typeof PolicyCookiesRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/reset-password/form': typeof ResetPasswordFormRoute
@@ -334,7 +355,10 @@ export interface FileRoutesByTo {
   '/logout': typeof LogoutRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/search': typeof AuthenticatedSearchRoute
+  '/policy/accessibility': typeof PolicyAccessibilityRoute
+  '/policy/cookies': typeof PolicyCookiesRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/reset-password/form': typeof ResetPasswordFormRoute
@@ -371,7 +395,10 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRouteWithChildren
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/search': typeof AuthenticatedSearchRoute
+  '/policy/accessibility': typeof PolicyAccessibilityRoute
+  '/policy/cookies': typeof PolicyCookiesRoute
   '/policy/privacy': typeof PolicyPrivacyRoute
   '/policy/terms': typeof PolicyTermsRoute
   '/reset-password/form': typeof ResetPasswordFormRoute
@@ -412,7 +439,10 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/verify-email'
+    | '/account'
     | '/search'
+    | '/policy/accessibility'
+    | '/policy/cookies'
     | '/policy/privacy'
     | '/policy/terms'
     | '/reset-password/form'
@@ -449,7 +479,10 @@ export interface FileRouteTypes {
     | '/logout'
     | '/signin'
     | '/signup'
+    | '/account'
     | '/search'
+    | '/policy/accessibility'
+    | '/policy/cookies'
     | '/policy/privacy'
     | '/policy/terms'
     | '/reset-password/form'
@@ -485,7 +518,10 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/verify-email'
+    | '/_authenticated/account'
     | '/_authenticated/search'
+    | '/policy/accessibility'
+    | '/policy/cookies'
     | '/policy/privacy'
     | '/policy/terms'
     | '/reset-password/form'
@@ -526,6 +562,8 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
   VerifyEmailRoute: typeof VerifyEmailRouteWithChildren
+  PolicyAccessibilityRoute: typeof PolicyAccessibilityRoute
+  PolicyCookiesRoute: typeof PolicyCookiesRoute
   PolicyPrivacyRoute: typeof PolicyPrivacyRoute
   PolicyTermsRoute: typeof PolicyTermsRoute
   PolicyIndexRoute: typeof PolicyIndexRoute
@@ -582,6 +620,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/search': {
       id: '/_authenticated/search'
       path: '/search'
@@ -594,6 +639,20 @@ declare module '@tanstack/react-router' {
       path: '/policy'
       fullPath: '/policy/'
       preLoaderRoute: typeof PolicyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policy/accessibility': {
+      id: '/policy/accessibility'
+      path: '/policy/accessibility'
+      fullPath: '/policy/accessibility'
+      preLoaderRoute: typeof PolicyAccessibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policy/cookies': {
+      id: '/policy/cookies'
+      path: '/policy/cookies'
+      fullPath: '/policy/cookies'
+      preLoaderRoute: typeof PolicyCookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policy/privacy': {
@@ -905,6 +964,7 @@ const AuthenticatedOrganizationsOrganizationIdProjectsProjectIdRouteWithChildren
   )
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedOrganizationsOrganizationIdRoute: typeof AuthenticatedOrganizationsOrganizationIdRouteWithChildren
   AuthenticatedOrganizationsIndexRoute: typeof AuthenticatedOrganizationsIndexRoute
@@ -913,6 +973,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedOrganizationsOrganizationIdRoute:
     AuthenticatedOrganizationsOrganizationIdRouteWithChildren,
@@ -965,6 +1026,8 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
   VerifyEmailRoute: VerifyEmailRouteWithChildren,
+  PolicyAccessibilityRoute: PolicyAccessibilityRoute,
+  PolicyCookiesRoute: PolicyCookiesRoute,
   PolicyPrivacyRoute: PolicyPrivacyRoute,
   PolicyTermsRoute: PolicyTermsRoute,
   PolicyIndexRoute: PolicyIndexRoute,

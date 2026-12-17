@@ -43,14 +43,17 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: UserCreateProcessor::class,
         ),
         new Put(
+            requirements: ['id' => '\\d+'],
             security: "is_granted('ROLE_ADMIN') or object == user",
             processor: UserPasswordProcessor::class,
         ),
         new Patch(
+            requirements: ['id' => '\\d+'],
             security: "is_granted('ROLE_ADMIN') or object == user",
             processor: UserPasswordProcessor::class,
         ),
         new Delete(
+            requirements: ['id' => '\\d+'],
             security: "is_granted('ROLE_ADMIN')",
         ),
     ],
@@ -104,6 +107,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['user:read'])]
     private ?DateTimeImmutable $registeredAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['user:read'])]
+    private ?DateTimeImmutable $termsAcceptedAt = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    #[Groups(['user:read'])]
+    private ?string $privacyPolicyVersion = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?DateTimeImmutable $deletedAt = null;
 
     /**
      * @var Collection<int, Sprint>
@@ -403,5 +417,46 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         return $this;
+    }
+
+    public function getTermsAcceptedAt(): ?DateTimeImmutable
+    {
+        return $this->termsAcceptedAt;
+    }
+
+    public function setTermsAcceptedAt(?DateTimeImmutable $termsAcceptedAt): static
+    {
+        $this->termsAcceptedAt = $termsAcceptedAt;
+
+        return $this;
+    }
+
+    public function getPrivacyPolicyVersion(): ?string
+    {
+        return $this->privacyPolicyVersion;
+    }
+
+    public function setPrivacyPolicyVersion(?string $privacyPolicyVersion): static
+    {
+        $this->privacyPolicyVersion = $privacyPolicyVersion;
+
+        return $this;
+    }
+
+    public function getDeletedAt(): ?DateTimeImmutable
+    {
+        return $this->deletedAt;
+    }
+
+    public function setDeletedAt(?DateTimeImmutable $deletedAt): static
+    {
+        $this->deletedAt = $deletedAt;
+
+        return $this;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
     }
 }

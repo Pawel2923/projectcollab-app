@@ -62,7 +62,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: IssueUpdateProcessor::class
         )
     ],
-    mercure: true
+    mercure: ['private' => true]
 )]
 class Issue
 {

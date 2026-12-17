@@ -9,6 +9,7 @@ import {
   onLocaleChange,
   detectBrowserLocale,
   getStoredLocale,
+  resetActiveLocaleCache,
   type AppLocale,
 } from "./i18n"
 import { m } from "@/paraglide/messages"
@@ -70,6 +71,88 @@ describe("i18n module", () => {
       expect(detectBrowserLocale(["es-ES", "fr-FR", "it-IT"])).toBe("pl")
       expect(detectBrowserLocale([])).toBe("pl")
       expect(detectBrowserLocale(undefined as unknown as string[])).toBe("pl")
+    })
+
+    it("does not write PARAGLIDE_LOCALE to localStorage or cookies on first-visit read", () => {
+      const storage = new Map<string, string>()
+      const setItem = vi.fn((key: string, value: string) => {
+        storage.set(key, value)
+      })
+      const mockLocalStorage = {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem,
+        removeItem: (key: string) => storage.delete(key),
+        clear: () => storage.clear(),
+        key: () => null,
+        length: 0,
+      }
+      const cookieSetter = vi.fn()
+      const mockDocument = {
+        documentElement: { lang: "" },
+        get cookie() {
+          return ""
+        },
+        set cookie(value: string) {
+          cookieSetter(value)
+        },
+      }
+
+      vi.stubGlobal("window", { location: { href: "https://localhost/" } })
+      vi.stubGlobal("navigator", { languages: ["en-US"] })
+      vi.stubGlobal("localStorage", mockLocalStorage)
+      vi.stubGlobal("document", mockDocument)
+
+      try {
+        resetActiveLocaleCache()
+        expect(getAppLocale()).toBe("en")
+        expect(getLocale()).toBe("en")
+        expect(m.landing_hero_title()).toBe("Plan, build, and collaborate")
+        expect(setItem).not.toHaveBeenCalled()
+        expect(cookieSetter).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+        resetActiveLocaleCache()
+      }
+    })
+
+    it("persists PARAGLIDE_LOCALE only to localStorage when user explicitly changes locale", async () => {
+      const storage = new Map<string, string>()
+      const setItem = vi.fn((key: string, value: string) => {
+        storage.set(key, value)
+      })
+      const mockLocalStorage = {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem,
+        removeItem: (key: string) => storage.delete(key),
+        clear: () => storage.clear(),
+        key: () => null,
+        length: 0,
+      }
+      const cookieSetter = vi.fn()
+      const mockDocument = {
+        documentElement: { lang: "" },
+        get cookie() {
+          return ""
+        },
+        set cookie(value: string) {
+          cookieSetter(value)
+        },
+      }
+
+      vi.stubGlobal("window", { location: { href: "https://localhost/" } })
+      vi.stubGlobal("navigator", { languages: ["pl-PL"] })
+      vi.stubGlobal("localStorage", mockLocalStorage)
+      vi.stubGlobal("document", mockDocument)
+
+      try {
+        resetActiveLocaleCache()
+        await setAppLocale("en")
+        expect(setItem).toHaveBeenCalledWith("PARAGLIDE_LOCALE", "en")
+        expect(cookieSetter).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+        resetActiveLocaleCache()
+      }
     })
   })
 

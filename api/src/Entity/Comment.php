@@ -42,7 +42,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: CommentUpdateProcessor::class,
         )
     ],
-    mercure: true
+    mercure: ['private' => true]
 )]
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
 #[ORM\HasLifecycleCallbacks]

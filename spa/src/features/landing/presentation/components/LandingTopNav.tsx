@@ -26,7 +26,7 @@ export function LandingTopNav({ user, onLogout }: LandingTopNavProps) {
   const isLoggingOut = userContext?.isLoggingOut ?? false
 
   return (
-    <nav className="sticky top-0 z-20 flex h-16 w-full flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 py-2 md:h-21 md:gap-4 md:px-8 lg:px-24">
+    <nav className="sticky top-0 z-20 flex h-16 w-full flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 py-2 md:h-21 md:gap-4 md:px-6">
       <div className="flex w-full items-center justify-between">
         <Link
           to="/"
@@ -48,6 +48,9 @@ export function LandingTopNav({ user, onLogout }: LandingTopNavProps) {
               <UserSettings
                 triggerMessage={greeting ? `${greeting}!` : undefined}
               >
+                <DropdownMenuItem render={<Link to="/account" />}>
+                  {m.account_nav_settings()}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={isLoggingOut}
                   onClick={() => void handleLogout()}

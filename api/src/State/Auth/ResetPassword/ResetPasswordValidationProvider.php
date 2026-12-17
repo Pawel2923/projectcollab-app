@@ -44,7 +44,9 @@ final readonly class ResetPasswordValidationProvider implements ProviderInterfac
         // Validate the token
         $user = $this->resetPasswordHelper->validateTokenAndFetchUser($token);
 
-        $this->logger->info('Password reset token validation successful for user: ' . $user->getEmail());
+        $this->logger->info('Password reset token validation successful', [
+            'user_id' => method_exists($user, 'getId') ? $user->getId() : null,
+        ]);
         return new ResetPasswordValidation('TOKEN_VALID', true, $token);
     }
 }

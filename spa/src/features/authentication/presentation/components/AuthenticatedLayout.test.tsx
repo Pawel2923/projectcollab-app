@@ -63,6 +63,7 @@ describe("AuthenticatedLayout", () => {
       `aria-label="${m.user_settings_avatar_aria_label({ email: user.email })}"`
     )
     expect(polishHtml).toContain("Dashboard Content")
+    expect(polishHtml).not.toContain("<footer")
 
     await setAppLocale("en")
 

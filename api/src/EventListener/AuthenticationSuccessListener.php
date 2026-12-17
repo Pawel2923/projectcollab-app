@@ -2,6 +2,7 @@
 
 namespace App\EventListener;
 
+use App\Entity\User;
 use App\Util\UtcDateTime;
 use DateMalformedStringException;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
@@ -40,11 +41,11 @@ readonly class AuthenticationSuccessListener
             return;
         }
 
-        $expiresAt      = $now->modify('+1 hour');
-        $claims         = ['exp' => $expiresAt];
-        $userIdentifier = $event->getUser()->getUserIdentifier();
-        if ($userIdentifier !== '') {
-            $claims['sub'] = $userIdentifier;
+        $expiresAt = $now->modify('+1 hour');
+        $claims = ['exp' => $expiresAt];
+        $user = $event->getUser();
+        if ($user instanceof User && $user->getId() !== null) {
+            $claims['sub'] = 'user:' . $user->getId();
         }
 
         $mercureToken = $tokenFactory->create(

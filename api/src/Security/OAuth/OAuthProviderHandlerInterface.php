@@ -8,7 +8,7 @@ interface OAuthProviderHandlerInterface
 {
     public function getProviderKey(): string;
 
-    public function createAuthorizationRedirect(string $state, string $redirectUri): RedirectResponse;
+    public function createAuthorizationRedirect(string $state, string $redirectUri, bool $includeCalendarScopes = false): RedirectResponse;
 
-    public function exchangeAuthorizationCode(string $code, string $redirectUri): OAuthExchangedIdentity;
+    public function exchangeAuthorizationCode(string $code, string $redirectUri, bool $includeCalendarScopes = false): OAuthExchangedIdentity;
 }

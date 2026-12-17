@@ -56,7 +56,7 @@ use Symfony\Component\Serializer\Attribute\Ignore;
     normalizationContext: ['groups' => ['message:read']],
     denormalizationContext: ['groups' => ['message:create']],
     mercure: [
-        'private' => false,
+        'private' => true,
         'topics' => [
             '@= "/messages/" ~ object.getId()',
             '@= "/chats/" ~ object.getChat().getId()',

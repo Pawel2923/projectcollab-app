@@ -74,7 +74,7 @@ class OAuthAuthenticator extends AbstractAuthenticator
 
         $handler = $this->providerRegistry->get($provider);
         $callbackUrl = $this->redirectUrlResolver->getCallbackUrl($provider);
-        $identity = $handler->exchangeAuthorizationCode($code, $callbackUrl);
+        $identity = $handler->exchangeAuthorizationCode($code, $callbackUrl, includeCalendarScopes: $statePayload->isLinkMode());
 
         if ($statePayload->isLinkMode()) {
             $linkedUser = $this->resolveAuthenticatedLinkUser($request, $statePayload);
