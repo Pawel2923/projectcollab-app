@@ -80,6 +80,7 @@ export function PrivacyPolicyView({ referer }: PrivacyPolicyViewProps) {
           <ul className="mb-2 ml-4 list-inside list-disc">
             <li>{m.policy_privacy_sec4_item1()}</li>
             <li>{m.policy_privacy_sec4_item2()}</li>
+            <li>{m.policy_privacy_sec4_item3()}</li>
           </ul>
         </section>
 

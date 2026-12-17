@@ -54,7 +54,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
     ),
     new Patch(),
     new Delete()
-], mercure: true)]
+], mercure: ['private' => true])]
 class Chat
 {
     #[ORM\Id]

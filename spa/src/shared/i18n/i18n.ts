@@ -1,6 +1,8 @@
 import {
   getLocale as getParaglideLocale,
   setLocale as setParaglideLocale,
+  overwriteGetLocale,
+  overwriteSetLocale,
   locales as paraglideLocales,
   baseLocale as paraglideBaseLocale,
 } from "@/paraglide/runtime"
@@ -9,6 +11,34 @@ export const SUPPORTED_LOCALES = paraglideLocales
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]
 
 export const DEFAULT_LOCALE: AppLocale = paraglideBaseLocale
+
+let activeLocale: AppLocale | null = null
+const originalSetParaglideLocale = setParaglideLocale
+
+overwriteGetLocale(() => {
+  if (activeLocale) {
+    return activeLocale
+  }
+
+  const resolved = getStoredLocale() ?? detectBrowserLocale()
+  activeLocale = resolved
+  return resolved
+})
+
+overwriteSetLocale((newLocale, options) => {
+  if (isValidLocale(newLocale)) {
+    activeLocale = newLocale
+  }
+  return originalSetParaglideLocale(newLocale, options)
+})
+
+/**
+ * Clears the in-memory cached locale so the next read re-evaluates storage
+ * and browser language preferences. Intended for unit tests.
+ */
+export function resetActiveLocaleCache(): void {
+  activeLocale = null
+}
 
 export function isValidLocale(value: unknown): value is AppLocale {
   return (
@@ -70,16 +100,7 @@ export function detectBrowserLocale(languages?: readonly string[]): AppLocale {
  * Returns null if the user has not stored a preference yet (first visit).
  */
 export function getStoredLocale(): AppLocale | null {
-  if (typeof document !== "undefined") {
-    try {
-      const match = document.cookie.match(/(?:^|;\s*)PARAGLIDE_LOCALE=([^;]+)/)
-      if (match && isValidLocale(match[1])) {
-        return match[1]
-      }
-    } catch {
-      // document.cookie can throw in opaque origins
-    }
-
+  if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
     try {
       const stored = localStorage.getItem("PARAGLIDE_LOCALE")
       if (stored && isValidLocale(stored)) {
@@ -89,6 +110,18 @@ export function getStoredLocale(): AppLocale | null {
       // localStorage can throw if storage access is restricted
     }
   }
+
+  if (typeof document !== "undefined") {
+    try {
+      const match = document.cookie.match(/(?:^|;\s*)PARAGLIDE_LOCALE=([^;]+)/)
+      if (match && isValidLocale(match[1])) {
+        return match[1]
+      }
+    } catch {
+      // document.cookie can throw in opaque origins
+    }
+  }
+
   return null
 }
 
@@ -115,6 +148,7 @@ export async function setAppLocale(
     return
   }
 
+  activeLocale = locale
   await setParaglideLocale(locale, options)
 
   if (typeof document !== "undefined") {

@@ -50,7 +50,9 @@ readonly class EmailVerifier implements EmailVerifierInterface
         $queryString = $parsedUrl['query'] ?? '';
 
         $frontendVerifyUrl = "{$this->urlManager->getFrontendUrl()}/verify-email/verify?$queryString";
-        $this->logger->info("Generated verification URL: $frontendVerifyUrl");
+        $this->logger->info('Generated email verification link', [
+            'user_id' => $user->getId(),
+        ]);
 
         $email = new TemplatedEmail()
             ->from("no-reply@$this->serverName")
@@ -71,10 +73,7 @@ readonly class EmailVerifier implements EmailVerifierInterface
     public function handleConfirmation(Request $request, User $user): void
     {
         $this->logger->info('Starting email confirmation validation', [
-            'request_uri' => $request->getUri(),
-            'query_params' => $request->query->all(),
             'user_id' => $user->getId(),
-            'user_email' => $user->getEmail(),
         ]);
 
         try {

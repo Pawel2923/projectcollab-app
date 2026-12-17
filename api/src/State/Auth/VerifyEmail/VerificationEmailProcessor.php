@@ -8,6 +8,9 @@ use App\DTO\Auth\VerifyEmail\VerificationEmailRequest;
 use App\Repository\UserRepository;
 use App\Security\EmailVerifierInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 
 final readonly class VerificationEmailProcessor implements ProcessorInterface
 {
@@ -15,6 +18,8 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
         private UserRepository         $userRepository,
         private EmailVerifierInterface $emailVerifier,
         private LoggerInterface        $logger,
+        #[Autowire(service: 'limiter.email_verification')]
+        private ?RateLimiterFactory    $emailVerificationLimiter = null,
     )
     {
     }
@@ -22,10 +27,21 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
     /** @param VerificationEmailRequest $data */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): VerificationEmailRequest
     {
+        if ($this->emailVerificationLimiter !== null) {
+            $key = 'verify_email:' . hash('sha256', mb_strtolower(trim($data->getEmail())));
+            $limit = $this->emailVerificationLimiter->create($key)->consume(1);
+            if (!$limit->isAccepted()) {
+                $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+                throw new TooManyRequestsHttpException($retryAfter, 'Too many verification email requests. Please wait before trying again.');
+            }
+        }
+
         $user = $this->userRepository->findOneBy(['email' => $data->getEmail()]);
 
         if ($user && !($user->isVerified())) {
-            $this->logger->info('Processing email verification request for user: ' . $user->getEmail());
+            $this->logger->info('Processing email verification request', [
+                'user_id' => $user->getId(),
+            ]);
             $this->emailVerifier->send($user, $data->getLocale());
         }
 
