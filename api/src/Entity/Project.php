@@ -40,7 +40,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: ProjectUpdateProcessor::class,
         ),
     ],
-    mercure: true
+    mercure: ['private' => true]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]
 class Project
