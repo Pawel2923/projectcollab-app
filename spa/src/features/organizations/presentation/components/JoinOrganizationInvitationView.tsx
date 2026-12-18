@@ -70,31 +70,42 @@ function resolvePreviewFailureCopy(error: PreviewOrganizationInvitationError): {
   readonly title: string
   readonly description: string
 } {
-  if (error.kind === "too_many_requests") {
-    return {
-      title: m.organizations_join_preview_rate_limited_title(),
-      description: m.organizations_join_preview_rate_limited_description(),
-    }
-  }
-
-  return {
-    title: m.organizations_join_preview_not_found_title(),
-    description: m.organizations_join_preview_not_found_description(),
+  switch (error.kind) {
+    case "invitation_expired":
+      return {
+        title: m.organizations_join_preview_expired_title(),
+        description: m.organizations_join_preview_expired_description(),
+      }
+    case "invitation_revoked":
+      return {
+        title: m.organizations_join_preview_revoked_title(),
+        description: m.organizations_join_preview_revoked_description(),
+      }
+    case "invitation_max_uses_reached":
+      return {
+        title: m.organizations_join_preview_max_uses_title(),
+        description: m.organizations_join_preview_max_uses_description(),
+      }
+    case "too_many_requests":
+      return {
+        title: m.organizations_join_preview_rate_limited_title(),
+        description: m.organizations_join_preview_rate_limited_description(),
+      }
+    default:
+      return {
+        title: m.organizations_join_preview_not_found_title(),
+        description: m.organizations_join_preview_not_found_description(),
+      }
   }
 }
 
-function resolveInactivePreviewCopy(preview: OrganizationInvitationPreview): {
+function resolveUnavailableStatusCopy(
+  status: OrganizationInvitationPreview["status"]
+): {
   readonly title: string
   readonly description: string
 } | null {
-  if (preview.isBlocked) {
-    return {
-      title: m.organizations_join_preview_blocked_title(),
-      description: m.organizations_join_preview_blocked_description(),
-    }
-  }
-
-  switch (preview.status) {
+  switch (status) {
     case "expired":
       return {
         title: m.organizations_join_preview_expired_title(),
@@ -112,6 +123,45 @@ function resolveInactivePreviewCopy(preview: OrganizationInvitationPreview): {
       }
     default:
       return null
+  }
+}
+
+function renderFailureCard(failure: {
+  readonly title: string
+  readonly description: string
+}): React.ReactNode {
+  return (
+    <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-center justify-center p-4">
+      <Card className="w-full text-center" role="alert">
+        <CardHeader>
+          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <AlertCircleIcon className="size-6" />
+          </div>
+          <CardTitle>{failure.title}</CardTitle>
+          <CardDescription>{failure.description}</CardDescription>
+        </CardHeader>
+        <CardFooter className="justify-center">
+          <Button variant="outline" render={<Link to="/organizations" />}>
+            <ArrowLeftIcon className="size-4" />
+            <span>{m.org_detail_back_to_organizations()}</span>
+          </Button>
+        </CardFooter>
+      </Card>
+    </div>
+  )
+}
+
+function resolveBlockedPreviewCopy(preview: OrganizationInvitationPreview): {
+  readonly title: string
+  readonly description: string
+} | null {
+  if (!preview.isBlocked) {
+    return null
+  }
+
+  return {
+    title: m.organizations_join_preview_blocked_title(),
+    description: m.organizations_join_preview_blocked_description(),
   }
 }
 
@@ -198,31 +248,18 @@ export function JoinOrganizationInvitationView({
           description: m.organizations_join_preview_not_found_description(),
         }
 
-    return (
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-center justify-center p-4">
-        <Card className="w-full text-center" role="alert">
-          <CardHeader>
-            <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-              <AlertCircleIcon className="size-6" />
-            </div>
-            <CardTitle>{failure.title}</CardTitle>
-            <CardDescription>{failure.description}</CardDescription>
-          </CardHeader>
-          <CardFooter className="justify-center">
-            <Button variant="outline" render={<Link to="/organizations" />}>
-              <ArrowLeftIcon className="size-4" />
-              <span>{m.org_detail_back_to_organizations()}</span>
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-    )
+    return renderFailureCard(failure)
   }
 
   const preview = previewQuery.data
+  const unavailableCopy = resolveUnavailableStatusCopy(preview.status)
+  if (unavailableCopy) {
+    return renderFailureCard(unavailableCopy)
+  }
+
   const acronym = generateOrganizationAcronym(preview.organizationName)
   const formattedCode = formatInvitationCodeDisplay(preview.code)
-  const inactiveCopy = resolveInactivePreviewCopy(preview)
+  const inactiveCopy = resolveBlockedPreviewCopy(preview)
   const canJoin = isInvitationJoinable(preview)
 
   return (

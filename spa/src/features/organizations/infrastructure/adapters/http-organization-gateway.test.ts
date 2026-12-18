@@ -368,6 +368,30 @@ describe("HttpOrganizationGateway", () => {
         ["INVITATION_EXPIRED", "invitation_expired"],
         ["INVITATION_REVOKED", "invitation_revoked"],
         ["INVITATION_MAX_USES_REACHED", "invitation_max_uses_reached"],
+      ] as const) {
+        apiClient.get.mockRejectedValueOnce(
+          createApiError(422, {
+            violations: [
+              {
+                propertyPath: "code",
+                message: "Cannot preview invitation",
+                code: violationCode,
+              },
+            ],
+          })
+        )
+        const failedPreview =
+          await gateway.previewOrganizationInvitation("K7M4P9Q2R8W3")
+        expect(failedPreview.ok).toBe(false)
+        if (!failedPreview.ok) {
+          expect(failedPreview.error.kind).toBe(expectedKind)
+        }
+      }
+
+      for (const [violationCode, expectedKind] of [
+        ["INVITATION_EXPIRED", "invitation_expired"],
+        ["INVITATION_REVOKED", "invitation_revoked"],
+        ["INVITATION_MAX_USES_REACHED", "invitation_max_uses_reached"],
         ["ALREADY_ORGANIZATION_MEMBER", "member_already_exists"],
         ["MEMBER_BLOCKED", "member_blocked"],
       ] as const) {

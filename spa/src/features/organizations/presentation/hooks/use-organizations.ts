@@ -141,6 +141,9 @@ export function useOrganizationInvitationPreviewQuery(
     retry: (failureCount, error) => {
       if (
         error.kind === "invitation_not_found" ||
+        error.kind === "invitation_expired" ||
+        error.kind === "invitation_revoked" ||
+        error.kind === "invitation_max_uses_reached" ||
         error.kind === "too_many_requests" ||
         error.kind === "forbidden"
       ) {
