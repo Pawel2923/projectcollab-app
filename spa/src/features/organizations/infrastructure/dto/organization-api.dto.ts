@@ -13,6 +13,14 @@ export interface ApiOrganizationDto {
   readonly "@type"?: string
   readonly id: number
   readonly name: string
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
+}
+
+export interface ApiOrganizationImageResponseDto {
+  readonly id: number
+  readonly imageVersion: string
+  readonly imageUrl: string
 }
 
 export interface ApiOrganizationRoleDto {
@@ -66,6 +74,8 @@ export interface ApiOrganizationInvitationPreviewDto {
   readonly alreadyMember: boolean
   readonly isBlocked: boolean
   readonly expiresAt?: string | null
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface ApiAcceptedOrganizationInvitationDto {
