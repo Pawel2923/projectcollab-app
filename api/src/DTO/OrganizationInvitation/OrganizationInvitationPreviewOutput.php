@@ -43,6 +43,10 @@ final readonly class OrganizationInvitationPreviewOutput
         #[Groups(['organizationInvitation:preview'])]
         public bool $isBlocked,
         ?DateTimeInterface $expiresAt = null,
+        #[Groups(['organizationInvitation:preview'])]
+        public ?string $imageVersion = null,
+        #[Groups(['organizationInvitation:preview'])]
+        public ?string $imageUrl = null,
     ) {
         $this->expiresAt = UtcDateTime::nullable($expiresAt);
     }
