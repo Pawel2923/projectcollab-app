@@ -97,6 +97,43 @@ function mapCommonApiError(
   return createUnexpectedOrganizationError(fallbackMessage)
 }
 
+function findInvitationStatusViolationError(
+  violations: readonly {
+    readonly propertyPath: string
+    readonly message: string
+    readonly code?: string
+  }[]
+): PreviewOrganizationInvitationError | null {
+  for (const violation of violations) {
+    switch (violation.code) {
+      case "INVITATION_EXPIRED":
+        return createInvitationExpiredError(violation.message)
+      case "INVITATION_REVOKED":
+        return createInvitationRevokedError(violation.message)
+      case "INVITATION_MAX_USES_REACHED":
+        return createInvitationMaxUsesReachedError(violation.message)
+      default:
+        break
+    }
+  }
+
+  return null
+}
+
+function mapPreviewInvitationViolationError(error: {
+  readonly message: string
+  readonly violations: readonly {
+    readonly propertyPath: string
+    readonly message: string
+    readonly code?: string
+  }[]
+}): PreviewOrganizationInvitationError {
+  return (
+    findInvitationStatusViolationError(error.violations) ??
+    createUnexpectedOrganizationError(error.message)
+  )
+}
+
 function mapAcceptInvitationViolationError(error: {
   readonly message: string
   readonly violations: readonly {
@@ -105,14 +142,13 @@ function mapAcceptInvitationViolationError(error: {
     readonly code?: string
   }[]
 }): AcceptOrganizationInvitationError {
+  const statusError = findInvitationStatusViolationError(error.violations)
+  if (statusError) {
+    return statusError
+  }
+
   for (const violation of error.violations) {
     switch (violation.code) {
-      case "INVITATION_EXPIRED":
-        return createInvitationExpiredError(violation.message)
-      case "INVITATION_REVOKED":
-        return createInvitationRevokedError(violation.message)
-      case "INVITATION_MAX_USES_REACHED":
-        return createInvitationMaxUsesReachedError(violation.message)
       case "ALREADY_ORGANIZATION_MEMBER":
         return createMemberAlreadyExistsError(violation.message)
       case "MEMBER_BLOCKED":
@@ -394,6 +430,9 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
       return ok(OrganizationMapper.toOrganizationInvitationPreview(response))
     } catch (error: unknown) {
       if (isApiError(error)) {
+        if (error.status === 422) {
+          return err(mapPreviewInvitationViolationError(error))
+        }
         if (error.status === 404) {
           return err(createInvitationNotFoundError(error.message))
         }

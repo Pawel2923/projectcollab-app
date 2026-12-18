@@ -40,6 +40,7 @@ function createSeededQueryClient() {
     defaultOptions: {
       queries: {
         retry: false,
+        retryOnMount: false,
         staleTime: Infinity,
       },
     },
@@ -144,7 +145,7 @@ describe("Organization Invitation Presentation Components", () => {
     expect(html).toContain('href="/organizations/12/overview"')
   })
 
-  it("renders JoinOrganizationInvitationView expired state without Join button", () => {
+  it("renders JoinOrganizationInvitationView expired state with failure message and back link without leaking organization details", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(
       organizationKeys.invitationPreview("K7M4P9Q2R8W3"),
@@ -166,6 +167,99 @@ describe("Organization Invitation Presentation Components", () => {
     )
 
     expect(html).toContain(m.organizations_join_preview_expired_title())
+    expect(html).toContain(m.organizations_join_preview_expired_description())
+    expect(html).toContain(m.org_detail_back_to_organizations())
+    expect(html).toContain('href="/organizations"')
+    expect(html).not.toContain("Acme Engineering")
+    expect(html).not.toContain("K7M4-P9Q2-R8W3")
     expect(html).not.toContain(m.organizations_join_preview_confirm_button())
   })
+
+  it.each([
+    [
+      "revoked",
+      m.organizations_join_preview_revoked_title(),
+      m.organizations_join_preview_revoked_description(),
+    ],
+    [
+      "max_uses_reached",
+      m.organizations_join_preview_max_uses_title(),
+      m.organizations_join_preview_max_uses_description(),
+    ],
+  ] as const)(
+    "renders JoinOrganizationInvitationView %s preview status without leaking organization details",
+    (status, expectedTitle, expectedDescription) => {
+      const queryClient = createSeededQueryClient()
+      queryClient.setQueryData(
+        organizationKeys.invitationPreview("K7M4P9Q2R8W3"),
+        {
+          code: "K7M4P9Q2R8W3",
+          organizationId: 12,
+          organizationName: "Acme Engineering",
+          status,
+          alreadyMember: false,
+          isBlocked: false,
+          expiresAt: null,
+        }
+      )
+
+      const html = renderToString(
+        <QueryClientProvider client={queryClient}>
+          <JoinOrganizationInvitationView code="K7M4P9Q2R8W3" />
+        </QueryClientProvider>
+      )
+
+      expect(html).toContain(expectedTitle)
+      expect(html).toContain(expectedDescription)
+      expect(html).toContain(m.org_detail_back_to_organizations())
+      expect(html).not.toContain("Acme Engineering")
+      expect(html).not.toContain("K7M4-P9Q2-R8W3")
+      expect(html).not.toContain(m.organizations_join_preview_confirm_button())
+    }
+  )
+
+  it.each([
+    [
+      "invitation_expired",
+      m.organizations_join_preview_expired_title(),
+      m.organizations_join_preview_expired_description(),
+    ],
+    [
+      "invitation_revoked",
+      m.organizations_join_preview_revoked_title(),
+      m.organizations_join_preview_revoked_description(),
+    ],
+    [
+      "invitation_max_uses_reached",
+      m.organizations_join_preview_max_uses_title(),
+      m.organizations_join_preview_max_uses_description(),
+    ],
+  ] as const)(
+    "renders JoinOrganizationInvitationView %s query error with failure message and back link",
+    async (errorKind, expectedTitle, expectedDescription) => {
+      const queryClient = createSeededQueryClient()
+      await queryClient
+        .fetchQuery({
+          queryKey: organizationKeys.invitationPreview("K7M4P9Q2R8W3"),
+          queryFn: () =>
+            Promise.reject({
+              kind: errorKind,
+              message: "Invitation is inactive",
+            }),
+        })
+        .catch(() => {})
+
+      const html = renderToString(
+        <QueryClientProvider client={queryClient}>
+          <JoinOrganizationInvitationView code="K7M4P9Q2R8W3" />
+        </QueryClientProvider>
+      )
+
+      expect(html).toContain(expectedTitle)
+      expect(html).toContain(expectedDescription)
+      expect(html).toContain(m.org_detail_back_to_organizations())
+      expect(html).toContain('href="/organizations"')
+      expect(html).not.toContain(m.organizations_join_preview_confirm_button())
+    }
+  )
 })
