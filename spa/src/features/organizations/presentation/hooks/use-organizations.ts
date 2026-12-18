@@ -14,15 +14,18 @@ import type {
   CreateOrganizationInvitationError,
   OrganizationError,
   PreviewOrganizationInvitationError,
+  RemoveOrganizationImageError,
   RemoveOrganizationMemberError,
   RevokeOrganizationInvitationError,
   UpdateOrganizationError,
   UpdateOrganizationMemberRoleError,
+  UploadOrganizationImageError,
 } from "../../domain/errors/organization-error"
 import {
   DEFAULT_ORGANIZATIONS_PAGE_SIZE,
   type Organization,
   type OrganizationChatsOverview,
+  type OrganizationImageMetadata,
   type OrganizationMember,
   type OrganizationProjectsOverview,
   type PaginatedOrganizations,
@@ -37,10 +40,12 @@ import type {
   ArchiveOrganizationCommand,
   CreateOrganizationCommand,
   CreateOrganizationInvitationCommand,
+  RemoveOrganizationImageCommand,
   RemoveOrganizationMemberCommand,
   RevokeOrganizationInvitationCommand,
   UpdateOrganizationCommand,
   UpdateOrganizationMemberRoleCommand,
+  UploadOrganizationImageCommand,
 } from "../../domain/ports/organization-gateway.port"
 import { extractAndNormalizeInvitationCode } from "../../domain/services/invitation-code"
 import { organizationKeys } from "../../application/organization-keys"
@@ -53,6 +58,8 @@ import {
 } from "../../application/use-cases/bulk-update-organization-member-roles.use-case"
 import { createOrganizationInvitationUseCase } from "../../application/use-cases/create-organization-invitation.use-case"
 import { createOrganizationUseCase } from "../../application/use-cases/create-organization.use-case"
+import { removeOrganizationImageUseCase } from "../../application/use-cases/remove-organization-image.use-case"
+import { uploadOrganizationImageUseCase } from "../../application/use-cases/upload-organization-image.use-case"
 import { getOrganizationUseCase } from "../../application/use-cases/get-organization.use-case"
 import { listOrganizationInvitationsUseCase } from "../../application/use-cases/list-organization-invitations.use-case"
 import { listOrganizationMembersUseCase } from "../../application/use-cases/list-organization-members.use-case"
@@ -309,6 +316,28 @@ export function useRemoveOrganizationMemberMutation(): UseMutationResult<
   return useMutation({
     mutationFn: (command: RemoveOrganizationMemberCommand) =>
       removeOrganizationMemberUseCase.execute(command),
+  })
+}
+
+export function useUploadOrganizationImageMutation(): UseMutationResult<
+  Result<OrganizationImageMetadata, UploadOrganizationImageError>,
+  unknown,
+  UploadOrganizationImageCommand
+> {
+  return useMutation({
+    mutationFn: (command: UploadOrganizationImageCommand) =>
+      uploadOrganizationImageUseCase.execute(command),
+  })
+}
+
+export function useRemoveOrganizationImageMutation(): UseMutationResult<
+  Result<void, RemoveOrganizationImageError>,
+  unknown,
+  RemoveOrganizationImageCommand
+> {
+  return useMutation({
+    mutationFn: (command: RemoveOrganizationImageCommand) =>
+      removeOrganizationImageUseCase.execute(command),
   })
 }
 
