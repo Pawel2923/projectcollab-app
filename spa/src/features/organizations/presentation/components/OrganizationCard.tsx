@@ -11,6 +11,7 @@ import {
 } from "@/shared/ui"
 import type { Organization } from "../../domain/models/organization"
 import { useOrganizationMembersQuery } from "../hooks/use-organizations"
+import { OrganizationAvatar } from "./OrganizationAvatar"
 import { OrganizationCardMenu } from "./OrganizationCardMenu"
 
 export interface OrganizationCardProps {
@@ -45,8 +46,20 @@ export function OrganizationCard({
         params={{ organizationId: String(organization.id) }}
       />
       <InteractiveCardHeader>
-        <CardTitle className="text-xl">{organization.name}</CardTitle>
-        <CardDescription>{m.organizations_card_subtitle()}</CardDescription>
+        <div className="flex min-w-0 items-center gap-3">
+          <OrganizationAvatar
+            name={organization.name}
+            imageUrl={organization.imageUrl}
+            size="responsive"
+            decorative
+          />
+          <div className="min-w-0">
+            <CardTitle className="truncate text-xl">
+              {organization.name}
+            </CardTitle>
+            <CardDescription>{m.organizations_card_subtitle()}</CardDescription>
+          </div>
+        </div>
         <InteractiveCardAction>
           <OrganizationCardMenu
             organizationId={organization.id}

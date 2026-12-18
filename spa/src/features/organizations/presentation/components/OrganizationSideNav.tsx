@@ -13,20 +13,20 @@ import {
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
 import {
-  AppAvatar,
   Button,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/ui"
-import { generateOrganizationAcronym } from "../../domain/services/organization-filtering"
+import { OrganizationAvatar } from "./OrganizationAvatar"
 
 const SIDE_NAV_STORAGE_KEY = "pc_org_sidenav_expanded"
 
 export interface OrganizationSideNavProps {
   readonly organizationId: number
   readonly organizationName?: string
+  readonly organizationImageUrl?: string | null
   readonly isLoadingName?: boolean
   readonly canManage: boolean
 }
@@ -49,6 +49,7 @@ function readInitialExpanded(): boolean {
 export function OrganizationSideNav({
   organizationId,
   organizationName,
+  organizationImageUrl,
   isLoadingName = false,
   canManage,
 }: OrganizationSideNavProps) {
@@ -71,9 +72,6 @@ export function OrganizationSideNav({
   }
 
   const orgIdParam = String(organizationId)
-  const acronym = organizationName
-    ? generateOrganizationAcronym(organizationName)
-    : ""
 
   const spaNavItemBase =
     "flex min-h-9 items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm leading-none font-medium transition-colors hover:bg-muted [&>span:not([data-slot])]:-my-1 [&>span:not([data-slot])]:py-1 [&>span:not([data-slot])]:cap-trim"
@@ -113,11 +111,11 @@ export function OrganizationSideNav({
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <AppAvatar
-              initials={acronym}
+            <OrganizationAvatar
+              name={organizationName}
+              imageUrl={organizationImageUrl}
               size="small"
-              isCircle={false}
-              ariaHidden
+              decorative
             />
             {isLoadingName ? (
               <span className="h-4 w-32 animate-pulse rounded bg-muted" />
@@ -233,11 +231,11 @@ export function OrganizationSideNav({
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <AppAvatar
-                initials={acronym}
-                isCircle={false}
+              <OrganizationAvatar
+                name={organizationName}
+                imageUrl={organizationImageUrl}
                 size="large"
-                ariaHidden
+                decorative={isExpanded}
               />
               {isExpanded && (
                 <div className="min-w-0 flex-1">

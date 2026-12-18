@@ -18,6 +18,7 @@ import {
   useOrganizationQuery,
 } from "../hooks/use-organizations"
 import { DeleteOrganizationDialog } from "./DeleteOrganizationDialog"
+import { OrganizationImageSettingsCard } from "./OrganizationImageSettingsCard"
 import { UpdateOrganizationNameForm } from "./UpdateOrganizationNameForm"
 
 export interface OrganizationSettingsViewProps {
@@ -65,10 +66,17 @@ export function OrganizationSettingsView({
           aria-busy="true"
         />
       ) : organizationQuery.data ? (
-        <UpdateOrganizationNameForm
-          organizationId={organizationId}
-          currentName={organizationQuery.data.name}
-        />
+        <>
+          <UpdateOrganizationNameForm
+            organizationId={organizationId}
+            currentName={organizationQuery.data.name}
+          />
+          <OrganizationImageSettingsCard
+            organizationId={organizationId}
+            organizationName={organizationQuery.data.name}
+            imageUrl={organizationQuery.data.imageUrl}
+          />
+        </>
       ) : null}
 
       <Card className="border-destructive/40">

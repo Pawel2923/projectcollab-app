@@ -680,11 +680,10 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
           (command.file instanceof File ? command.file.name : "image.webp")
       )
 
-      const response =
-        await this.client.post<ApiOrganizationImageResponseDto>(
-          `/core-api/organizations/${command.organizationId}/image`,
-          formData
-        )
+      const response = await this.client.post<ApiOrganizationImageResponseDto>(
+        `/core-api/organizations/${command.organizationId}/image`,
+        formData
+      )
 
       return ok(
         Object.freeze({
