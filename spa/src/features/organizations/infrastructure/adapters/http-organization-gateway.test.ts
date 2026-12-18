@@ -682,4 +682,104 @@ describe("HttpOrganizationGateway", () => {
       }
     })
   })
+
+  describe("uploadOrganizationImage & removeOrganizationImage", () => {
+    it("posts FormData to /core-api/organizations/{id}/image and returns metadata", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.post.mockResolvedValue({
+        id: 5,
+        imageVersion: "abc123def4567890",
+        imageUrl: "/core-api/organizations/5/image?v=abc123def4567890",
+      })
+      const file = new File([new Uint8Array(64)], "logo.png", {
+        type: "image/png",
+      })
+
+      const result = await gateway.uploadOrganizationImage({
+        organizationId: 5,
+        file,
+      })
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          id: 5,
+          imageVersion: "abc123def4567890",
+          imageUrl: "/core-api/organizations/5/image?v=abc123def4567890",
+        },
+      })
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/core-api/organizations/5/image",
+        expect.any(FormData)
+      )
+    })
+
+    it("maps image upload HTTP status and error codes to domain errors", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      const file = new File([new Uint8Array(32)], "logo.png", {
+        type: "image/png",
+      })
+
+      apiClient.post.mockRejectedValueOnce(
+        createApiError(413, null, "Too large")
+      )
+      expect(
+        await gateway.uploadOrganizationImage({ organizationId: 5, file })
+      ).toMatchObject({ ok: false, error: { kind: "image_too_large" } })
+
+      apiClient.post.mockRejectedValueOnce(
+        createApiError(415, null, "Unsupported")
+      )
+      expect(
+        await gateway.uploadOrganizationImage({ organizationId: 5, file })
+      ).toMatchObject({ ok: false, error: { kind: "invalid_image_type" } })
+
+      apiClient.post.mockRejectedValueOnce(
+        createApiError(
+          422,
+          { error: "IMAGE_INVALID_ASPECT_RATIO", message: "Must be 1:1" },
+          "Must be 1:1"
+        )
+      )
+      expect(
+        await gateway.uploadOrganizationImage({ organizationId: 5, file })
+      ).toMatchObject({
+        ok: false,
+        error: { kind: "invalid_image_aspect_ratio" },
+      })
+
+      apiClient.post.mockRejectedValueOnce(
+        createApiError(429, null, "Rate limited")
+      )
+      expect(
+        await gateway.uploadOrganizationImage({ organizationId: 5, file })
+      ).toMatchObject({ ok: false, error: { kind: "too_many_requests" } })
+    })
+
+    it("deletes organization image and maps 403/429 errors", async () => {
+      const { apiClient, gateway } = createMockDependencies()
+      apiClient.delete.mockResolvedValueOnce(null)
+
+      expect(
+        await gateway.removeOrganizationImage({ organizationId: 5 })
+      ).toEqual({ ok: true, value: undefined })
+      expect(apiClient.delete).toHaveBeenCalledWith(
+        "/core-api/organizations/5/image"
+      )
+
+      apiClient.delete.mockRejectedValueOnce(
+        createApiError(403, null, "Forbidden")
+      )
+      expect(
+        await gateway.removeOrganizationImage({ organizationId: 5 })
+      ).toMatchObject({ ok: false, error: { kind: "forbidden" } })
+
+      apiClient.delete.mockRejectedValueOnce(
+        createApiError(429, null, "Too many requests")
+      )
+      expect(
+        await gateway.removeOrganizationImage({ organizationId: 5 })
+      ).toMatchObject({ ok: false, error: { kind: "too_many_requests" } })
+    })
+  })
 })

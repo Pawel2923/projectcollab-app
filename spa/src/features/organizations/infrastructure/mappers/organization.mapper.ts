@@ -169,6 +169,10 @@ export class OrganizationMapper {
     return Object.freeze({
       id: dto.id,
       name: dto.name,
+      ...(dto.imageVersion !== undefined
+        ? { imageVersion: dto.imageVersion }
+        : {}),
+      ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl } : {}),
     })
   }
 
@@ -250,6 +254,12 @@ export class OrganizationMapper {
       alreadyMember: Boolean(dto.alreadyMember),
       isBlocked: Boolean(dto.isBlocked),
       expiresAt: nullableUtcIsoString(dto.expiresAt, "expiresAt"),
+      ...(dto.imageVersion !== undefined
+        ? { organizationImageVersion: dto.imageVersion }
+        : {}),
+      ...(dto.imageUrl !== undefined
+        ? { organizationImageUrl: dto.imageUrl }
+        : {}),
     })
   }
 

@@ -320,4 +320,36 @@ describe("OrganizationMapper", () => {
     })
     expect(Object.isFrozen(overview.items)).toBe(true)
   })
+
+  it("maps organization imageVersion and imageUrl on organization and invitation preview DTOs", () => {
+    const org = OrganizationMapper.toOrganization({
+      id: 42,
+      name: "Acme",
+      imageVersion: "0123456789abcdef",
+      imageUrl: "/core-api/organizations/42/image?v=0123456789abcdef",
+    })
+    expect(org).toEqual({
+      id: 42,
+      name: "Acme",
+      imageVersion: "0123456789abcdef",
+      imageUrl: "/core-api/organizations/42/image?v=0123456789abcdef",
+    })
+
+    const preview = OrganizationMapper.toOrganizationInvitationPreview({
+      code: "K7M4P9Q2R8W3",
+      organizationId: 42,
+      organizationName: "Acme",
+      status: "valid",
+      alreadyMember: false,
+      isBlocked: false,
+      expiresAt: null,
+      imageVersion: "0123456789abcdef",
+      imageUrl:
+        "/core-api/organization_invitations/preview/K7M4P9Q2R8W3/image?v=0123456789abcdef",
+    })
+    expect(preview.organizationImageVersion).toBe("0123456789abcdef")
+    expect(preview.organizationImageUrl).toBe(
+      "/core-api/organization_invitations/preview/K7M4P9Q2R8W3/image?v=0123456789abcdef"
+    )
+  })
 })

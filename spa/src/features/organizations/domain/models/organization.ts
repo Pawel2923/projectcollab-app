@@ -7,6 +7,14 @@ export type OrganizationRoleValue = "CREATOR" | "ADMIN" | "MEMBER"
 export interface Organization {
   readonly id: number
   readonly name: string
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
+}
+
+export interface OrganizationImageMetadata {
+  readonly id: number
+  readonly imageVersion: string
+  readonly imageUrl: string
 }
 
 export interface OrganizationMemberUser {

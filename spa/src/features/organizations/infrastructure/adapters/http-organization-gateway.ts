@@ -5,7 +5,12 @@ import {
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
 import {
+  createAnimatedImageNotSupportedError,
   createForbiddenOrganizationError,
+  createImageTooLargeError,
+  createInvalidImageAspectRatioError,
+  createInvalidImageDimensionsError,
+  createInvalidImageTypeError,
   createInvitationExpiredError,
   createInvitationMaxUsesReachedError,
   createInvitationNotFoundError,
@@ -22,14 +27,17 @@ import {
   type CreateOrganizationInvitationError,
   type OrganizationError,
   type PreviewOrganizationInvitationError,
+  type RemoveOrganizationImageError,
   type RemoveOrganizationMemberError,
   type RevokeOrganizationInvitationError,
   type UpdateOrganizationError,
   type UpdateOrganizationMemberRoleError,
+  type UploadOrganizationImageError,
 } from "../../domain/errors/organization-error"
 import type {
   Organization,
   OrganizationChatsOverview,
+  OrganizationImageMetadata,
   OrganizationMember,
   OrganizationProjectsOverview,
   OrganizationRoleValue,
@@ -47,16 +55,19 @@ import type {
   CreateOrganizationInvitationCommand,
   ListOrganizationsParams,
   OrganizationGatewayPort,
+  RemoveOrganizationImageCommand,
   RemoveOrganizationMemberCommand,
   RevokeOrganizationInvitationCommand,
   UpdateOrganizationCommand,
   UpdateOrganizationMemberRoleCommand,
+  UploadOrganizationImageCommand,
 } from "../../domain/ports/organization-gateway.port"
 import type {
   ApiAcceptedOrganizationInvitationDto,
   ApiHydraCollectionDto,
   ApiOrganizationChatDto,
   ApiOrganizationDto,
+  ApiOrganizationImageResponseDto,
   ApiOrganizationInvitationDto,
   ApiOrganizationInvitationPreviewDto,
   ApiOrganizationMemberDto,
@@ -68,6 +79,56 @@ import { OrganizationMapper } from "../mappers/organization.mapper"
 interface HttpOrganizationGatewayDependencies {
   readonly apiClient?: typeof defaultApiClient
   readonly apiFetch?: typeof defaultApiFetch
+}
+
+function mapUploadImageError(error: unknown): UploadOrganizationImageError {
+  if (isApiError(error)) {
+    if (error.status === 403) {
+      return createForbiddenOrganizationError(error.message)
+    }
+    if (error.status === 404) {
+      return createOrganizationNotFoundError(error.message)
+    }
+    if (error.status === 413) {
+      return createImageTooLargeError(error.message)
+    }
+    if (error.status === 415) {
+      return createInvalidImageTypeError(error.message)
+    }
+    if (error.status === 429) {
+      return createTooManyRequestsOrganizationError(error.message)
+    }
+
+    const bodyErrorCode =
+      typeof error.data === "object" &&
+      error.data !== null &&
+      "error" in error.data &&
+      typeof (error.data as { error?: unknown }).error === "string"
+        ? (error.data as { error: string }).error
+        : undefined
+
+    switch (bodyErrorCode) {
+      case "IMAGE_FILE_TOO_LARGE":
+        return createImageTooLargeError(error.message)
+      case "IMAGE_UNSUPPORTED_TYPE":
+      case "IMAGE_EMPTY_FILE":
+        return createInvalidImageTypeError(error.message)
+      case "IMAGE_INVALID_ASPECT_RATIO":
+        return createInvalidImageAspectRatioError(error.message)
+      case "IMAGE_DIMENSIONS_TOO_LARGE":
+        return createInvalidImageDimensionsError(error.message)
+      case "IMAGE_ANIMATED_NOT_SUPPORTED":
+        return createAnimatedImageNotSupportedError(error.message)
+      default:
+        return createUnexpectedOrganizationError(error.message)
+    }
+  }
+
+  return createUnexpectedOrganizationError(
+    error instanceof Error
+      ? error.message
+      : "Failed to upload organization image"
+  )
 }
 
 function mapCommonApiError(
@@ -602,6 +663,67 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
           error instanceof Error
             ? error.message
             : "Failed to remove organization member"
+        )
+      )
+    }
+  }
+
+  public async uploadOrganizationImage(
+    command: UploadOrganizationImageCommand
+  ): Promise<Result<OrganizationImageMetadata, UploadOrganizationImageError>> {
+    try {
+      const formData = new FormData()
+      formData.append(
+        "file",
+        command.file,
+        command.fileName ??
+          (command.file instanceof File ? command.file.name : "image.webp")
+      )
+
+      const response =
+        await this.client.post<ApiOrganizationImageResponseDto>(
+          `/core-api/organizations/${command.organizationId}/image`,
+          formData
+        )
+
+      return ok(
+        Object.freeze({
+          id: response.id,
+          imageVersion: response.imageVersion,
+          imageUrl: response.imageUrl,
+        })
+      )
+    } catch (error: unknown) {
+      return err(mapUploadImageError(error))
+    }
+  }
+
+  public async removeOrganizationImage(
+    command: RemoveOrganizationImageCommand
+  ): Promise<Result<void, RemoveOrganizationImageError>> {
+    try {
+      await this.client.delete(
+        `/core-api/organizations/${command.organizationId}/image`
+      )
+      return ok()
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 403) {
+          return err(createForbiddenOrganizationError(error.message))
+        }
+        if (error.status === 404) {
+          return err(createOrganizationNotFoundError(error.message))
+        }
+        if (error.status === 429) {
+          return err(createTooManyRequestsOrganizationError(error.message))
+        }
+        return err(createUnexpectedOrganizationError(error.message))
+      }
+      return err(
+        createUnexpectedOrganizationError(
+          error instanceof Error
+            ? error.message
+            : "Failed to remove organization image"
         )
       )
     }
