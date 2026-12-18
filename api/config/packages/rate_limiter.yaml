@@ -16,3 +16,11 @@ framework:
       policy: 'sliding_window'
       limit: 5
       interval: '1 minute'
+    organization_image_mutation_user:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '1 minute'
+    organization_image_mutation_org:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '1 minute'
