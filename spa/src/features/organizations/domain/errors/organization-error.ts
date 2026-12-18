@@ -83,6 +83,9 @@ export type RevokeOrganizationInvitationError =
 
 export type PreviewOrganizationInvitationError =
   | InvitationNotFoundError
+  | InvitationExpiredError
+  | InvitationRevokedError
+  | InvitationMaxUsesReachedError
   | TooManyRequestsOrganizationError
   | ForbiddenOrganizationError
   | UnexpectedOrganizationError

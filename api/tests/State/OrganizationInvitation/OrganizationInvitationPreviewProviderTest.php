@@ -3,6 +3,7 @@
 namespace App\Tests\State\OrganizationInvitation;
 
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Validator\Exception\ValidationException;
 use App\Entity\Organization;
 use App\Entity\OrganizationInvitation;
 use App\Entity\OrganizationMember;
@@ -107,6 +108,66 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
 
         $this->expectException(TooManyRequestsHttpException::class);
         $rateLimitedProvider->provide(new Get(), ['code' => 'K7M4P9Q2R8W3']);
+    }
+
+    public function testProvideRejectsExpiredRevokedAndMaxUsesInvitationsWithoutCheckingMembership(): void
+    {
+        $user = $this->createUserWithId(20);
+        $organization = $this->createOrganizationWithId(7, 'Design Guild');
+
+        $cases = [
+            'expired' => [
+                (new OrganizationInvitation())
+                    ->setOrganization($organization)
+                    ->setCode('EXPIRED00001')
+                    ->setExpiresAt(new DateTimeImmutable('2000-01-01T00:00:00Z')),
+                OrganizationInvitation::ERROR_CODE_EXPIRED,
+            ],
+            'revoked' => [
+                (new OrganizationInvitation())
+                    ->setOrganization($organization)
+                    ->setCode('REVOKED00001')
+                    ->setIsRevoked(true),
+                OrganizationInvitation::ERROR_CODE_REVOKED,
+            ],
+            'max_uses_reached' => [
+                (new OrganizationInvitation())
+                    ->setOrganization($organization)
+                    ->setCode('MAXUSES00001')
+                    ->setMaxUses(2)
+                    ->setUsesCount(2),
+                OrganizationInvitation::ERROR_CODE_MAX_USES_REACHED,
+            ],
+        ];
+
+        $security = $this->createMock(Security::class);
+        $security->method('getUser')->willReturn($user);
+
+        foreach ($cases as $label => [$invitation, $expectedErrorCode]) {
+            $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
+            $inviteRepo->method('findOneByCode')->willReturn($invitation);
+
+            $memberRepo = $this->createMock(OrganizationMemberRepository::class);
+            $memberRepo->expects($this->never())->method('findOneBy');
+
+            $provider = new OrganizationInvitationPreviewProvider(
+                $inviteRepo,
+                $memberRepo,
+                new InvitationCodeGenerator(),
+                $security,
+                $this->createRateLimiterFactory(true),
+            );
+
+            try {
+                $provider->provide(new Get(), ['code' => $invitation->getCode()]);
+                $this->fail(sprintf('Expected ValidationException for %s invitation.', $label));
+            } catch (ValidationException $exception) {
+                $violations = $exception->getConstraintViolationList();
+                $this->assertCount(1, $violations, sprintf('Expected 1 violation for %s invitation.', $label));
+                $this->assertSame($expectedErrorCode, $violations->get(0)->getCode());
+                $this->assertSame('code', $violations->get(0)->getPropertyPath());
+            }
+        }
     }
 
     private function createRateLimiterFactory(bool $accepted): RateLimiterFactoryInterface
