@@ -64,8 +64,9 @@ readonly class GetOrganizationImageController
     #[Route(
         path: '/core-api/organization_invitations/preview/{code}/image',
         name: 'api_organization_invitation_preview_image_get',
-        requirements: ['code' => '.+'],
+        requirements: ['code' => '[^/]+'],
         methods: ['GET'],
+        priority: 10,
     )]
     public function getInvitationPreviewImage(string $code, Request $request): Response
     {
