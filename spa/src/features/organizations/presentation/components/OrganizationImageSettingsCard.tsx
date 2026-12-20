@@ -1,6 +1,7 @@
 import * as React from "react"
 import { CheckIcon, ImagePlusIcon, Loader2Icon, Trash2Icon } from "lucide-react"
 import { m } from "@/paraglide/messages"
+import { cn } from "@/shared/lib/utils"
 import {
   Button,
   Card,
@@ -69,11 +70,13 @@ export function OrganizationImageSettingsCard({
   imageUrl,
 }: OrganizationImageSettingsCardProps) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+  const dragDepthRef = React.useRef(0)
   const uploadMutation = useUploadOrganizationImageMutation()
   const removeMutation = useRemoveOrganizationImageMutation()
 
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null)
   const [cropDialogOpen, setCropDialogOpen] = React.useState(false)
+  const [isDragActive, setIsDragActive] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
   const [successMessage, setSuccessMessage] = React.useState<string | null>(
     null
@@ -82,11 +85,7 @@ export function OrganizationImageSettingsCard({
   const hasImage = typeof imageUrl === "string" && imageUrl.trim() !== ""
   const isBusy = uploadMutation.isPending || removeMutation.isPending
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ""
-    if (!file) return
-
+  const processSelectedFile = (file: File) => {
     setErrorMessage(null)
     setSuccessMessage(null)
 
@@ -98,6 +97,59 @@ export function OrganizationImageSettingsCard({
 
     setSelectedFile(validation.value)
     setCropDialogOpen(true)
+  }
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+
+    processSelectedFile(file)
+  }
+
+  const handleDragEnter = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (isBusy) return
+
+    dragDepthRef.current += 1
+    setIsDragActive(true)
+  }
+
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (isBusy) return
+
+    event.dataTransfer.dropEffect = "copy"
+    if (!isDragActive) {
+      setIsDragActive(true)
+    }
+  }
+
+  const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (isBusy) return
+
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) {
+      setIsDragActive(false)
+    }
+  }
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    dragDepthRef.current = 0
+    setIsDragActive(false)
+
+    if (isBusy) return
+
+    const file = event.dataTransfer.files?.[0]
+    if (!file) return
+
+    processSelectedFile(file)
   }
 
   const handleCropConfirm = async (croppedBlob: Blob, fileName: string) => {
@@ -162,44 +214,14 @@ export function OrganizationImageSettingsCard({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-4">
-          <OrganizationAvatar
-            name={organizationName}
-            imageUrl={imageUrl}
-            size="large"
-            decorative
-          />
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            disabled={isBusy}
-            onChange={handleFileChange}
-            data-testid="organization-image-file-input"
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isBusy}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {uploadMutation.isPending ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : (
-                <ImagePlusIcon className="size-4" aria-hidden="true" />
-              )}
-              <span>
-                {uploadMutation.isPending
-                  ? m.org_settings_image_uploading()
-                  : hasImage
-                    ? m.org_settings_image_replace_button()
-                    : m.org_settings_image_upload_button()}
-              </span>
-            </Button>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <OrganizationAvatar
+              name={organizationName}
+              imageUrl={imageUrl}
+              size="large"
+              decorative
+            />
 
             {hasImage && (
               <Button
@@ -220,6 +242,56 @@ export function OrganizationImageSettingsCard({
                 </span>
               </Button>
             )}
+          </div>
+
+          <div
+            data-testid="organization-image-dropzone"
+            data-drag-active={isDragActive ? "true" : undefined}
+            onDragEnter={handleDragEnter}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={cn(
+              "flex w-full flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors",
+              isDragActive
+                ? "border-primary bg-primary/5"
+                : "border-muted-foreground/25 bg-muted/20",
+              isBusy && "opacity-70"
+            )}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              disabled={isBusy}
+              onChange={handleFileChange}
+              data-testid="organization-image-file-input"
+            />
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isBusy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadMutation.isPending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <ImagePlusIcon className="size-4" aria-hidden="true" />
+              )}
+              <span>
+                {uploadMutation.isPending
+                  ? m.org_settings_image_uploading()
+                  : hasImage
+                    ? m.org_settings_image_replace_button()
+                    : m.org_settings_image_upload_button()}
+              </span>
+            </Button>
+
+            <p className="text-sm text-muted-foreground">
+              {m.org_settings_image_dropzone_description()}
+            </p>
           </div>
         </div>
 

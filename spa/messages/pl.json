@@ -1261,6 +1261,7 @@
   "account_delete_error": "Nie udało się usunąć konta. Spróbuj ponownie.",
   "org_settings_image_title": "Obraz organizacji",
   "org_settings_image_description": "Prześlij obraz PNG, JPEG lub WebP (maks. 2 MB). Przed zapisaniem możesz go przyciąć do kwadratu.",
+  "org_settings_image_dropzone_description": "Wybierz plik za pomocą przycisku lub upuść obraz tutaj.",
   "org_settings_image_upload_button": "Prześlij obraz",
   "org_settings_image_replace_button": "Zmień obraz",
   "org_settings_image_remove_button": "Usuń obraz",
