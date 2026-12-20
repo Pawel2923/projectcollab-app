@@ -11,10 +11,16 @@ import { organizationGateway as defaultOrganizationGateway } from "../../infrast
 import { organizationKeys } from "../organization-keys"
 
 export class UploadOrganizationImageUseCase {
+  private readonly gateway: OrganizationGatewayPort
+  private readonly queryClient: QueryClient
+
   public constructor(
-    private readonly gateway: OrganizationGatewayPort,
-    private readonly queryClient: QueryClient
-  ) {}
+    gateway: OrganizationGatewayPort,
+    queryClient: QueryClient
+  ) {
+    this.gateway = gateway
+    this.queryClient = queryClient
+  }
 
   public async execute(
     command: UploadOrganizationImageCommand
