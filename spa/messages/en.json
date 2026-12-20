@@ -1261,6 +1261,7 @@
   "account_delete_error": "Could not delete account. Please try again.",
   "org_settings_image_title": "Organization Image",
   "org_settings_image_description": "Upload a PNG, JPEG, or WebP image (max 2 MB). You can crop it to a square before saving.",
+  "org_settings_image_dropzone_description": "Browse for a file using the button or drop an image here.",
   "org_settings_image_upload_button": "Upload image",
   "org_settings_image_replace_button": "Change image",
   "org_settings_image_remove_button": "Remove image",
