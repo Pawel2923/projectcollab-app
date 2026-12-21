@@ -14,7 +14,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
-import { useUserContext } from "@/features/authentication"
+import { authKeys, useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { useLocale } from "@/shared/i18n"
 import {
@@ -167,7 +167,7 @@ export function AccountSettingsView() {
       return
     }
 
-    await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+    await queryClient.invalidateQueries({ queryKey: authKeys.currentUser() })
     setProfileNotice({
       kind: "success",
       message: result.value.emailChanged
