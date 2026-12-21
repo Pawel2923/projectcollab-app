@@ -62,9 +62,10 @@ RUN set -eux; \
 RUN groupadd -g 1000 symfony && \
 	useradd -u 1000 -g symfony -m -s /bin/bash -d /home/symfony symfony
 
-# Ensure Caddy directories and app directory are writable by non-root user
-RUN mkdir -p /data /config /var/run/frankenphp /app/var && \
-	chown -R symfony:symfony /data /config /var/run/frankenphp /app
+# Ensure Caddy directories, storage directories, and app directory are writable by non-root user
+RUN mkdir -p /data /config /var/run/frankenphp /app/var /var/storage/organizations && \
+	chown -R symfony:symfony /data /config /var/run/frankenphp /app /var/storage/organizations && \
+	chmod 750 /var/storage/organizations
 
 COPY --link --from=frankenphp conf.d/app.ini $PHP_INI_DIR/conf.d/
 COPY --link --from=frankenphp --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint

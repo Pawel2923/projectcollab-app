@@ -3,7 +3,6 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
-  Building2Icon,
   CheckCircle2Icon,
   Loader2Icon,
   UserPlusIcon,
@@ -33,11 +32,11 @@ import {
   formatInvitationCodeDisplay,
   isInvitationJoinable,
 } from "../../domain/services/invitation-code"
-import { generateOrganizationAcronym } from "../../domain/services/organization-filtering"
 import {
   useAcceptOrganizationInvitationMutation,
   useOrganizationInvitationPreviewQuery,
 } from "../hooks/use-organizations"
+import { OrganizationAvatar } from "./OrganizationAvatar"
 
 export interface JoinOrganizationInvitationViewProps {
   readonly code: string
@@ -257,7 +256,6 @@ export function JoinOrganizationInvitationView({
     return renderFailureCard(unavailableCopy)
   }
 
-  const acronym = generateOrganizationAcronym(preview.organizationName)
   const formattedCode = formatInvitationCodeDisplay(preview.code)
   const inactiveCopy = resolveBlockedPreviewCopy(preview)
   const canJoin = isInvitationJoinable(preview)
@@ -266,8 +264,13 @@ export function JoinOrganizationInvitationView({
     <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-center justify-center p-4">
       <Card className="w-full">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-lg font-bold text-primary">
-            {acronym || <Building2Icon className="size-6" />}
+          <div className="mb-2">
+            <OrganizationAvatar
+              name={preview.organizationName}
+              imageUrl={preview.organizationImageUrl}
+              size="responsive"
+              decorative
+            />
           </div>
           <CardDescription>
             {m.organizations_join_preview_title()}

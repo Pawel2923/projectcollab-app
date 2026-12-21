@@ -55,6 +55,31 @@ export interface TooManyRequestsOrganizationError {
   readonly message: string
 }
 
+export interface InvalidImageTypeError {
+  readonly kind: "invalid_image_type"
+  readonly message: string
+}
+
+export interface ImageTooLargeError {
+  readonly kind: "image_too_large"
+  readonly message: string
+}
+
+export interface InvalidImageAspectRatioError {
+  readonly kind: "invalid_image_aspect_ratio"
+  readonly message: string
+}
+
+export interface InvalidImageDimensionsError {
+  readonly kind: "invalid_image_dimensions"
+  readonly message: string
+}
+
+export interface AnimatedImageNotSupportedError {
+  readonly kind: "animated_image_not_supported"
+  readonly message: string
+}
+
 export interface UnexpectedOrganizationError {
   readonly kind: "unexpected_error"
   readonly message: string
@@ -119,6 +144,23 @@ export type RemoveOrganizationMemberError =
   | OrganizationNotFoundError
   | UnexpectedOrganizationError
 
+export type UploadOrganizationImageError =
+  | InvalidImageTypeError
+  | ImageTooLargeError
+  | InvalidImageAspectRatioError
+  | InvalidImageDimensionsError
+  | AnimatedImageNotSupportedError
+  | TooManyRequestsOrganizationError
+  | ForbiddenOrganizationError
+  | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
+export type RemoveOrganizationImageError =
+  | TooManyRequestsOrganizationError
+  | ForbiddenOrganizationError
+  | OrganizationNotFoundError
+  | UnexpectedOrganizationError
+
 export type OrganizationError =
   | OrganizationValidationError
   | ForbiddenOrganizationError
@@ -130,6 +172,11 @@ export type OrganizationError =
   | InvitationRevokedError
   | InvitationMaxUsesReachedError
   | TooManyRequestsOrganizationError
+  | InvalidImageTypeError
+  | ImageTooLargeError
+  | InvalidImageAspectRatioError
+  | InvalidImageDimensionsError
+  | AnimatedImageNotSupportedError
   | UnexpectedOrganizationError
 
 export type OrganizationErrorKind = OrganizationError["kind"]
@@ -146,6 +193,11 @@ const ORGANIZATION_ERROR_KINDS: ReadonlySet<string> =
     "invitation_revoked",
     "invitation_max_uses_reached",
     "too_many_requests",
+    "invalid_image_type",
+    "image_too_large",
+    "invalid_image_aspect_ratio",
+    "invalid_image_dimensions",
+    "animated_image_not_supported",
     "unexpected_error",
   ])
 
@@ -254,6 +306,51 @@ export function createTooManyRequestsOrganizationError(
 ): TooManyRequestsOrganizationError {
   return Object.freeze({
     kind: "too_many_requests",
+    message,
+  })
+}
+
+export function createInvalidImageTypeError(
+  message: string = "Organization image must be a PNG, JPEG, or WebP file."
+): InvalidImageTypeError {
+  return Object.freeze({
+    kind: "invalid_image_type",
+    message,
+  })
+}
+
+export function createImageTooLargeError(
+  message: string = "Organization image must not exceed 2 MB."
+): ImageTooLargeError {
+  return Object.freeze({
+    kind: "image_too_large",
+    message,
+  })
+}
+
+export function createInvalidImageAspectRatioError(
+  message: string = "Organization image must have a 1:1 aspect ratio."
+): InvalidImageAspectRatioError {
+  return Object.freeze({
+    kind: "invalid_image_aspect_ratio",
+    message,
+  })
+}
+
+export function createInvalidImageDimensionsError(
+  message: string = "Image dimensions must not exceed 4096x4096 px."
+): InvalidImageDimensionsError {
+  return Object.freeze({
+    kind: "invalid_image_dimensions",
+    message,
+  })
+}
+
+export function createAnimatedImageNotSupportedError(
+  message: string = "Animated images are not supported."
+): AnimatedImageNotSupportedError {
+  return Object.freeze({
+    kind: "animated_image_not_supported",
     message,
   })
 }

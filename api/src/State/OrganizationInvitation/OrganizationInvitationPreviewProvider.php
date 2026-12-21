@@ -100,6 +100,11 @@ final readonly class OrganizationInvitationPreviewProvider implements ProviderIn
         $isBlocked = $existingMembership instanceof OrganizationMember && (bool) $existingMembership->isBlocked();
         $alreadyMember = $existingMembership instanceof OrganizationMember && !$isBlocked;
 
+        $imageVersion = $organization->getImageVersion();
+        $imageUrl = ($imageVersion !== null && $imageVersion !== '')
+            ? sprintf('/core-api/organization_invitations/preview/%s/image?v=%s', rawurlencode($invitation->getCode()), $imageVersion)
+            : null;
+
         return new OrganizationInvitationPreviewOutput(
             code: $invitation->getCode(),
             organizationId: $organization->getId(),
@@ -108,6 +113,8 @@ final readonly class OrganizationInvitationPreviewProvider implements ProviderIn
             alreadyMember: $alreadyMember,
             isBlocked: $isBlocked,
             expiresAt: $invitation->getExpiresAt(),
+            imageVersion: $imageVersion,
+            imageUrl: $imageUrl,
         );
     }
 

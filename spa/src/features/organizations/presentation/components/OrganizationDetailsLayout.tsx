@@ -42,6 +42,7 @@ export function OrganizationDetailsLayout({
       <OrganizationSideNav
         organizationId={organizationId}
         organizationName={organizationQuery.data?.name}
+        organizationImageUrl={organizationQuery.data?.imageUrl}
         isLoadingName={organizationQuery.isLoading}
         canManage={canManage}
       />
