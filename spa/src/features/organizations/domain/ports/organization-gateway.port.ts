@@ -6,14 +6,17 @@ import type {
   CreateOrganizationInvitationError,
   OrganizationError,
   PreviewOrganizationInvitationError,
+  RemoveOrganizationImageError,
   RemoveOrganizationMemberError,
   RevokeOrganizationInvitationError,
   UpdateOrganizationError,
   UpdateOrganizationMemberRoleError,
+  UploadOrganizationImageError,
 } from "../errors/organization-error"
 import type {
   Organization,
   OrganizationChatsOverview,
+  OrganizationImageMetadata,
   OrganizationMember,
   OrganizationProjectsOverview,
   OrganizationRoleValue,
@@ -69,6 +72,16 @@ export interface RemoveOrganizationMemberCommand {
   readonly memberId: number
 }
 
+export interface UploadOrganizationImageCommand {
+  readonly organizationId: number
+  readonly file: File | Blob
+  readonly fileName?: string
+}
+
+export interface RemoveOrganizationImageCommand {
+  readonly organizationId: number
+}
+
 export interface OrganizationGatewayPort {
   getOrganization(
     organizationId: number
@@ -121,4 +134,10 @@ export interface OrganizationGatewayPort {
   removeOrganizationMember(
     command: RemoveOrganizationMemberCommand
   ): Promise<Result<void, RemoveOrganizationMemberError>>
+  uploadOrganizationImage(
+    command: UploadOrganizationImageCommand
+  ): Promise<Result<OrganizationImageMetadata, UploadOrganizationImageError>>
+  removeOrganizationImage(
+    command: RemoveOrganizationImageCommand
+  ): Promise<Result<void, RemoveOrganizationImageError>>
 }

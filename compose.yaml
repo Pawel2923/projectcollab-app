@@ -47,6 +47,7 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+      - organization_images_data:/var/storage/organizations
       - ./.docker/frankenphp/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./.docker/frankenphp/tls:/etc/caddy/tls:ro
     ports:
@@ -73,6 +74,8 @@ services:
       - api
     restart: unless-stopped
     command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M", "--sleep=1"]
+    volumes:
+      - organization_images_data:/var/storage/organizations
     environment:
       TZ: UTC
       APP_SECRET: ${APP_SECRET:?APP_SECRET not set}
@@ -151,3 +154,4 @@ volumes:
   ###> symfony/mercure-bundle ###
   ###< symfony/mercure-bundle ###
   redis_data:
+  organization_images_data:

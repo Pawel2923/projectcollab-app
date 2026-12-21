@@ -233,4 +233,10 @@ Write code for the next maintainer, not only for the current test or request. Pr
 5. Add or update directly related tests and documentation.
 6. Verify the narrowest relevant suite and inspect the final diff.
 
+### Commit Strategy
+
+1. Commit changes only after verifying that all changes are working as expected and all tests pass.
+2. Use Conventional Commits standard for commit messages e.g. 'fix(spa): replace parameter properties to satisfy erasableSyntaxOnly'.
+3. Keep commits focused on one logical change. Avoid mixing unrelated fixes or refactors in a single commit.
+
 ---

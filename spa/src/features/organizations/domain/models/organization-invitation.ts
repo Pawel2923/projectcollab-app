@@ -27,6 +27,8 @@ export interface OrganizationInvitationPreview {
   readonly alreadyMember: boolean
   readonly isBlocked: boolean
   readonly expiresAt: UtcIsoString | null
+  readonly organizationImageVersion?: string | null
+  readonly organizationImageUrl?: string | null
 }
 
 export interface AcceptedOrganizationInvitation {

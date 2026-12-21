@@ -21,10 +21,12 @@ import { ListOrganizationRecentChatsUseCase } from "./list-organization-recent-c
 import { ListOrganizationRecentProjectsUseCase } from "./list-organization-recent-projects.use-case"
 import { ListOrganizationsUseCase } from "./list-organizations.use-case"
 import { PreviewOrganizationInvitationUseCase } from "./preview-organization-invitation.use-case"
+import { RemoveOrganizationImageUseCase } from "./remove-organization-image.use-case"
 import { RemoveOrganizationMemberUseCase } from "./remove-organization-member.use-case"
 import { RevokeOrganizationInvitationUseCase } from "./revoke-organization-invitation.use-case"
 import { UpdateOrganizationMemberRoleUseCase } from "./update-organization-member-role.use-case"
 import { UpdateOrganizationNameUseCase } from "./update-organization-name.use-case"
+import { UploadOrganizationImageUseCase } from "./upload-organization-image.use-case"
 
 function createMockGateway(): OrganizationGatewayPort {
   return {
@@ -43,6 +45,8 @@ function createMockGateway(): OrganizationGatewayPort {
     acceptOrganizationInvitation: vi.fn(),
     updateOrganizationMemberRole: vi.fn(),
     removeOrganizationMember: vi.fn(),
+    uploadOrganizationImage: vi.fn(),
+    removeOrganizationImage: vi.fn(),
   }
 }
 
@@ -505,6 +509,60 @@ describe("Organizations Use Cases", () => {
         queryKey: organizationKeys.members(5),
       })
       expect(result.ok).toBe(true)
+    })
+  })
+
+  describe("UploadOrganizationImageUseCase & RemoveOrganizationImageUseCase", () => {
+    it("uploads an image and invalidates organization detail and list queries", async () => {
+      const gateway = createMockGateway()
+      const queryClient = new QueryClient()
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+      const file = new File([new Uint8Array(64)], "logo.png", {
+        type: "image/png",
+      })
+      vi.mocked(gateway.uploadOrganizationImage).mockResolvedValue(
+        ok({
+          id: 9,
+          imageVersion: "abc123def4567890",
+          imageUrl: "/core-api/organizations/9/image?v=abc123def4567890",
+        })
+      )
+
+      const useCase = new UploadOrganizationImageUseCase(gateway, queryClient)
+      const result = await useCase.execute({ organizationId: 9, file })
+
+      expect(result.ok).toBe(true)
+      expect(gateway.uploadOrganizationImage).toHaveBeenCalledWith({
+        organizationId: 9,
+        file,
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.detail(9),
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.lists(),
+      })
+    })
+
+    it("removes an image and invalidates organization detail and list queries", async () => {
+      const gateway = createMockGateway()
+      const queryClient = new QueryClient()
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+      vi.mocked(gateway.removeOrganizationImage).mockResolvedValue(ok())
+
+      const useCase = new RemoveOrganizationImageUseCase(gateway, queryClient)
+      const result = await useCase.execute({ organizationId: 9 })
+
+      expect(result.ok).toBe(true)
+      expect(gateway.removeOrganizationImage).toHaveBeenCalledWith({
+        organizationId: 9,
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.detail(9),
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: organizationKeys.lists(),
+      })
     })
   })
 })
