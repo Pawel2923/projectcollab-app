@@ -67,23 +67,24 @@ class OAuthUserdata implements ResourceOwnerInterface
         return $this;
     }
 
+    #[\NoDiscard('The returned cloned OAuthUserdata instance must be used.')]
     public function withFallbackProfile(?string $email, ?string $name = null, ?string $id = null): self
     {
-        $clone = clone $this;
+        $updates = [];
 
-        if ($clone->email === null && $email !== null) {
-            $clone->email = $this->firstValidEmail([$email]);
+        if ($this->email === null && $email !== null) {
+            $updates['email'] = $this->firstValidEmail([$email]);
         }
 
-        if ($clone->name === null && $name !== null && trim($name) !== '') {
-            $clone->name = trim($name);
+        if ($this->name === null && $name !== null && trim($name) !== '') {
+            $updates['name'] = trim($name);
         }
 
-        if ($clone->id === '' && $id !== null && trim($id) !== '') {
-            $clone->id = trim($id);
+        if ($this->id === '' && $id !== null && trim($id) !== '') {
+            $updates['id'] = trim($id);
         }
 
-        return $clone;
+        return clone($this, $updates);
     }
 
     public function getId(): string

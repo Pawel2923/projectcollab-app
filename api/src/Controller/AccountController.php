@@ -109,7 +109,9 @@ final class AccountController extends AbstractController
         }
 
         if (array_key_exists('email', $body)) {
-            $email = is_string($body['email']) ? mb_strtolower(trim($body['email'])) : '';
+            $email = is_string($body['email'])
+                ? ($body['email'] |> trim(...) |> mb_strtolower(...))
+                : '';
             if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 180) {
                 return new JsonResponse([
                     'detail' => 'Please provide a valid email address.',

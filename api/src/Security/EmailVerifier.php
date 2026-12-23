@@ -14,6 +14,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Throwable;
+use Uri\Rfc3986\Uri;
 
 readonly class EmailVerifier implements EmailVerifierInterface
 {
@@ -46,8 +47,7 @@ readonly class EmailVerifier implements EmailVerifierInterface
         );
 
         $backendUrl = $signatureComponents->getSignedUrl();
-        $parsedUrl = parse_url($backendUrl);
-        $queryString = $parsedUrl['query'] ?? '';
+        $queryString = Uri::parse($backendUrl)?->getRawQuery() ?? '';
 
         $frontendVerifyUrl = "{$this->urlManager->getFrontendUrl()}/verify-email/verify?$queryString";
         $this->logger->info('Generated email verification link', [

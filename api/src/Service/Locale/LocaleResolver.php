@@ -13,13 +13,14 @@ final readonly class LocaleResolver
      */
     public const array SUPPORTED_LOCALES = ['pl', 'en'];
 
+    #[\NoDiscard]
     public function resolve(?string $locale): string
     {
         if ($locale === null) {
             return self::BASE_LOCALE;
         }
 
-        $normalized = strtolower(trim($locale));
+        $normalized = $locale |> trim(...) |> strtolower(...);
         if ($normalized === '') {
             return self::BASE_LOCALE;
         }
@@ -28,7 +29,7 @@ final readonly class LocaleResolver
             return $normalized;
         }
 
-        $baseLanguage = preg_split('/[-_]/', $normalized)[0] ?? '';
+        $baseLanguage = array_first(preg_split('/[-_]/', $normalized) ?: []) ?? '';
         if (in_array($baseLanguage, self::SUPPORTED_LOCALES, true)) {
             return $baseLanguage;
         }
