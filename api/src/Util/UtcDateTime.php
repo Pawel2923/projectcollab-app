@@ -29,7 +29,7 @@ final class UtcDateTime
     #[\NoDiscard]
     public static function nullable(?\DateTimeInterface $value): ?\DateTimeImmutable
     {
-        return null === $value ? null : self::immutable($value);
+        return $value === null ? null : self::immutable($value);
     }
 
     #[\NoDiscard]

@@ -26,7 +26,7 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
     /** @param VerificationEmailRequest $data */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): VerificationEmailRequest
     {
-        if (null !== $this->emailVerificationLimiter) {
+        if ($this->emailVerificationLimiter !== null) {
             $hashedEmail = $data->getEmail()
                 |> trim(...)
                 |> mb_strtolower(...)

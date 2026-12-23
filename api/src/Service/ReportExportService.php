@@ -55,7 +55,7 @@ class ReportExportService
         $html .= '<h1>'.$this->escapeHtml($reportLabel).': '.$this->escapeHtml($typeLabel).'</h1>';
         $html .= '<p><strong>'.$this->escapeHtml($projectLabel).':</strong> '.$this->escapeHtml((string) $project->getName()).'</p>';
         $html .= '<p><strong>'.$this->escapeHtml($generatedAtLabel).':</strong> '.UtcDateTime::now()->format('Y-m-d H:i:s').' UTC</p>';
-        if (null !== $dateFrom && null !== $dateTo) {
+        if ($dateFrom !== null && $dateTo !== null) {
             $formattedFrom = UtcDateTime::immutable($dateFrom)->format('Y-m-d H:i').' UTC';
             $formattedTo = UtcDateTime::immutable($dateTo)->format('Y-m-d H:i').' UTC';
             $html .= '<p><strong>'.$this->escapeHtml($dateRangeLabel).':</strong> '.$this->escapeHtml("{$formattedFrom} - {$formattedTo}").'</p>';
@@ -65,7 +65,7 @@ class ReportExportService
         if (empty($data)) {
             $html .= '<p>'.$this->escapeHtml($noDataLabel).'</p>';
         } else {
-            if ('activity' === $type) {
+            if ($type === 'activity') {
                 $html .= '<table>
                     <thead>
                         <tr>
@@ -85,7 +85,7 @@ class ReportExportService
                     </tr>';
                 }
                 $html .= '</tbody></table>';
-            } elseif ('progress' === $type) {
+            } elseif ($type === 'progress') {
                 $html .= '<table>
                     <thead>
                         <tr>
@@ -105,7 +105,7 @@ class ReportExportService
                     </tr>';
                 }
                 $html .= '</tbody></table>';
-            } elseif ('time' === $type) {
+            } elseif ($type === 'time') {
                 $html .= '<table>
                     <thead>
                         <tr>
@@ -143,7 +143,7 @@ class ReportExportService
         $dompdf->setPaper('A4');
         $dompdf->render();
 
-        if (false === file_put_contents($filePath, $dompdf->output())) {
+        if (file_put_contents($filePath, $dompdf->output()) === false) {
             throw new \RuntimeException(sprintf('Failed to write PDF report file "%s".', $filePath));
         }
     }
@@ -157,13 +157,13 @@ class ReportExportService
     ): void {
         $resolvedLocale = $this->localeResolver->resolve($locale);
         $fp = fopen($filePath, 'w');
-        if (false === $fp) {
+        if ($fp === false) {
             throw new \RuntimeException(sprintf('Failed to open CSV report file "%s" for writing.', $filePath));
         }
 
         fputs($fp, "\xEF\xBB\xBF");
 
-        if ('activity' === $type) {
+        if ($type === 'activity') {
             fputcsv($fp, [
                 $this->trans('reports.columns.key', $resolvedLocale),
                 $this->trans('reports.columns.title', $resolvedLocale),
@@ -178,7 +178,7 @@ class ReportExportService
                     $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-',
                 ], escape: '');
             }
-        } elseif ('progress' === $type) {
+        } elseif ($type === 'progress') {
             fputcsv($fp, [
                 $this->trans('reports.columns.sprint', $resolvedLocale),
                 $this->trans('reports.columns.goal', $resolvedLocale),
@@ -193,7 +193,7 @@ class ReportExportService
                     $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-',
                 ], escape: '');
             }
-        } elseif ('time' === $type) {
+        } elseif ($type === 'time') {
             fputcsv($fp, [
                 $this->trans('reports.columns.key', $resolvedLocale),
                 $this->trans('reports.columns.title', $resolvedLocale),
@@ -214,7 +214,7 @@ class ReportExportService
             fputcsv($fp, [$this->trans('reports.summary.total_logged_time', $resolvedLocale), $totalLogged], escape: '');
         }
 
-        if (false === fclose($fp)) {
+        if (fclose($fp) === false) {
             throw new \RuntimeException(sprintf('Failed to close CSV report file "%s".', $filePath));
         }
     }
@@ -230,7 +230,7 @@ class ReportExportService
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
-        if ('activity' === $type) {
+        if ($type === 'activity') {
             $sheet->setCellValue('A1', $this->trans('reports.columns.key', $resolvedLocale));
             $sheet->setCellValue('B1', $this->trans('reports.columns.title', $resolvedLocale));
             $sheet->setCellValue('C1', $this->trans('reports.columns.status', $resolvedLocale));
@@ -244,7 +244,7 @@ class ReportExportService
                 $sheet->setCellValue('D'.$row, $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-');
                 ++$row;
             }
-        } elseif ('progress' === $type) {
+        } elseif ($type === 'progress') {
             $sheet->setCellValue('A1', $this->trans('reports.columns.sprint', $resolvedLocale));
             $sheet->setCellValue('B1', $this->trans('reports.columns.goal', $resolvedLocale));
             $sheet->setCellValue('C1', $this->trans('reports.columns.status', $resolvedLocale));
@@ -258,7 +258,7 @@ class ReportExportService
                 $sheet->setCellValue('D'.$row, $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-');
                 ++$row;
             }
-        } elseif ('time' === $type) {
+        } elseif ($type === 'time') {
             $sheet->setCellValue('A1', $this->trans('reports.columns.key', $resolvedLocale));
             $sheet->setCellValue('B1', $this->trans('reports.columns.title', $resolvedLocale));
             $sheet->setCellValue('C1', $this->trans('reports.columns.estimated_min', $resolvedLocale));

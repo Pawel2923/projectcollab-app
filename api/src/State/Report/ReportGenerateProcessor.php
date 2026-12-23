@@ -84,14 +84,14 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
 
         $reportData = $this->getReportData($project, $type, $dateFrom, $dateTo);
 
-        if ('pdf' === $format) {
+        if ($format === 'pdf') {
             $this->reportExportService->generatePdf($filePath, $project, $type, $reportData, $dateFrom, $dateTo, $resolvedLocale);
-        } elseif ('csv' === $format) {
+        } elseif ($format === 'csv') {
             $this->reportExportService->generateCsv($filePath, $project, $type, $reportData, $resolvedLocale);
-        } elseif ('xlsx' === $format) {
+        } elseif ($format === 'xlsx') {
             $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData, $resolvedLocale);
         } else {
-            if (false === file_put_contents($filePath, "Unsupported format: $format")) {
+            if (file_put_contents($filePath, "Unsupported format: $format") === false) {
                 throw new \RuntimeException(sprintf('Failed to write report file "%s".', $filePath));
             }
         }
@@ -122,13 +122,13 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
                     ->orderBy('i.updatedAt', 'DESC')
                     ->setMaxResults(50);
 
-                if (null !== $dateFrom) {
+                if ($dateFrom !== null) {
                     $qb->andWhere('i.updatedAt >= :dateFrom')
                         ->setParameter('dateFrom', UtcDateTime::immutable($dateFrom), Types::DATETIME_IMMUTABLE);
                 }
-                if (null !== $dateTo) {
+                if ($dateTo !== null) {
                     $effectiveDateTo = UtcDateTime::immutable($dateTo);
-                    if ('00:00:00' === $effectiveDateTo->format('H:i:s')) {
+                    if ($effectiveDateTo->format('H:i:s') === '00:00:00') {
                         $effectiveDateTo = $effectiveDateTo->setTime(23, 59, 59);
                     }
                     $qb->andWhere('i.updatedAt <= :dateTo')
