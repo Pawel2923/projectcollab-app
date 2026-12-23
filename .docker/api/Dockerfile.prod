@@ -4,7 +4,7 @@
 
 
 # Versions
-FROM dunglas/frankenphp:1-php8.4 AS frankenphp_upstream
+FROM dunglas/frankenphp:1-php8.6 AS frankenphp_upstream
 FROM node:lts-alpine AS spa_builder
 
 WORKDIR /spa
@@ -40,16 +40,22 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
 # https://getcomposer.org/doc/03-cli.md#composer-allow-superuser
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
+COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
+
 RUN set -eux; \
 	install-php-extensions \
 	@composer \
-	apcu \
 	gd \
 	intl \
-	opcache \
-	redis \
+	mbstring \
 	zip \
-	;
+	; \
+	apt-get update && apt-get install --no-install-recommends -y \
+	libzstd-dev \
+	unzip \
+	&& pie install apcu/apcu \
+	&& pie install phpredis/phpredis \
+	&& rm -rf /var/lib/apt/lists/*
 
 ###> recipes ###
 ###> doctrine/doctrine-bundle ###
