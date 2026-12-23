@@ -7,6 +7,7 @@ namespace App\Tests\Serializer;
 use App\Serializer\Iso8601UtcDateTimeNormalizer;
 use DateTimeImmutable;
 use DateTimeInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 
@@ -57,9 +58,7 @@ final class Iso8601UtcDateTimeNormalizerTest extends TestCase
         $this->normalizer->denormalize('2026-11-30', DateTimeImmutable::class);
     }
 
-    /**
-     * @dataProvider invalidDatetimeProvider
-     */
+    #[DataProvider('invalidDatetimeProvider')]
     public function testDenormalizeRejectsRelativeMalformedAndInvalidCalendarDates(mixed $invalidInput): void
     {
         $this->expectException(NotNormalizableValueException::class);

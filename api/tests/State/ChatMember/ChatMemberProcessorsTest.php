@@ -87,7 +87,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $orgMemberRepo->method('findBy')->willReturn([$orgMember]);
 
         $persistedEntities = [];
-        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('persist')->willReturnCallback(
             static function (object $entity) use (&$persistedEntities): void {
                 if ($entity instanceof Message) {
@@ -111,7 +111,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $roleCache = $this->createRoleCacheService($cache);
 
         $publishedTopics = [];
-        $hub = $this->createMock(HubInterface::class);
+        $hub = $this->createStub(HubInterface::class);
         $hub->method('publish')->willReturnCallback(
             static function (Update $update) use (&$publishedTopics): string {
                 foreach ($update->getTopics() as $topic) {
@@ -250,7 +250,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $roleCache = $this->createRoleCacheService($cache);
 
         $publishedUpdates = [];
-        $hub = $this->createMock(HubInterface::class);
+        $hub = $this->createStub(HubInterface::class);
         $hub->method('publish')->willReturnCallback(
             static function (Update $update) use (&$publishedUpdates): string {
                 $publishedUpdates[] = $update;

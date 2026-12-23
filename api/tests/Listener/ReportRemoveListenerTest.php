@@ -47,7 +47,7 @@ final class ReportRemoveListenerTest extends TestCase
         $report = (new Report())->setName('remove_me.pdf')->setFileUrl('remove_me.pdf');
 
         $listener = new ReportRemoveListener($storage);
-        $listener->postRemove(new PostRemoveEventArgs($report, $this->createMock(EntityManagerInterface::class)));
+        $listener->postRemove(new PostRemoveEventArgs($report, $this->createStub(EntityManagerInterface::class)));
 
         self::assertFileDoesNotExist($filePath);
     }
@@ -59,7 +59,7 @@ final class ReportRemoveListenerTest extends TestCase
         file_put_contents($filePath, 'pdf');
 
         $listener = new ReportRemoveListener($storage);
-        $listener->postRemove(new PostRemoveEventArgs(new Project(), $this->createMock(EntityManagerInterface::class)));
+        $listener->postRemove(new PostRemoveEventArgs(new Project(), $this->createStub(EntityManagerInterface::class)));
 
         self::assertFileExists($filePath);
     }

@@ -42,7 +42,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
         $client->method('getOAuth2Provider')->willReturn($azureProvider);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $handler = new MicrosoftEntraOAuthProviderHandler(
             new ProviderService($registry, null, 'tenant-123'),
@@ -88,7 +88,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
         $client->method('getOAuth2Provider')->willReturn($azureProvider);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $handler = new MicrosoftEntraOAuthProviderHandler(
             new ProviderService($registry, null, 'tenant-123'),
@@ -161,10 +161,10 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
 
         $client = $this->createStub(OAuth2ClientInterface::class);
         $client->method('getOAuth2Provider')->willReturn($azureProvider);
-        $client->method('fetchUserFromToken')->with($accessToken)->willReturn($owner);
+        $client->method('fetchUserFromToken')->willReturnMap([[$accessToken, $owner]]);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $graphClient = $this->createMock(HttpClientInterface::class);
         $graphClient->expects(self::never())->method('request');
@@ -212,7 +212,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
         $client->method('fetchUserFromToken')->willReturn($owner);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $graphResponse = $this->createStub(ResponseInterface::class);
         $graphResponse->method('toArray')->willReturn([
@@ -273,7 +273,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
         $client->method('fetchUserFromToken')->willReturn($owner);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $handler = new MicrosoftEntraOAuthProviderHandler(
             new ProviderService($registry, null, 'organizations'),
@@ -317,7 +317,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
         $client->method('fetchUserFromToken')->willReturn($owner);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $handler = new MicrosoftEntraOAuthProviderHandler(
             new ProviderService($registry, null, 'tenant-123'),

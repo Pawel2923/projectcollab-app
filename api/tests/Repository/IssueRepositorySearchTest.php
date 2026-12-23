@@ -20,7 +20,7 @@ class IssueRepositorySearchTest extends TestCase
             ->willReturn([]);
 
         $capturedAndWheres = [];
-        $qb = $this->createMock(QueryBuilder::class);
+        $qb = $this->createStub(QueryBuilder::class);
         $qb->method('select')->willReturnSelf();
         $qb->method('from')->willReturnSelf();
         $qb->method('join')->willReturnSelf();
@@ -35,10 +35,10 @@ class IssueRepositorySearchTest extends TestCase
         $qb->method('setMaxResults')->willReturnSelf();
         $qb->method('getQuery')->willReturn($query);
 
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $em->method('createQueryBuilder')->willReturn($qb);
 
-        $registry = $this->createMock(ManagerRegistry::class);
+        $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($em);
 
         $repository = new class ($registry, $qb) extends IssueRepository {

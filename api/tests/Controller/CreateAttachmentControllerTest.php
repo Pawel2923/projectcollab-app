@@ -165,11 +165,11 @@ final class CreateAttachmentControllerTest extends TestCase
 
     private function createEntityManagerReturningIssue(int $id, ?Issue $issue): EntityManagerInterface
     {
-        $repo = $this->createMock(EntityRepository::class);
-        $repo->method('find')->with($id)->willReturn($issue);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('find')->willReturnMap([[$id, $issue]]);
 
         $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('getRepository')->with(Issue::class)->willReturn($repo);
+        $em->method('getRepository')->willReturnMap([[Issue::class, $repo]]);
 
         return $em;
     }
