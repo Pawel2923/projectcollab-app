@@ -16,12 +16,12 @@ final readonly class LocaleResolver
     #[\NoDiscard]
     public function resolve(?string $locale): string
     {
-        if ($locale === null) {
+        if (null === $locale) {
             return self::BASE_LOCALE;
         }
 
         $normalized = $locale |> trim(...) |> strtolower(...);
-        if ($normalized === '') {
+        if ('' === $normalized) {
             return self::BASE_LOCALE;
         }
 

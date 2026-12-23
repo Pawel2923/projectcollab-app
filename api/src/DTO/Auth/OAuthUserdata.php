@@ -30,19 +30,19 @@ class OAuthUserdata implements ResourceOwnerInterface
         $email = $this->firstValidEmail($emailCandidates);
 
         $name = null;
-        if (method_exists($owner, 'getName') && is_string($owner->getName()) && trim($owner->getName()) !== '') {
+        if (method_exists($owner, 'getName') && is_string($owner->getName()) && '' !== trim($owner->getName())) {
             $name = trim($owner->getName());
-        } elseif (isset($data['name']) && is_string($data['name']) && trim($data['name']) !== '') {
+        } elseif (isset($data['name']) && is_string($data['name']) && '' !== trim($data['name'])) {
             $name = trim($data['name']);
-        } elseif (isset($data['displayName']) && is_string($data['displayName']) && trim($data['displayName']) !== '') {
+        } elseif (isset($data['displayName']) && is_string($data['displayName']) && '' !== trim($data['displayName'])) {
             $name = trim($data['displayName']);
         } else {
             $composed = trim(
                 (is_string($data['given_name'] ?? null) ? $data['given_name'] : '')
-                . ' '
-                . (is_string($data['family_name'] ?? null) ? $data['family_name'] : ''),
+                .' '
+                .(is_string($data['family_name'] ?? null) ? $data['family_name'] : ''),
             );
-            if ($composed !== '') {
+            if ('' !== $composed) {
                 $name = $composed;
             }
         }
@@ -72,15 +72,15 @@ class OAuthUserdata implements ResourceOwnerInterface
     {
         $updates = [];
 
-        if ($this->email === null && $email !== null) {
+        if (null === $this->email && null !== $email) {
             $updates['email'] = $this->firstValidEmail([$email]);
         }
 
-        if ($this->name === null && $name !== null && trim($name) !== '') {
+        if (null === $this->name && null !== $name && '' !== trim($name)) {
             $updates['name'] = trim($name);
         }
 
-        if ($this->id === '' && $id !== null && trim($id) !== '') {
+        if ('' === $this->id && null !== $id && '' !== trim($id)) {
             $updates['id'] = trim($id);
         }
 
@@ -123,7 +123,7 @@ class OAuthUserdata implements ResourceOwnerInterface
             }
 
             $trimmed = trim($candidate);
-            if ($trimmed !== '' && filter_var($trimmed, FILTER_VALIDATE_EMAIL) !== false) {
+            if ('' !== $trimmed && false !== filter_var($trimmed, FILTER_VALIDATE_EMAIL)) {
                 return $trimmed;
             }
         }

@@ -41,7 +41,7 @@ final readonly class OAuthRedirectUrlResolver
         $publicOrigin = $this->extractOrigin($this->urlManager->getBackendUrl())
             ?? $this->extractOrigin($this->urlManager->getFrontendUrl());
 
-        if ($publicOrigin === null) {
+        if (null === $publicOrigin) {
             return $this->urlGenerator->generate(
                 'auth_oauth_callback',
                 ['provider' => $provider],
@@ -49,46 +49,46 @@ final readonly class OAuthRedirectUrlResolver
             );
         }
 
-        return $publicOrigin . $callbackPath;
+        return $publicOrigin.$callbackPath;
     }
 
     public function sanitizeOrigin(?string $origin): string
     {
-        return $origin === 'signup' ? 'signup' : 'signin';
+        return 'signup' === $origin ? 'signup' : 'signin';
     }
 
     public function sanitizeTargetRedirect(?string $redirectUrl): string
     {
-        if ($redirectUrl === null) {
+        if (null === $redirectUrl) {
             return self::DEFAULT_REDIRECT_PATH;
         }
 
         $trimmed = trim($redirectUrl);
         if (
-            $trimmed === ''
+            '' === $trimmed
             || !str_starts_with($trimmed, '/')
             || str_starts_with($trimmed, '//')
             || str_contains($trimmed, '\\')
-            || preg_match('/[\x00-\x1F\x7F]/', $trimmed) === 1
+            || 1 === preg_match('/[\x00-\x1F\x7F]/', $trimmed)
         ) {
             return self::DEFAULT_REDIRECT_PATH;
         }
 
         $frontendBasePath = rtrim(Uri::parse($this->urlManager->getFrontendUrl())?->getRawPath() ?? '', '/');
-        if ($frontendBasePath !== '' && $frontendBasePath !== '/') {
+        if ('' !== $frontendBasePath && '/' !== $frontendBasePath) {
             if ($trimmed === $frontendBasePath) {
                 $trimmed = '/';
-            } elseif (str_starts_with($trimmed, $frontendBasePath . '/')) {
+            } elseif (str_starts_with($trimmed, $frontendBasePath.'/')) {
                 $trimmed = substr($trimmed, strlen($frontendBasePath));
             }
         }
 
         $pathOnly = Uri::parse($trimmed)?->getRawPath();
-        if ($pathOnly === null || $pathOnly === '') {
+        if (null === $pathOnly || '' === $pathOnly) {
             return self::DEFAULT_REDIRECT_PATH;
         }
 
-        $normalizedPath = $pathOnly === '/' ? '/' : rtrim($pathOnly, '/');
+        $normalizedPath = '/' === $pathOnly ? '/' : rtrim($pathOnly, '/');
         if (in_array($normalizedPath, self::AUTH_LOOP_PATHS, true)) {
             return self::DEFAULT_REDIRECT_PATH;
         }
@@ -101,7 +101,7 @@ final readonly class OAuthRedirectUrlResolver
         $frontendBaseUrl = rtrim($this->urlManager->getFrontendUrl(), '/');
         $targetPath = $this->sanitizeTargetRedirect($redirectUrl);
 
-        return $frontendBaseUrl . $targetPath;
+        return $frontendBaseUrl.$targetPath;
     }
 
     public function buildFrontendErrorUrl(
@@ -110,15 +110,15 @@ final readonly class OAuthRedirectUrlResolver
         ?string $redirectUrl = null,
     ): string {
         $frontendBaseUrl = rtrim($this->urlManager->getFrontendUrl(), '/');
-        $originPath = '/' . $this->sanitizeOrigin($origin);
+        $originPath = '/'.$this->sanitizeOrigin($origin);
 
         $params = ['error' => $errorCode];
         $sanitizedRedirect = $this->sanitizeTargetRedirect($redirectUrl);
-        if ($redirectUrl !== null && $sanitizedRedirect !== self::DEFAULT_REDIRECT_PATH) {
+        if (null !== $redirectUrl && self::DEFAULT_REDIRECT_PATH !== $sanitizedRedirect) {
             $params['redirectUrl'] = $sanitizedRedirect;
         }
 
-        return $frontendBaseUrl . $originPath . '?' . http_build_query($params);
+        return $frontendBaseUrl.$originPath.'?'.http_build_query($params);
     }
 
     public function buildFrontendCalendarCallbackUrl(
@@ -131,24 +131,24 @@ final readonly class OAuthRedirectUrlResolver
 
         $targetUri = Uri::parse($targetPath);
         $rawPath = $targetUri?->getRawPath();
-        $path = ($rawPath !== null && $rawPath !== '') ? $rawPath : self::DEFAULT_REDIRECT_PATH;
+        $path = (null !== $rawPath && '' !== $rawPath) ? $rawPath : self::DEFAULT_REDIRECT_PATH;
         $queryParams = [];
         $rawQuery = $targetUri?->getRawQuery();
-        if ($rawQuery !== null) {
+        if (null !== $rawQuery) {
             parse_str($rawQuery, $queryParams);
         }
 
         unset($queryParams['calendarConnected'], $queryParams['calendarError']);
 
-        if ($connectedProvider !== null && $connectedProvider !== '') {
+        if (null !== $connectedProvider && '' !== $connectedProvider) {
             $queryParams['calendarConnected'] = $connectedProvider;
-        } elseif ($errorCode !== null && $errorCode !== '') {
+        } elseif (null !== $errorCode && '' !== $errorCode) {
             $queryParams['calendarError'] = $errorCode;
         }
 
         $query = http_build_query($queryParams);
 
-        return $frontendBaseUrl . $path . ($query !== '' ? '?' . $query : '');
+        return $frontendBaseUrl.$path.('' !== $query ? '?'.$query : '');
     }
 
     private function extractOrigin(string $url): ?string
@@ -156,14 +156,14 @@ final readonly class OAuthRedirectUrlResolver
         $uri = Uri::parse($url);
         $scheme = $uri?->getRawScheme();
         $host = $uri?->getRawHost();
-        if ($scheme === null || $scheme === '' || $host === null || $host === '') {
+        if (null === $scheme || '' === $scheme || null === $host || '' === $host) {
             return null;
         }
 
-        $origin = $scheme . '://' . $host;
+        $origin = $scheme.'://'.$host;
         $port = $uri->getPort();
-        if ($port !== null) {
-            $origin .= ':' . $port;
+        if (null !== $port) {
+            $origin .= ':'.$port;
         }
 
         return $origin;

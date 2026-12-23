@@ -10,7 +10,6 @@ use App\Security\EmailVerifierInterface;
 use App\Service\Account\UserDataExportService;
 use App\Service\Account\UserErasureService;
 use App\Util\UtcDateTime;
-use DateTimeInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationSuccessHandler;
 use Psr\Log\LoggerInterface;
@@ -21,7 +20,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 #[Route('/core-api/users/me')]
 final class AccountController extends AbstractController
@@ -70,7 +68,7 @@ final class AccountController extends AbstractController
             'connections' => array_map(static fn (UserOAuth $oauth): array => [
                 'provider' => $oauth->getProvider(),
                 'providerEmail' => $oauth->getProviderEmail(),
-                'lastSyncedAt' => $oauth->getLastSyncedAt()?->format(DateTimeInterface::ATOM),
+                'lastSyncedAt' => $oauth->getLastSyncedAt()?->format(\DateTimeInterface::ATOM),
                 'needsReauth' => $oauth->needsReauth(),
             ], $connections),
         ]);
@@ -86,7 +84,7 @@ final class AccountController extends AbstractController
 
         try {
             $body = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (Throwable) {
+        } catch (\Throwable) {
             return new JsonResponse(['detail' => 'Invalid JSON payload.'], Response::HTTP_BAD_REQUEST);
         }
 
@@ -99,7 +97,7 @@ final class AccountController extends AbstractController
 
         if (array_key_exists('username', $body)) {
             $username = is_string($body['username']) ? trim($body['username']) : '';
-            if ($username === '' || mb_strlen($username) > 255) {
+            if ('' === $username || mb_strlen($username) > 255) {
                 return new JsonResponse([
                     'detail' => 'Username must be between 1 and 255 characters.',
                     'violations' => [['propertyPath' => 'username', 'message' => 'Username must be between 1 and 255 characters.']],
@@ -112,7 +110,7 @@ final class AccountController extends AbstractController
             $email = is_string($body['email'])
                 ? ($body['email'] |> trim(...) |> mb_strtolower(...))
                 : '';
-            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 180) {
+            if ('' === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 180) {
                 return new JsonResponse([
                     'detail' => 'Please provide a valid email address.',
                     'violations' => [['propertyPath' => 'email', 'message' => 'Please provide a valid email address.']],
@@ -139,7 +137,7 @@ final class AccountController extends AbstractController
         $authCookies = [];
 
         if ($emailChanged) {
-            if (is_string($previousEmail) && $previousEmail !== '') {
+            if (is_string($previousEmail) && '' !== $previousEmail) {
                 $tokens = $this->entityManager->getRepository(RefreshToken::class)->findBy(['username' => $previousEmail]);
                 foreach ($tokens as $token) {
                     $this->entityManager->remove($token);
@@ -156,7 +154,7 @@ final class AccountController extends AbstractController
             $locale = is_string($body['locale'] ?? null) ? $body['locale'] : null;
             try {
                 $this->emailVerifier->send($user, $locale);
-            } catch (Throwable $e) {
+            } catch (\Throwable $e) {
                 $this->logger->error('Failed sending re-verification email after profile update', [
                     'user_id' => $user->getId(),
                     'error' => $e->getMessage(),
@@ -169,9 +167,9 @@ final class AccountController extends AbstractController
             'email' => $user->getEmail(),
             'username' => $user->getUsername(),
             'roles' => $user->getRoles(),
-            'registeredAt' => $user->getRegisteredAt()?->format(DateTimeInterface::ATOM),
+            'registeredAt' => $user->getRegisteredAt()?->format(\DateTimeInterface::ATOM),
             'isVerified' => $user->isVerified(),
-            'termsAcceptedAt' => $user->getTermsAcceptedAt()?->format(DateTimeInterface::ATOM),
+            'termsAcceptedAt' => $user->getTermsAcceptedAt()?->format(\DateTimeInterface::ATOM),
             'privacyPolicyVersion' => $user->getPrivacyPolicyVersion(),
             'emailChanged' => $emailChanged,
         ]);
@@ -195,7 +193,7 @@ final class AccountController extends AbstractController
 
         $response = new Response(null, Response::HTTP_NO_CONTENT);
         $isSecure = $request->isSecure();
-        $domain = $this->cookieDomain !== '' ? $this->cookieDomain : null;
+        $domain = '' !== $this->cookieDomain ? $this->cookieDomain : null;
 
         $response->headers->setCookie(
             Cookie::create('token', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)

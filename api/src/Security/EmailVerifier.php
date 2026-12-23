@@ -7,27 +7,26 @@ use App\Service\Locale\EmailLocaleResolver;
 use App\Util\UrlManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Throwable;
 use Uri\Rfc3986\Uri;
 
 readonly class EmailVerifier implements EmailVerifierInterface
 {
     public function __construct(
-        private VerifyEmailHelperInterface             $helper,
-        private MailerInterface                        $mailer,
-        private LoggerInterface                        $logger,
-        private UrlManagerInterface                    $urlManager,
-        private TranslatorInterface                    $translator,
-        private EmailLocaleResolver                    $localeResolver,
-        #[Autowire(env: 'SERVER_NAME')] private string $serverName
-    )
-    {
+        private VerifyEmailHelperInterface $helper,
+        private MailerInterface $mailer,
+        private LoggerInterface $logger,
+        private UrlManagerInterface $urlManager,
+        private TranslatorInterface $translator,
+        private EmailLocaleResolver $localeResolver,
+        #[Autowire(env: 'SERVER_NAME')]
+        private string $serverName
+    ) {
     }
 
     /**
@@ -39,7 +38,7 @@ readonly class EmailVerifier implements EmailVerifierInterface
 
         $signatureComponents = $this->helper->generateSignature(
             '_api_/core-api/verify-email_post',
-            (string)$user->getId(),
+            (string) $user->getId(),
             $user->getEmail(),
             [
                 'id' => $user->getId(),
@@ -68,7 +67,7 @@ readonly class EmailVerifier implements EmailVerifierInterface
     }
 
     /**
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function handleConfirmation(Request $request, User $user): void
     {
@@ -77,10 +76,10 @@ readonly class EmailVerifier implements EmailVerifierInterface
         ]);
 
         try {
-            $this->helper->validateEmailConfirmationFromRequest($request, (string)$user->getId(), $user->getEmail());
+            $this->helper->validateEmailConfirmationFromRequest($request, (string) $user->getId(), $user->getEmail());
             $user->setIsVerified(true);
             $this->logger->info('Email confirmation validation successful');
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->error('Email confirmation validation failed', [
                 'exception_class' => get_class($e),
                 'exception' => $e,

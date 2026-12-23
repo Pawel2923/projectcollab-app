@@ -18,20 +18,20 @@ use Symfony\Component\HttpFoundation\RequestStack;
 readonly class SearchResultProvider implements ProviderInterface
 {
     public function __construct(
-        private IssueRepository        $issueRepository,
-        private ProjectRepository      $projectRepository,
+        private IssueRepository $issueRepository,
+        private ProjectRepository $projectRepository,
         private OrganizationRepository $organizationRepository,
-        private ChatRepository         $chatRepository,
-        private UserRepository         $userRepository,
-        private Security               $security,
-        private RequestStack           $requestStack,
+        private ChatRepository $chatRepository,
+        private UserRepository $userRepository,
+        private Security $security,
+        private RequestStack $requestStack,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): SearchResult
     {
         $user = $this->security->getUser();
-        if (!($user instanceof User)) {
+        if (!$user instanceof User) {
             throw new UserNotAuthenticatedException();
         }
 
@@ -45,7 +45,7 @@ readonly class SearchResultProvider implements ProviderInterface
         }
 
         $normalizedQuery = $query |> trim(...) |> mb_strtolower(...);
-        $searchTerm = '%' . $normalizedQuery . '%';
+        $searchTerm = '%'.$normalizedQuery.'%';
 
         $searchResult->issues = $this->issueRepository->searchByTermForUser($searchTerm, $user);
         $searchResult->projects = $this->projectRepository->searchByTermForUser($searchTerm, $user);

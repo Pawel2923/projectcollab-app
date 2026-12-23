@@ -15,24 +15,23 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 final readonly class VerificationEmailProcessor implements ProcessorInterface
 {
     public function __construct(
-        private UserRepository         $userRepository,
+        private UserRepository $userRepository,
         private EmailVerifierInterface $emailVerifier,
-        private LoggerInterface        $logger,
+        private LoggerInterface $logger,
         #[Autowire(service: 'limiter.email_verification')]
-        private ?RateLimiterFactory    $emailVerificationLimiter = null,
-    )
-    {
+        private ?RateLimiterFactory $emailVerificationLimiter = null,
+    ) {
     }
 
     /** @param VerificationEmailRequest $data */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): VerificationEmailRequest
     {
-        if ($this->emailVerificationLimiter !== null) {
+        if (null !== $this->emailVerificationLimiter) {
             $hashedEmail = $data->getEmail()
                 |> trim(...)
                 |> mb_strtolower(...)
                 |> (static fn (string $email): string => hash('sha256', $email));
-            $key = 'verify_email:' . $hashedEmail;
+            $key = 'verify_email:'.$hashedEmail;
             $limit = $this->emailVerificationLimiter->create($key)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
@@ -42,7 +41,7 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
 
         $user = $this->userRepository->findOneBy(['email' => $data->getEmail()]);
 
-        if ($user && !($user->isVerified())) {
+        if ($user && !$user->isVerified()) {
             $this->logger->info('Processing email verification request', [
                 'user_id' => $user->getId(),
             ]);
@@ -51,6 +50,7 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
 
         // Always return a generic response to avoid user enumeration
         $data->setCode('VERIFY_EMAIL_SENT');
+
         return $data;
     }
 }
