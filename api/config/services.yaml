@@ -120,11 +120,19 @@ services:
   # add more service definitions when explicit configuration is needed
   # please note that last definitions always *replace* previous ones
   
+  App\EventListener\StaleRefreshTokenCleanupListener:
+    tags:
+      - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccess, priority: 10 }
+
   App\EventListener\AuthenticationSuccessListener:
     tags:
       - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccess }
     arguments:
       $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  App\Controller\AccountController:
+    arguments:
+      $authenticationSuccessHandler: '@lexik_jwt_authentication.handler.authentication_success'
 
   App\Controller\LogoutController:
     arguments:

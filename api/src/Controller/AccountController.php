@@ -12,6 +12,7 @@ use App\Service\Account\UserErasureService;
 use App\Util\UtcDateTime;
 use DateTimeInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationSuccessHandler;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -31,6 +32,7 @@ final class AccountController extends AbstractController
         private readonly UserRepository $userRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly EmailVerifierInterface $emailVerifier,
+        private readonly AuthenticationSuccessHandler $authenticationSuccessHandler,
         private readonly LoggerInterface $logger,
         #[Autowire(env: 'COOKIE_DOMAIN')]
         private readonly string $cookieDomain = '',
@@ -132,6 +134,8 @@ final class AccountController extends AbstractController
 
         $this->entityManager->flush();
 
+        $authCookies = [];
+
         if ($emailChanged) {
             if (is_string($previousEmail) && $previousEmail !== '') {
                 $tokens = $this->entityManager->getRepository(RefreshToken::class)->findBy(['username' => $previousEmail]);
@@ -140,6 +144,12 @@ final class AccountController extends AbstractController
                 }
                 $this->entityManager->flush();
             }
+
+            // Strip any pre-existing refresh_token cookie so Gesdinet always mints
+            // a fresh refresh token bound to the user's new email identifier.
+            $request->cookies->remove('refresh_token');
+            $jwtResponse = $this->authenticationSuccessHandler->handleAuthenticationSuccess($user);
+            $authCookies = $jwtResponse->headers->getCookies();
 
             $locale = is_string($body['locale'] ?? null) ? $body['locale'] : null;
             try {
@@ -152,7 +162,7 @@ final class AccountController extends AbstractController
             }
         }
 
-        return new JsonResponse([
+        $response = new JsonResponse([
             'id' => $user->getId(),
             'email' => $user->getEmail(),
             'username' => $user->getUsername(),
@@ -163,6 +173,12 @@ final class AccountController extends AbstractController
             'privacyPolicyVersion' => $user->getPrivacyPolicyVersion(),
             'emailChanged' => $emailChanged,
         ]);
+
+        foreach ($authCookies as $cookie) {
+            $response->headers->setCookie($cookie);
+        }
+
+        return $response;
     }
 
     #[Route('', name: 'account_delete', methods: ['DELETE'], priority: 10)]

@@ -13,11 +13,10 @@ security:
     dev:
       pattern: ^/(_(profiler|wdt)|css|images|js)/
       security: false
-    main:
-      lazy: true
-      provider: app_user_provider
-      entry_point: jwt
+    login:
+      pattern: ^/core-api/auth/login$
       stateless: true
+      provider: app_user_provider
       json_login:
         check_path: /core-api/auth/login
         username_path: email
@@ -27,10 +26,30 @@ security:
       login_throttling:
         max_attempts: 5
         interval: '15 minutes'
-      jwt: ~
+    refresh:
+      pattern: ^/core-api/auth/refresh$
+      stateless: true
+      provider: app_user_provider
       refresh_jwt:
         check_path: /core-api/auth/refresh
+    oauth:
+      pattern: ^/core-api/auth/oauth/
+      stateless: true
+      provider: app_user_provider
       custom_authenticator: App\Security\OAuthAuthenticator
+    public_auth:
+      pattern: ^/core-api/(verify-email(/send)?|reset-password/(send|validate|reset)|auth/logout)(\.[a-z0-9]+)?$
+      stateless: true
+    register:
+      pattern: ^/core-api/users(\.[a-z0-9]+)?$
+      methods: [POST]
+      stateless: true
+    main:
+      lazy: true
+      provider: app_user_provider
+      entry_point: jwt
+      stateless: true
+      jwt: ~
 
       # activate different ways to authenticate
       # https://symfony.com/doc/current/security.html#the-firewall
@@ -46,6 +65,7 @@ security:
     - { path: ^/contexts, roles: PUBLIC_ACCESS } # Allows accessing the Swagger UI contexts
     - { path: ^/core-api/auth/login, roles: PUBLIC_ACCESS }
     - { path: ^/core-api/auth/refresh, roles: PUBLIC_ACCESS }
+    - { path: ^/core-api/auth/logout, roles: PUBLIC_ACCESS }
     - { path: ^/core-api/auth/oauth, roles: PUBLIC_ACCESS }
     - { path: ^/core-api/users, roles: PUBLIC_ACCESS, method: [POST] }
     - { path: ^/core-api/verify-email, roles: PUBLIC_ACCESS, method: [POST] }
