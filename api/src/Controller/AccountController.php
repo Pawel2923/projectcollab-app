@@ -97,7 +97,7 @@ final class AccountController extends AbstractController
 
         if (array_key_exists('username', $body)) {
             $username = is_string($body['username']) ? trim($body['username']) : '';
-            if ('' === $username || mb_strlen($username) > 255) {
+            if ($username === '' || mb_strlen($username) > 255) {
                 return new JsonResponse([
                     'detail' => 'Username must be between 1 and 255 characters.',
                     'violations' => [['propertyPath' => 'username', 'message' => 'Username must be between 1 and 255 characters.']],
@@ -110,7 +110,7 @@ final class AccountController extends AbstractController
             $email = is_string($body['email'])
                 ? ($body['email'] |> trim(...) |> mb_strtolower(...))
                 : '';
-            if ('' === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 180) {
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 180) {
                 return new JsonResponse([
                     'detail' => 'Please provide a valid email address.',
                     'violations' => [['propertyPath' => 'email', 'message' => 'Please provide a valid email address.']],
@@ -137,7 +137,7 @@ final class AccountController extends AbstractController
         $authCookies = [];
 
         if ($emailChanged) {
-            if (is_string($previousEmail) && '' !== $previousEmail) {
+            if (is_string($previousEmail) && $previousEmail !== '') {
                 $tokens = $this->entityManager->getRepository(RefreshToken::class)->findBy(['username' => $previousEmail]);
                 foreach ($tokens as $token) {
                     $this->entityManager->remove($token);
@@ -193,7 +193,7 @@ final class AccountController extends AbstractController
 
         $response = new Response(null, Response::HTTP_NO_CONTENT);
         $isSecure = $request->isSecure();
-        $domain = '' !== $this->cookieDomain ? $this->cookieDomain : null;
+        $domain = $this->cookieDomain !== '' ? $this->cookieDomain : null;
 
         $response->headers->setCookie(
             Cookie::create('token', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)

@@ -34,7 +34,7 @@ final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): ResetPasswordEmailRequest
     {
-        if (null !== $this->resetPasswordLimiter) {
+        if ($this->resetPasswordLimiter !== null) {
             $hashedEmail = $data->getEmail()
                 |> trim(...)
                 |> mb_strtolower(...)

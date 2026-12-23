@@ -29,7 +29,7 @@ final readonly class OrganizationImageProcessor
         }
 
         $fileSize = $uploadedFile->getSize();
-        if (false === $fileSize || $fileSize <= 0) {
+        if ($fileSize === false || $fileSize <= 0) {
             throw new InvalidOrganizationImageException('The uploaded image file cannot be empty.', InvalidOrganizationImageException::CODE_EMPTY_FILE, 422);
         }
 
@@ -39,7 +39,7 @@ final readonly class OrganizationImageProcessor
 
         $pathname = $uploadedFile->getPathname();
         $contents = file_get_contents($pathname);
-        if (false === $contents || '' === $contents) {
+        if ($contents === false || $contents === '') {
             throw new InvalidOrganizationImageException('Could not read the uploaded image file.', InvalidOrganizationImageException::CODE_INVALID_IMAGE, 422);
         }
 
@@ -49,7 +49,7 @@ final readonly class OrganizationImageProcessor
     public function processBytes(string $contents): OrganizationImageResult
     {
         $byteLength = strlen($contents);
-        if (0 === $byteLength) {
+        if ($byteLength === 0) {
             throw new InvalidOrganizationImageException('The uploaded image file cannot be empty.', InvalidOrganizationImageException::CODE_EMPTY_FILE, 422);
         }
 
@@ -59,7 +59,7 @@ final readonly class OrganizationImageProcessor
 
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $detectedMime = $finfo->buffer($contents);
-        if ('image/apng' === $detectedMime) {
+        if ($detectedMime === 'image/apng') {
             throw new InvalidOrganizationImageException('Animated PNG images are not supported.', InvalidOrganizationImageException::CODE_ANIMATED_NOT_SUPPORTED, 422);
         }
 
@@ -67,11 +67,11 @@ final readonly class OrganizationImageProcessor
             throw new InvalidOrganizationImageException('Organization image must be a PNG, JPEG, or WebP file.', InvalidOrganizationImageException::CODE_UNSUPPORTED_TYPE, 415);
         }
 
-        if ('image/png' === $detectedMime && $this->isAnimatedPng($contents)) {
+        if ($detectedMime === 'image/png' && $this->isAnimatedPng($contents)) {
             throw new InvalidOrganizationImageException('Animated PNG images are not supported.', InvalidOrganizationImageException::CODE_ANIMATED_NOT_SUPPORTED, 422);
         }
 
-        if ('image/webp' === $detectedMime && $this->isAnimatedWebp($contents)) {
+        if ($detectedMime === 'image/webp' && $this->isAnimatedWebp($contents)) {
             throw new InvalidOrganizationImageException('Animated WebP images are not supported.', InvalidOrganizationImageException::CODE_ANIMATED_NOT_SUPPORTED, 422);
         }
 
@@ -107,7 +107,7 @@ final readonly class OrganizationImageProcessor
         imagealphablending($targetImage, false);
         imagesavealpha($targetImage, true);
         $transparent = imagecolorallocatealpha($targetImage, 0, 0, 0, 127);
-        if (false !== $transparent) {
+        if ($transparent !== false) {
             imagefill($targetImage, 0, 0, $transparent);
         }
 
@@ -133,7 +133,7 @@ final readonly class OrganizationImageProcessor
         $encoded = imagewebp($targetImage, null, 85);
         $webpBytes = ob_get_clean();
 
-        if (!$encoded || !is_string($webpBytes) || '' === $webpBytes) {
+        if (!$encoded || !is_string($webpBytes) || $webpBytes === '') {
             throw new InvalidOrganizationImageException('Failed to re-encode the organization image.', InvalidOrganizationImageException::CODE_PROCESSING_FAILED, 500);
         }
 
@@ -156,7 +156,7 @@ final readonly class OrganizationImageProcessor
     private function isAnimatedPng(string $contents): bool
     {
         // PNG signature is 8 bytes
-        if (strlen($contents) < 8 || "\x89PNG\r\n\x1a\n" !== substr($contents, 0, 8)) {
+        if (strlen($contents) < 8 || substr($contents, 0, 8) !== "\x89PNG\r\n\x1a\n") {
             return false;
         }
 
@@ -165,17 +165,17 @@ final readonly class OrganizationImageProcessor
 
         while ($offset + 8 <= $length) {
             $chunkLengthData = unpack('Nlen', substr($contents, $offset, 4));
-            if (false === $chunkLengthData) {
+            if ($chunkLengthData === false) {
                 break;
             }
             $chunkLength = (int) $chunkLengthData['len'];
             $chunkType = substr($contents, $offset + 4, 4);
 
-            if ('acTL' === $chunkType) {
+            if ($chunkType === 'acTL') {
                 return true;
             }
 
-            if ('IDAT' === $chunkType || 'IEND' === $chunkType) {
+            if ($chunkType === 'IDAT' || $chunkType === 'IEND') {
                 return false;
             }
 
@@ -194,7 +194,7 @@ final readonly class OrganizationImageProcessor
             return false;
         }
 
-        if ('RIFF' !== substr($contents, 0, 4) || 'WEBP' !== substr($contents, 8, 4)) {
+        if (substr($contents, 0, 4) !== 'RIFF' || substr($contents, 8, 4) !== 'WEBP') {
             return false;
         }
 
@@ -204,16 +204,16 @@ final readonly class OrganizationImageProcessor
         while ($offset + 8 <= $length) {
             $fourCc = substr($contents, $offset, 4);
             $chunkSizeData = unpack('Vsize', substr($contents, $offset + 4, 4));
-            if (false === $chunkSizeData) {
+            if ($chunkSizeData === false) {
                 break;
             }
             $chunkSize = (int) $chunkSizeData['size'];
 
-            if ('ANIM' === $fourCc) {
+            if ($fourCc === 'ANIM') {
                 return true;
             }
 
-            if ('VP8X' === $fourCc && $offset + 9 <= $length) {
+            if ($fourCc === 'VP8X' && $offset + 9 <= $length) {
                 $flags = ord($contents[$offset + 8]);
                 if (($flags & 0x02) === 0x02) {
                     return true;

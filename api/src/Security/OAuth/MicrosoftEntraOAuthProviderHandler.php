@@ -78,7 +78,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
             $client = $this->providerService->getProviderClient(self::PROVIDER_KEY);
             $oauthProvider = $client->getOAuth2Provider();
             $configuredTenant = trim($this->tenantId);
-            $isOrganizationsOnly = 'organizations' === $configuredTenant;
+            $isOrganizationsOnly = $configuredTenant === 'organizations';
 
             // Azure::validateTokenClaims() only switches tenant to the token's `tid` when
             // $oauthProvider->tenant === 'common'. Using 'common' for code exchange when
@@ -107,7 +107,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
                 throw OAuthException::accessDenied('Personal Microsoft accounts are not allowed for this tenant configuration');
             }
 
-            if (null === $userData->getEmail()) {
+            if ($userData->getEmail() === null) {
                 $userData = $this->enrichFromMicrosoftGraph($userData, $accessToken->getToken());
             }
 
@@ -170,7 +170,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
         $candidates[] = $profile['userPrincipalName'] ?? null;
 
         foreach ($candidates as $candidate) {
-            if (is_string($candidate) && false !== filter_var(trim($candidate), FILTER_VALIDATE_EMAIL)) {
+            if (is_string($candidate) && filter_var(trim($candidate), FILTER_VALIDATE_EMAIL) !== false) {
                 return trim($candidate);
             }
         }
@@ -182,7 +182,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
     {
         $uri = Uri::parse($url);
         $rawQuery = $uri?->getRawQuery();
-        if (null === $uri || null === $rawQuery) {
+        if ($uri === null || $rawQuery === null) {
             return $url;
         }
 
@@ -195,12 +195,12 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
 
         $query = http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986);
 
-        return $uri->withQuery('' !== $query ? $query : null)->toRawString();
+        return $uri->withQuery($query !== '' ? $query : null)->toRawString();
     }
 
     private function assertConfigured(): void
     {
-        if ('' === trim($this->clientId) || '' === trim($this->clientSecret)) {
+        if (trim($this->clientId) === '' || trim($this->clientSecret) === '') {
             throw OAuthException::configuration('Microsoft OAuth client credentials are not configured');
         }
     }
