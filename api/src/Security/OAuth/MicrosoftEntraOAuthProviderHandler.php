@@ -11,7 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use TheNetworg\OAuth2\Client\Provider\Azure;
-use Throwable;
 use Uri\Rfc3986\Uri;
 
 final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProviderHandlerInterface
@@ -79,7 +78,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
             $client = $this->providerService->getProviderClient(self::PROVIDER_KEY);
             $oauthProvider = $client->getOAuth2Provider();
             $configuredTenant = trim($this->tenantId);
-            $isOrganizationsOnly = $configuredTenant === 'organizations';
+            $isOrganizationsOnly = 'organizations' === $configuredTenant;
 
             // Azure::validateTokenClaims() only switches tenant to the token's `tid` when
             // $oauthProvider->tenant === 'common'. Using 'common' for code exchange when
@@ -108,7 +107,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
                 throw OAuthException::accessDenied('Personal Microsoft accounts are not allowed for this tenant configuration');
             }
 
-            if ($userData->getEmail() === null) {
+            if (null === $userData->getEmail()) {
                 $userData = $this->enrichFromMicrosoftGraph($userData, $accessToken->getToken());
             }
 
@@ -124,8 +123,8 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
             );
         } catch (OAuthException $exception) {
             throw $exception;
-        } catch (Throwable $exception) {
-            throw OAuthException::callbackFailed('Microsoft OAuth code exchange failed: ' . $exception->getMessage(), $exception);
+        } catch (\Throwable $exception) {
+            throw OAuthException::callbackFailed('Microsoft OAuth code exchange failed: '.$exception->getMessage(), $exception);
         }
     }
 
@@ -144,7 +143,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
             $graphId = is_string($profile['id'] ?? null) ? $profile['id'] : null;
 
             return $userData->withFallbackProfile($email, $displayName, $graphId);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('Microsoft Graph /me fallback failed during OAuth sign-in', [
                 'error' => $exception->getMessage(),
             ]);
@@ -171,7 +170,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
         $candidates[] = $profile['userPrincipalName'] ?? null;
 
         foreach ($candidates as $candidate) {
-            if (is_string($candidate) && filter_var(trim($candidate), FILTER_VALIDATE_EMAIL) !== false) {
+            if (is_string($candidate) && false !== filter_var(trim($candidate), FILTER_VALIDATE_EMAIL)) {
                 return trim($candidate);
             }
         }
@@ -183,7 +182,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
     {
         $uri = Uri::parse($url);
         $rawQuery = $uri?->getRawQuery();
-        if ($uri === null || $rawQuery === null) {
+        if (null === $uri || null === $rawQuery) {
             return $url;
         }
 
@@ -196,12 +195,12 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
 
         $query = http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986);
 
-        return $uri->withQuery($query !== '' ? $query : null)->toRawString();
+        return $uri->withQuery('' !== $query ? $query : null)->toRawString();
     }
 
     private function assertConfigured(): void
     {
-        if (trim($this->clientId) === '' || trim($this->clientSecret) === '') {
+        if ('' === trim($this->clientId) || '' === trim($this->clientSecret)) {
             throw OAuthException::configuration('Microsoft OAuth client credentials are not configured');
         }
     }

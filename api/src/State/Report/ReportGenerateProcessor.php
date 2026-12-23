@@ -16,7 +16,6 @@ use App\Service\Locale\LocaleResolver;
 use App\Service\Report\ReportStorage;
 use App\Service\ReportExportService;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -85,14 +84,14 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
 
         $reportData = $this->getReportData($project, $type, $dateFrom, $dateTo);
 
-        if ($format === 'pdf') {
+        if ('pdf' === $format) {
             $this->reportExportService->generatePdf($filePath, $project, $type, $reportData, $dateFrom, $dateTo, $resolvedLocale);
-        } elseif ($format === 'csv') {
+        } elseif ('csv' === $format) {
             $this->reportExportService->generateCsv($filePath, $project, $type, $reportData, $resolvedLocale);
-        } elseif ($format === 'xlsx') {
+        } elseif ('xlsx' === $format) {
             $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData, $resolvedLocale);
         } else {
-            if (file_put_contents($filePath, "Unsupported format: $format") === false) {
+            if (false === file_put_contents($filePath, "Unsupported format: $format")) {
                 throw new \RuntimeException(sprintf('Failed to write report file "%s".', $filePath));
             }
         }
@@ -111,7 +110,7 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         return $report;
     }
 
-    private function getReportData(Project $project, string $type, ?DateTimeImmutable $dateFrom, ?DateTimeImmutable $dateTo): array
+    private function getReportData(Project $project, string $type, ?\DateTimeImmutable $dateFrom, ?\DateTimeImmutable $dateTo): array
     {
         $data = [];
 
@@ -123,13 +122,13 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
                     ->orderBy('i.updatedAt', 'DESC')
                     ->setMaxResults(50);
 
-                if ($dateFrom !== null) {
+                if (null !== $dateFrom) {
                     $qb->andWhere('i.updatedAt >= :dateFrom')
                         ->setParameter('dateFrom', UtcDateTime::immutable($dateFrom), Types::DATETIME_IMMUTABLE);
                 }
-                if ($dateTo !== null) {
+                if (null !== $dateTo) {
                     $effectiveDateTo = UtcDateTime::immutable($dateTo);
-                    if ($effectiveDateTo->format('H:i:s') === '00:00:00') {
+                    if ('00:00:00' === $effectiveDateTo->format('H:i:s')) {
                         $effectiveDateTo = $effectiveDateTo->setTime(23, 59, 59);
                     }
                     $qb->andWhere('i.updatedAt <= :dateTo')

@@ -26,7 +26,7 @@ final readonly class InvitationCodeGenerator
     public function normalize(string $rawInput): string
     {
         $trimmed = trim($rawInput);
-        if ($trimmed === '') {
+        if ('' === $trimmed) {
             return '';
         }
 
@@ -36,20 +36,20 @@ final readonly class InvitationCodeGenerator
             $parsedPath = $uri?->getPath();
             $parsedQuery = $uri?->getQuery();
 
-            if (is_string($parsedQuery) && $parsedQuery !== '') {
+            if (is_string($parsedQuery) && '' !== $parsedQuery) {
                 parse_str($parsedQuery, $queryParams);
                 if (isset($queryParams['code']) && is_string($queryParams['code'])) {
                     $trimmed = $queryParams['code'];
                 }
             }
 
-            if (str_contains($trimmed, '/') && is_string($parsedPath) && $parsedPath !== '') {
+            if (str_contains($trimmed, '/') && is_string($parsedPath) && '' !== $parsedPath) {
                 $lastSegment = $parsedPath
                     |> trim(?, '/')
                     |> explode('/', ?)
                     |> array_filter(...)
                     |> array_last(...);
-                if (is_string($lastSegment) && $lastSegment !== '') {
+                if (is_string($lastSegment) && '' !== $lastSegment) {
                     $trimmed = urldecode($lastSegment);
                 }
             }
