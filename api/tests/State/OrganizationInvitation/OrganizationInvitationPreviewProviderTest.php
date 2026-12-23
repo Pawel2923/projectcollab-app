@@ -39,10 +39,10 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
             ->with('K7M4P9Q2R8W3')
             ->willReturn($invitation);
 
-        $memberRepo = $this->createMock(OrganizationMemberRepository::class);
+        $memberRepo = $this->createStub(OrganizationMemberRepository::class);
         $memberRepo->method('findOneBy')->willReturn(null);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
 
         $provider = new OrganizationInvitationPreviewProvider(
@@ -78,13 +78,13 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
             ->setMember($user)
             ->setIsBlocked(false);
 
-        $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
+        $inviteRepo = $this->createStub(OrganizationInvitationRepository::class);
         $inviteRepo->method('findOneByCode')->willReturn($invitation);
 
-        $memberRepo = $this->createMock(OrganizationMemberRepository::class);
+        $memberRepo = $this->createStub(OrganizationMemberRepository::class);
         $memberRepo->method('findOneBy')->willReturn($membership);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
 
         $provider = new OrganizationInvitationPreviewProvider(
@@ -140,11 +140,11 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
             ],
         ];
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
 
         foreach ($cases as $label => [$invitation, $expectedErrorCode]) {
-            $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
+            $inviteRepo = $this->createStub(OrganizationInvitationRepository::class);
             $inviteRepo->method('findOneByCode')->willReturn($invitation);
 
             $memberRepo = $this->createMock(OrganizationMemberRepository::class);
@@ -179,10 +179,10 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
             limit: 20,
         );
 
-        $limiter = $this->createMock(LimiterInterface::class);
+        $limiter = $this->createStub(LimiterInterface::class);
         $limiter->method('consume')->willReturn($rateLimit);
 
-        $factory = $this->createMock(RateLimiterFactoryInterface::class);
+        $factory = $this->createStub(RateLimiterFactoryInterface::class);
         $factory->method('create')->willReturn($limiter);
 
         return $factory;
@@ -192,7 +192,6 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
     {
         $user = (new User())->setEmail("user{$id}@example.com");
         $prop = (new ReflectionClass(User::class))->getProperty('id');
-        $prop->setAccessible(true);
         $prop->setValue($user, $id);
 
         return $user;
@@ -202,7 +201,6 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
     {
         $org = (new Organization())->setName($name);
         $prop = (new ReflectionClass(Organization::class))->getProperty('id');
-        $prop->setAccessible(true);
         $prop->setValue($org, $id);
 
         return $org;

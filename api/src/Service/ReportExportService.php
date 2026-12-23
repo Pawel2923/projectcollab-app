@@ -144,7 +144,9 @@ class ReportExportService
         $dompdf->setPaper('A4');
         $dompdf->render();
 
-        file_put_contents($filePath, $dompdf->output());
+        if (file_put_contents($filePath, $dompdf->output()) === false) {
+            throw new \RuntimeException(sprintf('Failed to write PDF report file "%s".', $filePath));
+        }
     }
 
     public function generateCsv(
@@ -156,6 +158,9 @@ class ReportExportService
     ): void {
         $resolvedLocale = $this->localeResolver->resolve($locale);
         $fp = fopen($filePath, 'w');
+        if ($fp === false) {
+            throw new \RuntimeException(sprintf('Failed to open CSV report file "%s" for writing.', $filePath));
+        }
 
         fputs($fp, "\xEF\xBB\xBF");
 
@@ -165,14 +170,14 @@ class ReportExportService
                 $this->trans('reports.columns.title', $resolvedLocale),
                 $this->trans('reports.columns.status', $resolvedLocale),
                 $this->trans('reports.columns.updated_at', $resolvedLocale),
-            ]);
+            ], escape: '');
             foreach ($data as $issue) {
                 fputcsv($fp, [
                     $issue->getKey(),
                     $issue->getTitle(),
                     $issue->getStatus() ? $issue->getStatus()->getValue() : '-',
                     $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-',
-                ]);
+                ], escape: '');
             }
         } elseif ($type === 'progress') {
             fputcsv($fp, [
@@ -180,14 +185,14 @@ class ReportExportService
                 $this->trans('reports.columns.goal', $resolvedLocale),
                 $this->trans('reports.columns.status', $resolvedLocale),
                 $this->trans('reports.columns.end_date', $resolvedLocale),
-            ]);
+            ], escape: '');
             foreach ($data as $sprint) {
                 fputcsv($fp, [
                     $sprint->getName(),
                     $sprint->getGoal() ?: '-',
                     $sprint->getStatus() ? $sprint->getStatus()->value : '-',
                     $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-',
-                ]);
+                ], escape: '');
             }
         } elseif ($type === 'time') {
             fputcsv($fp, [
@@ -195,7 +200,7 @@ class ReportExportService
                 $this->trans('reports.columns.title', $resolvedLocale),
                 $this->trans('reports.columns.estimated_min', $resolvedLocale),
                 $this->trans('reports.columns.logged_min', $resolvedLocale),
-            ]);
+            ], escape: '');
             $totalLogged = 0;
             foreach ($data as $issue) {
                 fputcsv($fp, [
@@ -203,14 +208,16 @@ class ReportExportService
                     $issue->getTitle(),
                     $issue->getEstimated() ?: 0,
                     $issue->getLoggedTime() ?: 0,
-                ]);
+                ], escape: '');
                 $totalLogged += ($issue->getLoggedTime() ?: 0);
             }
-            fputcsv($fp, []);
-            fputcsv($fp, [$this->trans('reports.summary.total_logged_time', $resolvedLocale), $totalLogged]);
+            fputcsv($fp, [], escape: '');
+            fputcsv($fp, [$this->trans('reports.summary.total_logged_time', $resolvedLocale), $totalLogged], escape: '');
         }
 
-        fclose($fp);
+        if (fclose($fp) === false) {
+            throw new \RuntimeException(sprintf('Failed to close CSV report file "%s".', $filePath));
+        }
     }
 
     public function generateXlsx(

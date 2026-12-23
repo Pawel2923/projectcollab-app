@@ -171,7 +171,6 @@ final class OrganizationImageProcessorTest extends TestCase
         ob_start();
         imagepng($img);
         $bytes = ob_get_clean();
-        imagedestroy($img);
 
         self::assertIsString($bytes);
         return $bytes;
@@ -185,7 +184,6 @@ final class OrganizationImageProcessorTest extends TestCase
         ob_start();
         imagejpeg($img, null, 90);
         $bytes = ob_get_clean();
-        imagedestroy($img);
 
         self::assertIsString($bytes);
         return $bytes;
@@ -199,7 +197,6 @@ final class OrganizationImageProcessorTest extends TestCase
         ob_start();
         imagewebp($img, null, 85);
         $bytes = ob_get_clean();
-        imagedestroy($img);
 
         self::assertIsString($bytes);
         return $bytes;

@@ -68,19 +68,19 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
             ->with('K7M4P9Q2R8W3')
             ->willReturn($invitation);
 
-        $memberRepo = $this->createMock(OrganizationMemberRepository::class);
+        $memberRepo = $this->createStub(OrganizationMemberRepository::class);
         $memberRepo->method('findOneBy')->willReturn(null);
 
-        $orgRoleRepo = $this->createMock(OrganizationRoleRepository::class);
+        $orgRoleRepo = $this->createStub(OrganizationRoleRepository::class);
         $orgRoleRepo->method('findBy')->willReturn([$orgRole]);
 
-        $chatRepo = $this->createMock(ChatRepository::class);
+        $chatRepo = $this->createStub(ChatRepository::class);
         $chatRepo->method('findBy')->willReturn([$generalChat]);
 
-        $chatMemberRepo = $this->createMock(ChatMemberRepository::class);
+        $chatMemberRepo = $this->createStub(ChatMemberRepository::class);
         $chatMemberRepo->method('findOneBy')->willReturn(null);
 
-        $chatRoleRepo = $this->createMock(ChatRoleRepository::class);
+        $chatRoleRepo = $this->createStub(ChatRoleRepository::class);
         $chatRoleRepo->method('findBy')->willReturn([$chatRole]);
 
         $cache = $this->createMock(CacheInterface::class);
@@ -88,17 +88,17 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
         $roleCache = new RoleCacheService(
             $cache,
             $memberRepo,
-            $this->createMock(ProjectMemberRepository::class),
+            $this->createStub(ProjectMemberRepository::class),
             $chatMemberRepo,
         );
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($invitee);
 
         $hub = $this->createMock(HubInterface::class);
         $hub->expects($this->exactly(2))->method('publish');
 
-        $serializer = $this->createMock(SerializerInterface::class);
+        $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
 
         $processor = new OrganizationInvitationAcceptProcessor(
@@ -142,36 +142,36 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
             ->setMaxUses(1)
             ->setUsesCount(1);
 
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $cb) => $cb());
 
-        $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
+        $inviteRepo = $this->createStub(OrganizationInvitationRepository::class);
         $inviteRepo->method('findOneByCodeForUpdate')->willReturn($invitation);
 
-        $memberRepo = $this->createMock(OrganizationMemberRepository::class);
+        $memberRepo = $this->createStub(OrganizationMemberRepository::class);
         $memberRepo->method('findOneBy')->willReturn(null);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($invitee);
 
         $processor = new OrganizationInvitationAcceptProcessor(
             $em,
             $inviteRepo,
             $memberRepo,
-            $this->createMock(OrganizationRoleRepository::class),
-            $this->createMock(ChatRepository::class),
-            $this->createMock(ChatMemberRepository::class),
-            $this->createMock(ChatRoleRepository::class),
+            $this->createStub(OrganizationRoleRepository::class),
+            $this->createStub(ChatRepository::class),
+            $this->createStub(ChatMemberRepository::class),
+            $this->createStub(ChatRoleRepository::class),
             new InvitationCodeGenerator(),
             new RoleCacheService(
-                $this->createMock(CacheInterface::class),
+                $this->createStub(CacheInterface::class),
                 $memberRepo,
-                $this->createMock(ProjectMemberRepository::class),
-                $this->createMock(ChatMemberRepository::class),
+                $this->createStub(ProjectMemberRepository::class),
+                $this->createStub(ChatMemberRepository::class),
             ),
             $security,
-            $this->createMock(HubInterface::class),
-            $this->createMock(SerializerInterface::class),
+            $this->createStub(HubInterface::class),
+            $this->createStub(SerializerInterface::class),
             $this->createAcceptedRateLimiter(),
         );
 
@@ -191,9 +191,9 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
     private function createAcceptedRateLimiter(): RateLimiterFactoryInterface
     {
         $rateLimit = new RateLimit(19, UtcDateTime::now()->modify('+60 seconds'), true, 20);
-        $limiter = $this->createMock(LimiterInterface::class);
+        $limiter = $this->createStub(LimiterInterface::class);
         $limiter->method('consume')->willReturn($rateLimit);
-        $factory = $this->createMock(RateLimiterFactoryInterface::class);
+        $factory = $this->createStub(RateLimiterFactoryInterface::class);
         $factory->method('create')->willReturn($limiter);
 
         return $factory;
@@ -203,7 +203,6 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
     {
         $user = (new User())->setEmail("user{$id}@example.com");
         $prop = (new ReflectionClass(User::class))->getProperty('id');
-        $prop->setAccessible(true);
         $prop->setValue($user, $id);
 
         return $user;
@@ -213,7 +212,6 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
     {
         $org = (new Organization())->setName($name);
         $prop = (new ReflectionClass(Organization::class))->getProperty('id');
-        $prop->setAccessible(true);
         $prop->setValue($org, $id);
 
         return $org;

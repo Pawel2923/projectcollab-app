@@ -87,7 +87,7 @@ final class OrganizationImageControllerTest extends TestCase
     {
         $user = $this->makeUser(7);
         $org = $this->makeOrganization(12);
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $oldFile = $storage->store('old-bytes');
         $org->setImagePath($oldFile);
         $org->setImageVersion('oldversion123456');
@@ -117,7 +117,7 @@ final class OrganizationImageControllerTest extends TestCase
     {
         $user = $this->makeUser(7);
         $org = $this->makeOrganization(12);
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $oldFile = $storage->store('old-bytes');
         $org->setImagePath($oldFile);
         $org->setImageVersion('oldversion123456');
@@ -146,7 +146,7 @@ final class OrganizationImageControllerTest extends TestCase
     {
         $user = $this->makeUser(7);
         $org = $this->makeOrganization(12);
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $controller = $this->makeController($user, $org, false, $em, true, true);
 
         $this->expectException(AccessDeniedHttpException::class);
@@ -157,7 +157,7 @@ final class OrganizationImageControllerTest extends TestCase
     {
         $user = $this->makeUser(7);
         $org = $this->makeOrganization(12);
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $controller = $this->makeController($user, $org, true, $em, false, true);
 
         $this->expectException(TooManyRequestsHttpException::class);
@@ -168,7 +168,7 @@ final class OrganizationImageControllerTest extends TestCase
     {
         $user = $this->makeUser(7);
         $org = $this->makeOrganization(12);
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $controller = $this->makeController($user, $org, true, $em, true, false);
 
         $this->expectException(TooManyRequestsHttpException::class);
@@ -184,19 +184,19 @@ final class OrganizationImageControllerTest extends TestCase
         bool $orgAllowed,
         ?OrganizationImageStorage $storage = null,
     ): OrganizationImageController {
-        $orgRepo = $this->createMock(OrganizationRepository::class);
-        $orgRepo->method('find')->with(12)->willReturn($org);
+        $orgRepo = $this->createStub(OrganizationRepository::class);
+        $orgRepo->method('find')->willReturnMap([[12, $org]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
-        $security->method('isGranted')->with(OrganizationVoter::ADMIN, $org)->willReturn($isAdmin);
+        $security->method('isGranted')->willReturnMap([[OrganizationVoter::ADMIN, $org, $isAdmin]]);
 
-        $serializer = $this->createMock(SerializerInterface::class);
+        $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
 
-        $hub = $this->createMock(HubInterface::class);
+        $hub = $this->createStub(HubInterface::class);
 
-        $storage ??= new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage ??= new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
 
         return new OrganizationImageController(
             organizationRepository: $orgRepo,
@@ -219,10 +219,10 @@ final class OrganizationImageControllerTest extends TestCase
             accepted: $accepted,
             limit: 10,
         );
-        $limiter = $this->createMock(LimiterInterface::class);
+        $limiter = $this->createStub(LimiterInterface::class);
         $limiter->method('consume')->willReturn($limit);
 
-        $factory = $this->createMock(RateLimiterFactoryInterface::class);
+        $factory = $this->createStub(RateLimiterFactoryInterface::class);
         $factory->method('create')->willReturn($limiter);
 
         return $factory;
@@ -251,7 +251,6 @@ final class OrganizationImageControllerTest extends TestCase
         self::assertInstanceOf(\GdImage::class, $img);
         $path = $this->tempDir . '/upload_' . bin2hex(random_bytes(4)) . '.png';
         imagepng($img, $path);
-        imagedestroy($img);
 
         return new UploadedFile($path, 'logo.png', 'image/png', null, true);
     }
