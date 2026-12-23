@@ -37,7 +37,7 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
 
     public function testDeletesOnlyOldOrphanedFiles(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $referencedFile = $storage->store('referenced');
         $oldOrphanFile = $storage->store('old-orphan');
         $recentOrphanFile = $storage->store('recent-orphan');
@@ -60,7 +60,7 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
 
     public function testDryRunReportsOrphansWithoutDeleting(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $oldOrphanFile = $storage->store('old-orphan');
         touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
 
@@ -86,16 +86,16 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
             $referencedFilenames,
         );
 
-        $query = $this->createMock(Query::class);
+        $query = $this->createStub(Query::class);
         $query->method('getScalarResult')->willReturn($rows);
 
-        $qb = $this->createMock(QueryBuilder::class);
+        $qb = $this->createStub(QueryBuilder::class);
         $qb->method('select')->willReturnSelf();
         $qb->method('from')->willReturnSelf();
         $qb->method('where')->willReturnSelf();
         $qb->method('getQuery')->willReturn($query);
 
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $em->method('createQueryBuilder')->willReturn($qb);
 
         return $em;

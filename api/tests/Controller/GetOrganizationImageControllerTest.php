@@ -44,7 +44,7 @@ final class GetOrganizationImageControllerTest extends TestCase
 
     public function testServesImageWithRequiredSecurityAndCacheHeaders(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $filename = $storage->store('webp-bytes');
         $org = $this->makeOrganization(12, $filename, 'abcdef0123456789');
 
@@ -62,7 +62,7 @@ final class GetOrganizationImageControllerTest extends TestCase
 
     public function testReturns304NotModifiedWhenEtagMatches(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $filename = $storage->store('webp-bytes');
         $org = $this->makeOrganization(12, $filename, 'abcdef0123456789');
 
@@ -77,7 +77,7 @@ final class GetOrganizationImageControllerTest extends TestCase
 
     public function testReturns404ForNonMemberWithoutLeakingExistence(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $filename = $storage->store('webp-bytes');
         $org = $this->makeOrganization(12, $filename, 'abcdef0123456789');
 
@@ -89,7 +89,7 @@ final class GetOrganizationImageControllerTest extends TestCase
 
     public function testServesImageForValidInvitationPreview(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $filename = $storage->store('webp-bytes');
         $org = $this->makeOrganization(12, $filename, 'abcdef0123456789');
 
@@ -106,7 +106,7 @@ final class GetOrganizationImageControllerTest extends TestCase
 
     public function testRevokesAccessImmediatelyWhenInvitationIsRevoked(): void
     {
-        $storage = new OrganizationImageStorage($this->tempDir, $this->createMock(LoggerInterface::class));
+        $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $filename = $storage->store('webp-bytes');
         $org = $this->makeOrganization(12, $filename, 'abcdef0123456789');
 
@@ -127,15 +127,15 @@ final class GetOrganizationImageControllerTest extends TestCase
         ?OrganizationInvitation $invitation,
         OrganizationImageStorage $storage,
     ): GetOrganizationImageController {
-        $orgRepo = $this->createMock(OrganizationRepository::class);
-        $orgRepo->method('find')->with(12)->willReturn($org);
+        $orgRepo = $this->createStub(OrganizationRepository::class);
+        $orgRepo->method('find')->willReturnMap([[12, $org]]);
 
-        $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
+        $inviteRepo = $this->createStub(OrganizationInvitationRepository::class);
         $inviteRepo->method('findOneByCode')->willReturn($invitation);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(new User());
-        $security->method('isGranted')->with(OrganizationVoter::VIEW, $org)->willReturn($canView);
+        $security->method('isGranted')->willReturnMap([[OrganizationVoter::VIEW, $org, $canView]]);
 
         return new GetOrganizationImageController(
             organizationRepository: $orgRepo,

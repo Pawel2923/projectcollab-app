@@ -21,18 +21,18 @@ class SearchResultProviderTest extends TestCase
 {
     public function testProvideThrowsExceptionWhenUserNotLoggedIn(): void
     {
-        $securityMock = $this->createMock(Security::class);
+        $securityMock = $this->createStub(Security::class);
         $securityMock->method('getUser')->willReturn(null);
 
         $requestStack = new RequestStack();
         $requestStack->push(new Request(['q' => 'test']));
 
         $provider = new SearchResultProvider(
-            $this->createMock(IssueRepository::class),
-            $this->createMock(ProjectRepository::class),
-            $this->createMock(OrganizationRepository::class),
-            $this->createMock(ChatRepository::class),
-            $this->createMock(UserRepository::class),
+            $this->createStub(IssueRepository::class),
+            $this->createStub(ProjectRepository::class),
+            $this->createStub(OrganizationRepository::class),
+            $this->createStub(ChatRepository::class),
+            $this->createStub(UserRepository::class),
             $securityMock,
             $requestStack
         );
@@ -44,18 +44,18 @@ class SearchResultProviderTest extends TestCase
     public function testProvideReturnsEmptyArraysWhenQueryIsEmpty(): void
     {
         $user = new User();
-        $securityMock = $this->createMock(Security::class);
+        $securityMock = $this->createStub(Security::class);
         $securityMock->method('getUser')->willReturn($user);
 
         $requestStack = new RequestStack();
         $requestStack->push(new Request());
 
         $provider = new SearchResultProvider(
-            $this->createMock(IssueRepository::class),
-            $this->createMock(ProjectRepository::class),
-            $this->createMock(OrganizationRepository::class),
-            $this->createMock(ChatRepository::class),
-            $this->createMock(UserRepository::class),
+            $this->createStub(IssueRepository::class),
+            $this->createStub(ProjectRepository::class),
+            $this->createStub(OrganizationRepository::class),
+            $this->createStub(ChatRepository::class),
+            $this->createStub(UserRepository::class),
             $securityMock,
             $requestStack
         );
@@ -73,7 +73,7 @@ class SearchResultProviderTest extends TestCase
     public function testProvideDelegatesToRepositoriesWhenQueryProvided(): void
     {
         $user = new User();
-        $securityMock = $this->createMock(Security::class);
+        $securityMock = $this->createStub(Security::class);
         $securityMock->method('getUser')->willReturn($user);
 
         $issueRepo = $this->createMock(IssueRepository::class);
