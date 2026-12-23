@@ -92,7 +92,9 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         } elseif ($format === 'xlsx') {
             $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData, $resolvedLocale);
         } else {
-            file_put_contents($filePath, "Unsupported format: $format");
+            if (file_put_contents($filePath, "Unsupported format: $format") === false) {
+                throw new \RuntimeException(sprintf('Failed to write report file "%s".', $filePath));
+            }
         }
 
         $report = new Report();

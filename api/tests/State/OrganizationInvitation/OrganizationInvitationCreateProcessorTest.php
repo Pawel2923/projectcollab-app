@@ -24,17 +24,17 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
         $user = $this->createUserWithId(10);
         $organization = $this->createOrganizationWithId(5, 'Team Alpha');
 
-        $orgRepo = $this->createMock(OrganizationRepository::class);
-        $orgRepo->method('find')->with(5)->willReturn($organization);
+        $orgRepo = $this->createStub(OrganizationRepository::class);
+        $orgRepo->method('find')->willReturnMap([[5, $organization]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
-        $security->method('isGranted')->with('ORGANIZATION_ADMIN', $organization)->willReturn(false);
+        $security->method('isGranted')->willReturnMap([['ORGANIZATION_ADMIN', $organization, false]]);
 
         $processor = new OrganizationInvitationCreateProcessor(
-            $this->createMock(EntityManagerInterface::class),
+            $this->createStub(EntityManagerInterface::class),
             $orgRepo,
-            $this->createMock(OrganizationInvitationRepository::class),
+            $this->createStub(OrganizationInvitationRepository::class),
             new InvitationCodeGenerator(),
             $security,
         );
@@ -51,16 +51,16 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
         $user = $this->createUserWithId(10);
         $organization = $this->createOrganizationWithId(5, 'Archived Org')->setIsArchived(true);
 
-        $orgRepo = $this->createMock(OrganizationRepository::class);
-        $orgRepo->method('find')->with(5)->willReturn($organization);
+        $orgRepo = $this->createStub(OrganizationRepository::class);
+        $orgRepo->method('find')->willReturnMap([[5, $organization]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
 
         $processor = new OrganizationInvitationCreateProcessor(
-            $this->createMock(EntityManagerInterface::class),
+            $this->createStub(EntityManagerInterface::class),
             $orgRepo,
-            $this->createMock(OrganizationInvitationRepository::class),
+            $this->createStub(OrganizationInvitationRepository::class),
             new InvitationCodeGenerator(),
             $security,
         );
@@ -77,15 +77,15 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
         $user = $this->createUserWithId(10);
         $organization = $this->createOrganizationWithId(5, 'Team Alpha');
 
-        $orgRepo = $this->createMock(OrganizationRepository::class);
-        $orgRepo->method('find')->with(5)->willReturn($organization);
+        $orgRepo = $this->createStub(OrganizationRepository::class);
+        $orgRepo->method('find')->willReturnMap([[5, $organization]]);
 
-        $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
+        $inviteRepo = $this->createStub(OrganizationInvitationRepository::class);
         $inviteRepo->method('findOneByCode')->willReturn(null);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
-        $security->method('isGranted')->with('ORGANIZATION_ADMIN', $organization)->willReturn(true);
+        $security->method('isGranted')->willReturnMap([['ORGANIZATION_ADMIN', $organization, true]]);
 
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects($this->once())->method('persist');
@@ -126,7 +126,6 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
     {
         $user = (new User())->setEmail("user{$id}@example.com");
         $prop = (new ReflectionClass(User::class))->getProperty('id');
-        $prop->setAccessible(true);
         $prop->setValue($user, $id);
 
         return $user;
@@ -136,7 +135,6 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
     {
         $org = (new Organization())->setName($name);
         $prop = (new ReflectionClass(Organization::class))->getProperty('id');
-        $prop->setAccessible(true);
         $prop->setValue($org, $id);
 
         return $org;

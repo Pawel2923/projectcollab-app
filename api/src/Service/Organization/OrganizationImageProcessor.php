@@ -85,6 +85,14 @@ final readonly class OrganizationImageProcessor
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $detectedMime = $finfo->buffer($contents);
+        if ($detectedMime === 'image/apng') {
+            throw new InvalidOrganizationImageException(
+                'Animated PNG images are not supported.',
+                InvalidOrganizationImageException::CODE_ANIMATED_NOT_SUPPORTED,
+                422,
+            );
+        }
+
         if (!is_string($detectedMime) || !in_array($detectedMime, self::ALLOWED_MIME_TYPES, true)) {
             throw new InvalidOrganizationImageException(
                 'Organization image must be a PNG, JPEG, or WebP file.',
@@ -155,7 +163,6 @@ final readonly class OrganizationImageProcessor
 
         $targetImage = imagecreatetruecolor(self::OUTPUT_SIZE_PX, self::OUTPUT_SIZE_PX);
         if (!$targetImage instanceof GdImage) {
-            imagedestroy($sourceImage);
             throw new InvalidOrganizationImageException(
                 'Failed to allocate output image buffer.',
                 InvalidOrganizationImageException::CODE_PROCESSING_FAILED,
@@ -182,10 +189,9 @@ final readonly class OrganizationImageProcessor
             $width,
             $height,
         );
-        imagedestroy($sourceImage);
+        unset($sourceImage);
 
         if (!$resampled) {
-            imagedestroy($targetImage);
             throw new InvalidOrganizationImageException(
                 'Failed to resize the organization image.',
                 InvalidOrganizationImageException::CODE_PROCESSING_FAILED,
@@ -196,7 +202,6 @@ final readonly class OrganizationImageProcessor
         ob_start();
         $encoded = imagewebp($targetImage, null, 85);
         $webpBytes = ob_get_clean();
-        imagedestroy($targetImage);
 
         if (!$encoded || !is_string($webpBytes) || $webpBytes === '') {
             throw new InvalidOrganizationImageException(
