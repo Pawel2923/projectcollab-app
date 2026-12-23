@@ -28,7 +28,11 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): VerificationEmailRequest
     {
         if ($this->emailVerificationLimiter !== null) {
-            $key = 'verify_email:' . hash('sha256', mb_strtolower(trim($data->getEmail())));
+            $hashedEmail = $data->getEmail()
+                |> trim(...)
+                |> mb_strtolower(...)
+                |> (static fn (string $email): string => hash('sha256', $email));
+            $key = 'verify_email:' . $hashedEmail;
             $limit = $this->emailVerificationLimiter->create($key)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());

@@ -44,7 +44,8 @@ readonly class SearchResultProvider implements ProviderInterface
             return $searchResult;
         }
 
-        $searchTerm = '%' . mb_strtolower(trim($query)) . '%';
+        $normalizedQuery = $query |> trim(...) |> mb_strtolower(...);
+        $searchTerm = '%' . $normalizedQuery . '%';
 
         $searchResult->issues = $this->issueRepository->searchByTermForUser($searchTerm, $user);
         $searchResult->projects = $this->projectRepository->searchByTermForUser($searchTerm, $user);

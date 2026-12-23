@@ -4,6 +4,7 @@ namespace App\Security\OAuth;
 
 use App\Util\UrlManagerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Uri\Rfc3986\Uri;
 
 final readonly class OAuthRedirectUrlResolver
 {
@@ -73,7 +74,7 @@ final readonly class OAuthRedirectUrlResolver
             return self::DEFAULT_REDIRECT_PATH;
         }
 
-        $frontendBasePath = rtrim((string) parse_url($this->urlManager->getFrontendUrl(), PHP_URL_PATH), '/');
+        $frontendBasePath = rtrim(Uri::parse($this->urlManager->getFrontendUrl())?->getRawPath() ?? '', '/');
         if ($frontendBasePath !== '' && $frontendBasePath !== '/') {
             if ($trimmed === $frontendBasePath) {
                 $trimmed = '/';
@@ -82,8 +83,8 @@ final readonly class OAuthRedirectUrlResolver
             }
         }
 
-        $pathOnly = parse_url($trimmed, PHP_URL_PATH);
-        if (!is_string($pathOnly) || $pathOnly === '') {
+        $pathOnly = Uri::parse($trimmed)?->getRawPath();
+        if ($pathOnly === null || $pathOnly === '') {
             return self::DEFAULT_REDIRECT_PATH;
         }
 
@@ -128,11 +129,13 @@ final readonly class OAuthRedirectUrlResolver
         $frontendBaseUrl = rtrim($this->urlManager->getFrontendUrl(), '/');
         $targetPath = $this->sanitizeTargetRedirect($redirectUrl);
 
-        $parts = parse_url($targetPath);
-        $path = is_array($parts) && is_string($parts['path'] ?? null) ? $parts['path'] : self::DEFAULT_REDIRECT_PATH;
+        $targetUri = Uri::parse($targetPath);
+        $rawPath = $targetUri?->getRawPath();
+        $path = ($rawPath !== null && $rawPath !== '') ? $rawPath : self::DEFAULT_REDIRECT_PATH;
         $queryParams = [];
-        if (is_array($parts) && is_string($parts['query'] ?? null)) {
-            parse_str($parts['query'], $queryParams);
+        $rawQuery = $targetUri?->getRawQuery();
+        if ($rawQuery !== null) {
+            parse_str($rawQuery, $queryParams);
         }
 
         unset($queryParams['calendarConnected'], $queryParams['calendarError']);
@@ -150,14 +153,17 @@ final readonly class OAuthRedirectUrlResolver
 
     private function extractOrigin(string $url): ?string
     {
-        $parts = parse_url($url);
-        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+        $uri = Uri::parse($url);
+        $scheme = $uri?->getRawScheme();
+        $host = $uri?->getRawHost();
+        if ($scheme === null || $scheme === '' || $host === null || $host === '') {
             return null;
         }
 
-        $origin = $parts['scheme'] . '://' . $parts['host'];
-        if (isset($parts['port'])) {
-            $origin .= ':' . $parts['port'];
+        $origin = $scheme . '://' . $host;
+        $port = $uri->getPort();
+        if ($port !== null) {
+            $origin .= ':' . $port;
         }
 
         return $origin;
