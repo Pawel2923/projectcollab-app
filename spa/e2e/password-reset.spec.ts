@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Password reset", () => {
   test("validates the reset request email and shows privacy-safe confirmation", async ({
     page,
@@ -49,7 +51,7 @@ test.describe("Password reset", () => {
       })
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: "Poproś o nowy link" })
+      page.getByRole("button", { name: "Poproś o nowy link" })
     ).toHaveAttribute("href", "/reset-password")
   })
 
@@ -103,7 +105,7 @@ test.describe("Password reset", () => {
       page.getByRole("heading", { name: "Hasło zostało zmienione" })
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: "Wróć do logowania" })
+      page.getByRole("button", { name: "Wróć do logowania" })
     ).toHaveAttribute("href", "/signin")
   })
 })

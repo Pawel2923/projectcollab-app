@@ -18,28 +18,28 @@ use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
 {
     public function __construct(
-        private UserRepository       $userRepository,
+        private UserRepository $userRepository,
         private ResetPasswordService $resetPasswordService,
-        private LoggerInterface      $logger,
+        private LoggerInterface $logger,
         #[Autowire(service: 'limiter.reset_password')]
-        private ?RateLimiterFactory  $resetPasswordLimiter = null,
-    )
-    {
+        private ?RateLimiterFactory $resetPasswordLimiter = null,
+    ) {
     }
 
     /**
      * @param ResetPasswordEmailRequest $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return ResetPasswordEmailRequest
+     *
      * @throws ResetPasswordExceptionInterface
      * @throws TransportExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): ResetPasswordEmailRequest
     {
         if ($this->resetPasswordLimiter !== null) {
-            $key = 'reset_password:' . hash('sha256', mb_strtolower(trim($data->getEmail())));
+            $hashedEmail = $data->getEmail()
+                |> trim(...)
+                |> mb_strtolower(...)
+                |> (static fn (string $email): string => hash('sha256', $email));
+            $key = 'reset_password:'.$hashedEmail;
             $limit = $this->resetPasswordLimiter->create($key)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
@@ -56,6 +56,7 @@ final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
         }
 
         $data->setCode('RESET_PASSWORD_EMAIL_SENT');
+
         return $data;
     }
 }

@@ -280,6 +280,17 @@ async function setupProjectsMocks(
     })
   })
 
+  await page.route(/\/core-api\/sprints\?/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/ld+json",
+      body: JSON.stringify({
+        member: [],
+        totalItems: 0,
+      }),
+    })
+  })
+
   await page.route(/\/core-api\/issues\?/, async (route) => {
     await route.fulfill({
       status: 200,
@@ -367,6 +378,7 @@ test.describe("Projects List & Overview", () => {
     expect(mocks.createRequests[0]?.body).toEqual({
       name: "Analytics Hub",
       organization: "/core-api/organizations/1",
+      locale: "pl",
     })
 
     // Open Web Platform -> navigates to SPA project overview

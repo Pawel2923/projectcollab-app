@@ -57,7 +57,7 @@ test.describe("Email Verification Flow", () => {
         "Jeśli email jest zarejestrowany, link weryfikacyjny został wysłany."
       )
     ).toBeVisible()
-    expect(sentBody).toEqual({ email: "user@example.com" })
+    expect(sentBody).toEqual({ email: "user@example.com", locale: "pl" })
     await expect(resendBtn).toBeDisabled()
   })
 

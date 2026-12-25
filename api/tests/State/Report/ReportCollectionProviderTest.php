@@ -19,13 +19,13 @@ final class ReportCollectionProviderTest extends TestCase
 {
     public function testThrowsNotFoundWhenProjectDoesNotExist(): void
     {
-        $projectRepo = $this->createMock(ProjectRepository::class);
-        $projectRepo->method('find')->with(999)->willReturn(null);
+        $projectRepo = $this->createStub(ProjectRepository::class);
+        $projectRepo->method('find')->willReturnMap([[999, null]]);
 
         $provider = new ReportCollectionProvider(
-            $this->createMock(ProviderInterface::class),
+            $this->createStub(ProviderInterface::class),
             $projectRepo,
-            $this->createMock(Security::class),
+            $this->createStub(Security::class),
         );
 
         $this->expectException(NotFoundHttpException::class);
@@ -35,14 +35,14 @@ final class ReportCollectionProviderTest extends TestCase
     public function testThrowsAccessDeniedWhenUserLacksProjectView(): void
     {
         $project = new Project();
-        $projectRepo = $this->createMock(ProjectRepository::class);
-        $projectRepo->method('find')->with(7)->willReturn($project);
+        $projectRepo = $this->createStub(ProjectRepository::class);
+        $projectRepo->method('find')->willReturnMap([[7, $project]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(false);
 
         $provider = new ReportCollectionProvider(
-            $this->createMock(ProviderInterface::class),
+            $this->createStub(ProviderInterface::class),
             $projectRepo,
             $security,
         );
@@ -54,10 +54,10 @@ final class ReportCollectionProviderTest extends TestCase
     public function testDelegatesToCollectionProviderWhenAuthorized(): void
     {
         $project = new Project();
-        $projectRepo = $this->createMock(ProjectRepository::class);
-        $projectRepo->method('find')->with(7)->willReturn($project);
+        $projectRepo = $this->createStub(ProjectRepository::class);
+        $projectRepo->method('find')->willReturnMap([[7, $project]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(
             fn (mixed $attr, mixed $subject = null): bool => $attr === ProjectVoter::VIEW && $subject === $project
         );

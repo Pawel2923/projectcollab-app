@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use TheNetworg\OAuth2\Client\Provider\Azure;
-use Throwable;
+use Uri\Rfc3986\Uri;
 
 final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProviderHandlerInterface
 {
@@ -123,8 +123,8 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
             );
         } catch (OAuthException $exception) {
             throw $exception;
-        } catch (Throwable $exception) {
-            throw OAuthException::callbackFailed('Microsoft OAuth code exchange failed: ' . $exception->getMessage(), $exception);
+        } catch (\Throwable $exception) {
+            throw OAuthException::callbackFailed('Microsoft OAuth code exchange failed: '.$exception->getMessage(), $exception);
         }
     }
 
@@ -143,7 +143,7 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
             $graphId = is_string($profile['id'] ?? null) ? $profile['id'] : null;
 
             return $userData->withFallbackProfile($email, $displayName, $graphId);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('Microsoft Graph /me fallback failed during OAuth sign-in', [
                 'error' => $exception->getMessage(),
             ]);
@@ -180,26 +180,22 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
 
     private function stripApprovalPrompt(string $url): string
     {
-        $parts = parse_url($url);
-        if (!is_array($parts) || !isset($parts['query'])) {
+        $uri = Uri::parse($url);
+        $rawQuery = $uri?->getRawQuery();
+        if ($uri === null || $rawQuery === null) {
             return $url;
         }
 
-        parse_str($parts['query'], $queryParams);
+        parse_str($rawQuery, $queryParams);
         if (!array_key_exists('approval_prompt', $queryParams)) {
             return $url;
         }
 
         unset($queryParams['approval_prompt']);
 
-        $scheme = isset($parts['scheme']) ? $parts['scheme'] . '://' : '';
-        $host = $parts['host'] ?? '';
-        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
-        $path = $parts['path'] ?? '';
         $query = http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986);
-        $fragment = isset($parts['fragment']) ? '#' . $parts['fragment'] : '';
 
-        return $scheme . $host . $port . $path . ($query !== '' ? '?' . $query : '') . $fragment;
+        return $uri->withQuery($query !== '' ? $query : null)->toRawString();
     }
 
     private function assertConfigured(): void

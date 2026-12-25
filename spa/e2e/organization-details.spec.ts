@@ -443,9 +443,9 @@ test.describe("Organization Details Page", () => {
       page.getByRole("link", { name: "Otwórz projekt Web Platform" })
     ).toHaveAttribute("href", "/organizations/1/projects/11/summary")
 
-    await expect(page.getByText("General")).toBeVisible()
+    await expect(page.getByText("Ogólny").first()).toBeVisible()
     await expect(
-      page.getByRole("link", { name: "Otwórz czat General" })
+      page.getByRole("link", { name: "Otwórz czat Ogólny" })
     ).toHaveAttribute("href", "/organizations/1/chats/21")
   })
 
@@ -514,7 +514,7 @@ test.describe("Organization Details Page", () => {
     ).toBeVisible()
     await expect(page.getByText("John Doe")).toBeVisible()
     await expect(page.getByText("(Ty)")).toBeVisible()
-    await expect(page.getByText("Owner")).toBeVisible()
+    await expect(page.getByText("Owner", { exact: true })).toBeVisible()
 
     // No invite button, checkboxes, role selects, or remove buttons
     await expect(

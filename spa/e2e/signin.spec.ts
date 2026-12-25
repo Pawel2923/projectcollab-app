@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Sign In Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./signin")
@@ -12,7 +14,7 @@ test.describe("Sign In Page", () => {
       page.getByRole("link", { name: "ProjectCollab" })
     ).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: "Witaj ponownie" })
+      page.locator('[data-slot="card-title"]', { hasText: "Witaj ponownie" })
     ).toBeVisible()
     await expect(
       page.getByText("Zaloguj się za pomocą konta Microsoft lub Google")
@@ -28,7 +30,10 @@ test.describe("Sign In Page", () => {
   })
 
   test("validates required fields on submit", async ({ page }) => {
-    const submitButton = page.getByRole("button", { name: "Zaloguj się" })
+    const submitButton = page.getByRole("button", {
+      name: "Zaloguj się",
+      exact: true,
+    })
     await submitButton.click()
 
     await expect(page.getByText("Email jest wymagany")).toBeVisible()
@@ -38,7 +43,7 @@ test.describe("Sign In Page", () => {
   test("validates invalid email format", async ({ page }) => {
     await page.locator("#signin-email").fill("invalid-email")
     await page.locator("#signin-password").fill("mypassword")
-    await page.getByRole("button", { name: "Zaloguj się" }).click()
+    await page.getByRole("button", { name: "Zaloguj się", exact: true }).click()
 
     await expect(page.getByText("Nieprawidłowy adres email")).toBeVisible()
   })
@@ -67,7 +72,7 @@ test.describe("Sign In Page", () => {
 
     await page.locator("#signin-email").fill("test@example.com")
     await page.locator("#signin-password").fill("wrongpassword")
-    await page.getByRole("button", { name: "Zaloguj się" }).click()
+    await page.getByRole("button", { name: "Zaloguj się", exact: true }).click()
 
     await expect(
       page.getByText("Nieprawidłowy e-mail lub hasło.")

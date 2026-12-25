@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Sign Up Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./signup")
@@ -16,7 +18,7 @@ test.describe("Sign Up Page", () => {
       page.getByRole("link", { name: "ProjectCollab" })
     ).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: "Utwórz konto" })
+      page.locator('[data-slot="card-title"]', { hasText: "Utwórz konto" })
     ).toBeVisible()
     await expect(
       page.getByText("Zarejestruj się za pomocą konta Microsoft lub Google")

@@ -16,7 +16,6 @@ use App\Service\Locale\LocaleResolver;
 use App\Service\Report\ReportStorage;
 use App\Service\ReportExportService;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -92,7 +91,9 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         } elseif ($format === 'xlsx') {
             $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData, $resolvedLocale);
         } else {
-            file_put_contents($filePath, "Unsupported format: $format");
+            if (file_put_contents($filePath, "Unsupported format: $format") === false) {
+                throw new \RuntimeException(sprintf('Failed to write report file "%s".', $filePath));
+            }
         }
 
         $report = new Report();
@@ -109,7 +110,7 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         return $report;
     }
 
-    private function getReportData(Project $project, string $type, ?DateTimeImmutable $dateFrom, ?DateTimeImmutable $dateTo): array
+    private function getReportData(Project $project, string $type, ?\DateTimeImmutable $dateFrom, ?\DateTimeImmutable $dateTo): array
     {
         $data = [];
 

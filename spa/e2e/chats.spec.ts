@@ -780,9 +780,12 @@ test.describe("Organization Direct & Group Chats", () => {
     await expect(suggestionsList).toHaveCount(0)
     await expect(editTextarea).toBeVisible()
 
-    // Re-open autocomplete and select Sprint 4, then save
+    // Re-open autocomplete at a new trigger position and select Sprint 4, then save
     await editTextarea.press("Backspace")
-    await editTextarea.type("r")
+    await editTextarea.press("Backspace")
+    await editTextarea.press("Backspace")
+    await editTextarea.press("Backspace")
+    await editTextarea.type(" #Spr")
     await expect(
       suggestionsList.getByRole("option", { name: /#Sprint 4/ })
     ).toBeVisible()

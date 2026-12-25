@@ -45,16 +45,16 @@ final class DownloadReportControllerTest extends TestCase
 
     public function testThrowsNotFoundWhenReportDoesNotExist(): void
     {
-        $repo = $this->createMock(EntityRepository::class);
-        $repo->method('find')->with(99)->willReturn(null);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('find')->willReturnMap([[99, null]]);
 
-        $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->with(Report::class)->willReturn($repo);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnMap([[Report::class, $repo]]);
 
         $controller = new DownloadReportController(
             $em,
             new ReportStorage($this->tempProjectDir),
-            $this->createMock(Security::class),
+            $this->createStub(Security::class),
         );
 
         $this->expectException(NotFoundHttpException::class);
@@ -66,13 +66,13 @@ final class DownloadReportControllerTest extends TestCase
         $project = new Project();
         $report = (new Report())->setProject($project)->setName('r.pdf')->setFileUrl('r.pdf');
 
-        $repo = $this->createMock(EntityRepository::class);
-        $repo->method('find')->with(5)->willReturn($report);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('find')->willReturnMap([[5, $report]]);
 
-        $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->with(Report::class)->willReturn($repo);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnMap([[Report::class, $repo]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(false);
 
         $controller = new DownloadReportController($em, new ReportStorage($this->tempProjectDir), $security);
@@ -86,13 +86,13 @@ final class DownloadReportControllerTest extends TestCase
         $project = (new Project())->setIsArchived(true);
         $report = (new Report())->setProject($project)->setName('r.pdf')->setFileUrl('r.pdf');
 
-        $repo = $this->createMock(EntityRepository::class);
-        $repo->method('find')->with(5)->willReturn($report);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('find')->willReturnMap([[5, $report]]);
 
-        $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->with(Report::class)->willReturn($repo);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnMap([[Report::class, $repo]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(false);
 
         $controller = new DownloadReportController($em, new ReportStorage($this->tempProjectDir), $security);
@@ -113,13 +113,13 @@ final class DownloadReportControllerTest extends TestCase
             ->setName('activity_1_20261212.pdf')
             ->setFileUrl('activity_1_20261212.pdf');
 
-        $repo = $this->createMock(EntityRepository::class);
-        $repo->method('find')->with(12)->willReturn($report);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('find')->willReturnMap([[12, $report]]);
 
-        $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->with(Report::class)->willReturn($repo);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnMap([[Report::class, $repo]]);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(
             fn (mixed $attr, mixed $subject = null): bool => $attr === ProjectVoter::VIEW && $subject === $project
         );

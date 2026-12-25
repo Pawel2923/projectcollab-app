@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
         project: "./project.inlang",
         outdir: "./src/paraglide",
         emitTsDeclarations: true,
-        outputStructure: "message-modules",
+        outputStructure: "locale-modules",
         strategy: [
           "localStorage",
           "globalVariable",

@@ -8,7 +8,7 @@ export default defineConfig({
       project: "./project.inlang",
       outdir: "./src/paraglide",
       emitTsDeclarations: true,
-      outputStructure: "message-modules",
+      outputStructure: "locale-modules",
       strategy: [
         "cookie",
         "localStorage",

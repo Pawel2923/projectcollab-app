@@ -31,7 +31,7 @@ final class OrganizationImageStorageTest extends TestCase
 
     public function testStoresFileWithUuidV4NameAndResolvesPath(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
         $storage = new OrganizationImageStorage($this->tempDir, $logger);
 
         $filename = $storage->store('fake-webp-bytes');
@@ -59,7 +59,7 @@ final class OrganizationImageStorageTest extends TestCase
 
     public function testDeleteNonBlockingRemovesExistingFile(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
         $storage = new OrganizationImageStorage($this->tempDir, $logger);
 
         $filename = $storage->store('to-delete');
@@ -80,7 +80,7 @@ final class OrganizationImageStorageTest extends TestCase
 
     public function testListStoredFilesReturnsOnlyManagedWebpFiles(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
         $storage = new OrganizationImageStorage($this->tempDir, $logger);
 
         $filename = $storage->store('managed');
