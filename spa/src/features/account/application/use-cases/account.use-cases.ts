@@ -1,7 +1,15 @@
+import type { Result } from "@/shared/result"
+import type {
+  RemoveProfileImageError,
+  UploadProfileImageError,
+} from "../../domain/errors/profile-image-error"
+import type { ProfileImageMetadata } from "../../domain/models/account"
 import type {
   AccountGateway,
   UpdateProfileCommand,
+  UploadProfileImageCommand,
 } from "../../domain/ports/account-gateway"
+import { validateProfileImageBlob } from "../../domain/services/profile-image-validation"
 
 export function createUpdateProfileUseCase(gateway: AccountGateway) {
   return {
@@ -11,6 +19,29 @@ export function createUpdateProfileUseCase(gateway: AccountGateway) {
         email: command.email.trim(),
         ...(command.locale ? { locale: command.locale } : {}),
       })
+    },
+  }
+}
+
+export function createUploadProfileImageUseCase(gateway: AccountGateway) {
+  return {
+    async execute(
+      command: UploadProfileImageCommand
+    ): Promise<Result<ProfileImageMetadata, UploadProfileImageError>> {
+      const validation = validateProfileImageBlob(command.file)
+      if (!validation.ok) {
+        return validation
+      }
+
+      return gateway.uploadProfileImage(command)
+    },
+  }
+}
+
+export function createRemoveProfileImageUseCase(gateway: AccountGateway) {
+  return {
+    execute(): Promise<Result<void, RemoveProfileImageError>> {
+      return gateway.removeProfileImage()
     },
   }
 }

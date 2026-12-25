@@ -6,6 +6,14 @@ export interface UpdatedAccountProfile {
   readonly registeredAt: string
   readonly isVerified: boolean
   readonly emailChanged: boolean
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
+}
+
+export interface ProfileImageMetadata {
+  readonly id: number
+  readonly imageVersion: string
+  readonly imageUrl: string
 }
 
 export interface AccountOAuthConnection {
