@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Command;
+
+use App\Command\CleanupOrphanedProfileImagesCommand;
+use App\Service\Account\ProfileImageStorage;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
+use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+
+final class CleanupOrphanedProfileImagesCommandTest extends TestCase
+{
+    private string $tempDir;
+
+    protected function setUp(): void
+    {
+        $this->tempDir = sys_get_temp_dir() . '/profile_image_cleanup_test_' . bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0750, true);
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_dir($this->tempDir)) {
+            $files = glob($this->tempDir . '/*') ?: [];
+            foreach ($files as $file) {
+                @unlink($file);
+            }
+            @rmdir($this->tempDir);
+        }
+    }
+
+    public function testDeletesOnlyOldOrphanedFiles(): void
+    {
+        $storage = new ProfileImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
+        $referencedFile = $storage->store(1, 'referenced');
+        $oldOrphanFile = $storage->store(2, 'old-orphan');
+        $recentOrphanFile = $storage->store(3, 'recent-orphan');
+
+        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+
+        $command = new CleanupOrphanedProfileImagesCommand(
+            $this->makeEntityManager([$referencedFile]),
+            $storage,
+        );
+        $tester = new CommandTester($command);
+        $exitCode = $tester->execute(['--grace-hours' => '24']);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertNotNull($storage->resolveAbsolutePath($referencedFile));
+        self::assertNull($storage->resolveAbsolutePath($oldOrphanFile));
+        self::assertNotNull($storage->resolveAbsolutePath($recentOrphanFile));
+    }
+
+    public function testDryRunReportsOrphansWithoutDeleting(): void
+    {
+        $storage = new ProfileImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
+        $oldOrphanFile = $storage->store(2, 'old-orphan');
+        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+
+        $command = new CleanupOrphanedProfileImagesCommand(
+            $this->makeEntityManager([]),
+            $storage,
+        );
+        $tester = new CommandTester($command);
+        $exitCode = $tester->execute(['--grace-hours' => '24', '--dry-run' => true]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertNotNull($storage->resolveAbsolutePath($oldOrphanFile));
+        self::assertStringContainsString('Dry run complete', $tester->getDisplay());
+    }
+
+    /**
+     * @param list<string> $referencedFilenames
+     */
+    private function makeEntityManager(array $referencedFilenames): EntityManagerInterface
+    {
+        $rows = array_map(
+            static fn (string $name): array => ['imagePath' => $name],
+            $referencedFilenames,
+        );
+
+        $query = $this->createStub(Query::class);
+        $query->method('getScalarResult')->willReturn($rows);
+
+        $qb = $this->createStub(QueryBuilder::class);
+        $qb->method('select')->willReturnSelf();
+        $qb->method('from')->willReturnSelf();
+        $qb->method('where')->willReturnSelf();
+        $qb->method('getQuery')->willReturn($query);
+
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('createQueryBuilder')->willReturn($qb);
+
+        return $em;
+    }
+}
