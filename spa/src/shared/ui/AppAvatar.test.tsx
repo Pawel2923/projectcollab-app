@@ -105,4 +105,32 @@ describe("Avatar", () => {
     expect(withLabel).toContain('aria-label="Organization icon"')
     expect(withLabel).toContain("rounded-lg")
   })
+
+  it("renders an img element with object-cover when src is provided", () => {
+    const html = renderToString(
+      <AppAvatar
+        initials="AB"
+        size="large"
+        src="/core-api/users/1/image?v=abc123"
+        ariaLabel="Alice"
+      />
+    )
+    expect(html).toContain("<img")
+    expect(html).toContain('src="/core-api/users/1/image?v=abc123"')
+    expect(html).toContain('alt="Alice"')
+    expect(html).toContain("object-cover")
+  })
+
+  it("falls back to initials when src is null or whitespace", () => {
+    const nullHtml = renderToString(
+      <AppAvatar initials="AB" size="large" src={null} />
+    )
+    const emptyHtml = renderToString(
+      <AppAvatar initials="AB" size="large" src="   " />
+    )
+    expect(nullHtml).not.toContain("<img")
+    expect(nullHtml).toContain("AB")
+    expect(emptyHtml).not.toContain("<img")
+    expect(emptyHtml).toContain("AB")
+  })
 })
