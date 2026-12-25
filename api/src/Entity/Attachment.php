@@ -7,8 +7,8 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
-use App\Controller\CreateAttachmentController;
 use App\Repository\AttachmentRepository;
+use App\State\Attachment\AttachmentCreateProcessor;
 use App\Util\UtcDateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
@@ -27,10 +27,11 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('ISSUE_VIEW', object.getIssue())"
         ),
         new Post(
-            controller: CreateAttachmentController::class,
             security: "is_granted('ROLE_USER')",
+            inputFormats: ['multipart' => ['multipart/form-data']],
             validationContext: ['groups' => ['Default', 'attachment:create']],
-            deserialize: false
+            deserialize: false,
+            processor: AttachmentCreateProcessor::class,
         ),
         new Delete(
             security: "is_granted('ISSUE_EDIT', object.getIssue())"

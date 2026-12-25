@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller;
+namespace App\Tests\State\Attachment;
 
-use App\Controller\CreateAttachmentController;
+use ApiPlatform\Metadata\Post;
 use App\Entity\Attachment;
 use App\Entity\Issue;
+use App\Repository\IssueRepository;
 use App\Security\Voter\IssueVoter;
 use App\Service\Attachment\AttachmentStorage;
+use App\State\Attachment\AttachmentCreateProcessor;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 
-final class CreateAttachmentControllerTest extends TestCase
+final class AttachmentCreateProcessorTest extends TestCase
 {
     private string $tempProjectDir;
 
@@ -35,10 +37,25 @@ final class CreateAttachmentControllerTest extends TestCase
         $this->removeDirectory($this->tempProjectDir);
     }
 
+    public function testThrowsBadRequestWhenRequestContextIsMissing(): void
+    {
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $this->createStub(IssueRepository::class),
+            new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
+            $this->createStub(Security::class),
+        );
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('Request context is missing.');
+        $processor->process(null, new Post(), [], []);
+    }
+
     public function testThrowsBadRequestWhenFileIsMissing(): void
     {
-        $controller = new CreateAttachmentController(
+        $processor = new AttachmentCreateProcessor(
             $this->createStub(EntityManagerInterface::class),
+            $this->createStub(IssueRepository::class),
             new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
             $this->createStub(Security::class),
         );
@@ -47,13 +64,14 @@ final class CreateAttachmentControllerTest extends TestCase
 
         $this->expectException(BadRequestHttpException::class);
         $this->expectExceptionMessage('"file" is required');
-        $controller($request);
+        $processor->process(null, new Post(), [], ['request' => $request]);
     }
 
     public function testThrowsBadRequestWhenIssueIsMissing(): void
     {
-        $controller = new CreateAttachmentController(
+        $processor = new AttachmentCreateProcessor(
             $this->createStub(EntityManagerInterface::class),
+            $this->createStub(IssueRepository::class),
             new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
             $this->createStub(Security::class),
         );
@@ -63,13 +81,13 @@ final class CreateAttachmentControllerTest extends TestCase
 
         $this->expectException(BadRequestHttpException::class);
         $this->expectExceptionMessage('"issue" is required');
-        $controller($request);
+        $processor->process(null, new Post(), [], ['request' => $request]);
     }
 
     public function testDeniesUploadWithoutIssueEditPermission(): void
     {
         $issue = new Issue();
-        $em = $this->createEntityManagerReturningIssue(10, $issue);
+        $issueRepository = $this->createIssueRepositoryReturning(10, $issue);
 
         $security = $this->createMock(Security::class);
         $security->expects(self::once())
@@ -77,8 +95,9 @@ final class CreateAttachmentControllerTest extends TestCase
             ->with(IssueVoter::EDIT, $issue)
             ->willReturn(false);
 
-        $controller = new CreateAttachmentController(
-            $em,
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $issueRepository,
             new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
             $security,
         );
@@ -87,19 +106,20 @@ final class CreateAttachmentControllerTest extends TestCase
         $request = new Request([], ['issue' => '/core-api/issues/10'], [], [], ['file' => $uploadedFile]);
 
         $this->expectException(AccessDeniedException::class);
-        $controller($request);
+        $processor->process(null, new Post(), [], ['request' => $request]);
     }
 
     public function testRejectsUploadForArchivedIssue(): void
     {
         $issue = (new Issue())->setIsArchived(true);
-        $em = $this->createEntityManagerReturningIssue(10, $issue);
+        $issueRepository = $this->createIssueRepositoryReturning(10, $issue);
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(true);
 
-        $controller = new CreateAttachmentController(
-            $em,
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $issueRepository,
             new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
             $security,
         );
@@ -109,19 +129,43 @@ final class CreateAttachmentControllerTest extends TestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
         $this->expectExceptionMessage('Archived issues cannot be modified.');
-        $controller($request);
+        $processor->process(null, new Post(), [], ['request' => $request]);
+    }
+
+    public function testRejectsEmptyFile(): void
+    {
+        $issue = new Issue();
+        $issueRepository = $this->createIssueRepositoryReturning(10, $issue);
+
+        $security = $this->createStub(Security::class);
+        $security->method('isGranted')->willReturn(true);
+
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $issueRepository,
+            new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
+            $security,
+        );
+
+        $uploadedFile = $this->createUploadedFile('empty.txt', '');
+        $request = new Request([], ['issue' => '/core-api/issues/10'], [], [], ['file' => $uploadedFile]);
+
+        $this->expectException(UnprocessableEntityHttpException::class);
+        $this->expectExceptionMessage('Attachment file cannot be empty.');
+        $processor->process(null, new Post(), [], ['request' => $request]);
     }
 
     public function testRejectsFileExceedingTenMegabytes(): void
     {
         $issue = new Issue();
-        $em = $this->createEntityManagerReturningIssue(10, $issue);
+        $issueRepository = $this->createIssueRepositoryReturning(10, $issue);
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(true);
 
-        $controller = new CreateAttachmentController(
-            $em,
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $issueRepository,
             new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
             $security,
         );
@@ -133,13 +177,13 @@ final class CreateAttachmentControllerTest extends TestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
         $this->expectExceptionMessage('10 MB');
-        $controller($request);
+        $processor->process(null, new Post(), [], ['request' => $request]);
     }
 
-    public function testStoresFilePrivatelyAndReturnsAttachment(): void
+    public function testStoresFilePrivatelyPersistsAndReturnsAttachment(): void
     {
         $issue = new Issue();
-        $em = $this->createEntityManagerReturningIssue(42, $issue);
+        $issueRepository = $this->createIssueRepositoryReturning(42, $issue);
 
         $security = $this->createMock(Security::class);
         $security->expects(self::once())
@@ -147,31 +191,63 @@ final class CreateAttachmentControllerTest extends TestCase
             ->with(IssueVoter::EDIT, $issue)
             ->willReturn(true);
 
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('persist')->with(self::isInstanceOf(Attachment::class));
+        $em->expects(self::once())->method('flush');
+
         $storage = new AttachmentStorage($this->tempProjectDir, new AsciiSlugger());
-        $controller = new CreateAttachmentController($em, $storage, $security);
+        $processor = new AttachmentCreateProcessor($em, $issueRepository, $storage, $security);
 
         $uploadedFile = $this->createUploadedFile('design notes.txt', 'confidential spec');
         $request = new Request([], ['issue' => '/core-api/issues/42'], [], [], ['file' => $uploadedFile]);
 
-        $attachment = $controller($request);
+        $attachment = $processor->process(null, new Post(), [], ['request' => $request]);
 
         self::assertInstanceOf(Attachment::class, $attachment);
         self::assertSame($issue, $attachment->getIssue());
+        self::assertSame('text/plain', $attachment->getType());
         self::assertNotNull($attachment->getPath());
         self::assertStringNotContainsString('/media/', $attachment->getPath());
         self::assertFileExists($this->tempProjectDir . '/var/storage/attachments/' . $attachment->getPath());
         self::assertDirectoryDoesNotExist($this->tempProjectDir . '/public/media');
     }
 
-    private function createEntityManagerReturningIssue(int $id, ?Issue $issue): EntityManagerInterface
+    public function testDeletesStoredFileWhenPersistenceFails(): void
     {
-        $repo = $this->createStub(EntityRepository::class);
+        $issue = new Issue();
+        $issueRepository = $this->createIssueRepositoryReturning(42, $issue);
+
+        $security = $this->createStub(Security::class);
+        $security->method('isGranted')->willReturn(true);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('persist')->with(self::isInstanceOf(Attachment::class));
+        $em->expects(self::once())->method('flush')->willThrowException(new RuntimeException('Database error'));
+
+        $storage = new AttachmentStorage($this->tempProjectDir, new AsciiSlugger());
+        $processor = new AttachmentCreateProcessor($em, $issueRepository, $storage, $security);
+
+        $uploadedFile = $this->createUploadedFile('design notes.txt', 'confidential spec');
+        $request = new Request([], ['issue' => '/core-api/issues/42'], [], [], ['file' => $uploadedFile]);
+
+        try {
+            $processor->process(null, new Post(), [], ['request' => $request]);
+            self::fail('Expected RuntimeException to be rethrown.');
+        } catch (RuntimeException $e) {
+            self::assertSame('Database error', $e->getMessage());
+        }
+
+        $storageDir = $this->tempProjectDir . '/var/storage/attachments';
+        $files = is_dir($storageDir) ? array_diff(scandir($storageDir) ?: [], ['.', '..']) : [];
+        self::assertSame([], $files);
+    }
+
+    private function createIssueRepositoryReturning(int $id, ?Issue $issue): IssueRepository
+    {
+        $repo = $this->createStub(IssueRepository::class);
         $repo->method('find')->willReturnMap([[$id, $issue]]);
 
-        $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('getRepository')->willReturnMap([[Issue::class, $repo]]);
-
-        return $em;
+        return $repo;
     }
 
     private function createUploadedFile(string $originalName, string $content): UploadedFile

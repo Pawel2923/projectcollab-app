@@ -2,35 +2,45 @@
 
 declare(strict_types=1);
 
-namespace App\Controller;
+namespace App\State\Attachment;
 
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Attachment;
 use App\Entity\Issue;
+use App\Repository\IssueRepository;
 use App\Security\Voter\IssueVoter;
 use App\Service\Attachment\AttachmentStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Throwable;
 
-#[AsController]
-class CreateAttachmentController extends AbstractController
+/**
+ * @implements ProcessorInterface<mixed, Attachment>
+ */
+final readonly class AttachmentCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly AttachmentStorage $attachmentStorage,
-        private readonly Security $security,
+        private EntityManagerInterface $entityManager,
+        private IssueRepository $issueRepository,
+        private AttachmentStorage $attachmentStorage,
+        private Security $security,
     ) {
     }
 
-    public function __invoke(Request $request): Attachment
+    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Attachment
     {
+        $request = $context['request'] ?? null;
+        if (!$request instanceof Request) {
+            throw new BadRequestHttpException('Request context is missing.');
+        }
+
         $uploadedFile = $request->files->get('file');
         $issueIri = $request->request->get('issue');
 
@@ -47,8 +57,7 @@ class CreateAttachmentController extends AbstractController
             throw new BadRequestHttpException('Issue not found');
         }
 
-        $issue = $this->entityManager->getRepository(Issue::class)->find($issueId);
-
+        $issue = $this->issueRepository->find($issueId);
         if (!$issue instanceof Issue) {
             throw new BadRequestHttpException('Issue not found');
         }
@@ -80,6 +89,14 @@ class CreateAttachmentController extends AbstractController
         $attachment->setPath($storedPath);
         $attachment->setType($uploadedFile->getClientMimeType() ?? 'application/octet-stream');
         $attachment->setIssue($issue);
+
+        try {
+            $this->entityManager->persist($attachment);
+            $this->entityManager->flush();
+        } catch (Throwable $e) {
+            $this->attachmentStorage->delete($attachment);
+            throw $e;
+        }
 
         return $attachment;
     }
