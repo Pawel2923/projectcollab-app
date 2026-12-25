@@ -1,5 +1,6 @@
 import type {
   AccountOAuthConnection,
+  ProfileImageMetadata,
   UpdatedAccountProfile,
 } from "../../domain/models/account"
 
@@ -11,6 +12,14 @@ export interface UpdatedAccountProfileDto {
   readonly registeredAt?: unknown
   readonly isVerified?: unknown
   readonly emailChanged?: unknown
+  readonly imageVersion?: unknown
+  readonly imageUrl?: unknown
+}
+
+export interface ProfileImageResponseDto {
+  readonly id: number
+  readonly imageVersion: string
+  readonly imageUrl: string
 }
 
 export interface OAuthConnectionsResponseDto {
@@ -35,7 +44,26 @@ export function mapUpdatedAccountProfileDto(
     registeredAt: typeof dto.registeredAt === "string" ? dto.registeredAt : "",
     isVerified: Boolean(dto.isVerified),
     emailChanged: Boolean(dto.emailChanged),
+    ...(dto.imageVersion !== undefined
+      ? {
+          imageVersion:
+            typeof dto.imageVersion === "string" ? dto.imageVersion : null,
+        }
+      : {}),
+    ...(dto.imageUrl !== undefined
+      ? { imageUrl: typeof dto.imageUrl === "string" ? dto.imageUrl : null }
+      : {}),
   }
+}
+
+export function mapProfileImageResponseDto(
+  dto: ProfileImageResponseDto
+): ProfileImageMetadata {
+  return Object.freeze({
+    id: dto.id,
+    imageVersion: dto.imageVersion,
+    imageUrl: dto.imageUrl,
+  })
 }
 
 export function mapOAuthConnectionsDto(
