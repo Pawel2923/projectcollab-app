@@ -803,21 +803,36 @@ async function dragCardToColumn(
   const column = page.getByTestId(columnTestId)
 
   await expect(card).toHaveClass(/cursor-grab/)
+  await card.scrollIntoViewIfNeeded()
 
   const cardBox = await card.boundingBox()
-  const columnBox = await column.boundingBox()
-  if (!cardBox || !columnBox) {
-    throw new Error("Could not resolve bounding boxes for drag-and-drop")
+  if (!cardBox) {
+    throw new Error("Could not resolve card bounding box for drag-and-drop")
   }
 
   const startX = cardBox.x + cardBox.width / 2
   const startY = cardBox.y + cardBox.height / 2
-  const endX = columnBox.x + columnBox.width / 2
-  const endY = columnBox.y + Math.min(120, columnBox.height / 2)
 
   await page.mouse.move(startX, startY)
   await page.mouse.down()
   await page.mouse.move(startX + 15, startY + 5, { steps: 5 })
+
+  await column.scrollIntoViewIfNeeded()
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  )
+
+  const columnBox = await column.boundingBox()
+  if (!columnBox) {
+    throw new Error("Could not resolve column bounding box for drag-and-drop")
+  }
+
+  const endX = columnBox.x + columnBox.width / 2
+  const endY = columnBox.y + Math.min(120, columnBox.height / 2)
+
   await page.mouse.move(endX, endY, { steps: 12 })
   await page.mouse.up()
 }
