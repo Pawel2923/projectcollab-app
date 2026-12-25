@@ -35,6 +35,9 @@ function RouteTitleSynchronizer() {
   return null
 }
 
+const isAutomatedBrowser =
+  typeof navigator !== "undefined" && navigator.webdriver === true
+
 function RootComponent() {
   const navigate = useNavigate()
 
@@ -52,7 +55,7 @@ function RootComponent() {
           </TooltipProvider>
         </I18nProvider>
       </UserProvider>
-      {import.meta.env.DEV && (
+      {import.meta.env.DEV && !isAutomatedBrowser && (
         <>
           <TanStackRouterDevtools position="bottom-right" />
           <ReactQueryDevtools
