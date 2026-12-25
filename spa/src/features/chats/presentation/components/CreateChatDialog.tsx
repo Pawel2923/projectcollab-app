@@ -339,6 +339,7 @@ export function CreateChatDialog({
                     >
                       <AppAvatar
                         initials={generateUserInitials(candidate)}
+                        src={candidate.imageUrl ?? null}
                         size="small"
                         ariaLabel={displayName}
                       />
@@ -526,6 +527,7 @@ export function CreateChatDialog({
                         />
                         <AppAvatar
                           initials={generateUserInitials(candidate)}
+                          src={candidate.imageUrl ?? null}
                           size="small"
                           ariaLabel={displayName}
                         />

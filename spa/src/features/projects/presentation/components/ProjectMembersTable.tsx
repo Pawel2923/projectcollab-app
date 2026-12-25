@@ -151,6 +151,7 @@ export function ProjectMembersTable({
                   <div className="flex items-center gap-2.5">
                     <AppAvatar
                       initials={generateUserInitials(member.member)}
+                      src={member.member.imageUrl ?? null}
                       size="medium"
                       ariaLabel={name}
                     />

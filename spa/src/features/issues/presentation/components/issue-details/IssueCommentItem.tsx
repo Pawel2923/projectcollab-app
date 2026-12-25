@@ -104,6 +104,7 @@ export function IssueCommentItem({
         <div className="flex items-center gap-2.5">
           <AppAvatar
             initials={authorInitials}
+            src={comment.commenter?.imageUrl ?? null}
             size="small"
             ariaLabel={authorName}
           />

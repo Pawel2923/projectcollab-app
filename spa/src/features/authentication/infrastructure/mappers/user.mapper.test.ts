@@ -78,4 +78,20 @@ describe("UserMapper", () => {
 
     expect(UserMapper.toDomain(withInvalid).registeredAt).toBeUndefined()
   })
+
+  it("maps optional imageVersion and imageUrl fields when present", () => {
+    const withImage: ApiUserDto = {
+      "@id": "/core-api/users/4",
+      "@type": "User",
+      id: 4,
+      email: "avatar@example.com",
+      roles: ["ROLE_USER"],
+      imageVersion: "abcdef0123456789",
+      imageUrl: "/core-api/users/4/image?v=abcdef0123456789",
+    }
+
+    const mapped = UserMapper.toDomain(withImage)
+    expect(mapped.imageVersion).toBe("abcdef0123456789")
+    expect(mapped.imageUrl).toBe("/core-api/users/4/image?v=abcdef0123456789")
+  })
 })

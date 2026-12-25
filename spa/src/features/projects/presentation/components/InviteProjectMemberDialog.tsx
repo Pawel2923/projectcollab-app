@@ -70,6 +70,7 @@ function toProjectMemberCandidates(
     email: entry.member.email,
     username: entry.member.username,
     isBlocked: entry.isBlocked,
+    imageUrl: entry.member.imageUrl ?? null,
   }))
 }
 
@@ -252,6 +253,7 @@ export function InviteProjectMemberDialog({
                   >
                     <AppAvatar
                       initials={generateUserInitials(candidate)}
+                      src={candidate.imageUrl ?? null}
                       size="small"
                       ariaLabel={displayName}
                     />

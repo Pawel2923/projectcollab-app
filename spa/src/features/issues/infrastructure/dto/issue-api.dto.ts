@@ -13,6 +13,8 @@ export interface ApiIssueUserDto {
   readonly id?: number
   readonly email: string
   readonly username?: string | null
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface ApiIssueStatusDto {

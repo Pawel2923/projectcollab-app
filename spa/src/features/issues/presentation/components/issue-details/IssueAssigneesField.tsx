@@ -101,6 +101,7 @@ export function IssueAssigneesField({
                                 />
                                 <AppAvatar
                                   initials={generateUserInitials(member.member)}
+                                  src={member.member.imageUrl ?? null}
                                   size="small"
                                   ariaLabel={displayName}
                                 />
@@ -126,6 +127,7 @@ export function IssueAssigneesField({
                       >
                         <AppAvatar
                           initials={generateUserInitials(member.member)}
+                          src={member.member.imageUrl ?? null}
                           size="small"
                           ariaLabel={displayName}
                         />

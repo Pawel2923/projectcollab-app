@@ -62,6 +62,7 @@ export function ChatParticipantsDialog({
                 <div className="flex min-w-0 items-center gap-3">
                   <AppAvatar
                     initials={generateUserInitials(chatMember.member)}
+                    src={chatMember.member.imageUrl ?? null}
                     size="small"
                     ariaLabel={memberName}
                   />

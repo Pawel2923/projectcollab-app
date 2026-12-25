@@ -307,6 +307,7 @@ export function OrganizationMembersTable({
                   <div className="flex items-center gap-2.5">
                     <AppAvatar
                       initials={initials}
+                      src={entry.member.imageUrl ?? null}
                       size="medium"
                       ariaLabel={displayName}
                     />
