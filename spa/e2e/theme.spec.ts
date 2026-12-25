@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Theme System (Light, Dark, Auto)", () => {
   test("defaults to auto theme and matches system preference", async ({
     page,
@@ -96,7 +98,9 @@ test.describe("Theme System (Light, Dark, Auto)", () => {
     await expect(html).toHaveCSS("color-scheme", "dark")
   })
 
-  test("cycles themes using keyboard shortcut 'd'", async ({ page }) => {
+  test("cycles themes using keyboard shortcut 'Alt+Shift+d'", async ({
+    page,
+  }) => {
     await page.goto("./")
     const html = page.locator("html")
 
@@ -110,21 +114,21 @@ test.describe("Theme System (Light, Dark, Auto)", () => {
     // Focus document body to receive key events
     await page.locator("body").click()
 
-    // Press 'd' -> switches from light to dark
-    await page.keyboard.press("d")
+    // Press 'Alt+Shift+d' -> switches from light to dark
+    await page.keyboard.press("Alt+Shift+d")
     await expect(html).toHaveClass(/dark/)
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe(
       "dark"
     )
 
-    // Press 'd' -> switches from dark to auto
-    await page.keyboard.press("d")
+    // Press 'Alt+Shift+d' -> switches from dark to auto
+    await page.keyboard.press("Alt+Shift+d")
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe(
       "auto"
     )
 
-    // Press 'd' -> switches from auto to light
-    await page.keyboard.press("d")
+    // Press 'Alt+Shift+d' -> switches from auto to light
+    await page.keyboard.press("Alt+Shift+d")
     await expect(html).not.toHaveClass(/dark/)
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe(
       "light"

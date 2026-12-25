@@ -395,24 +395,27 @@ async function setupOrganizationsMocks(
     }
   )
 
-  await page.route("**/core-api/organization_invitations/*", async (route) => {
-    if (route.request().method() === "DELETE") {
-      const match = route
-        .request()
-        .url()
-        .match(/\/organization_invitations\/(\d+)/)
-      const invId = match?.[1] ? Number.parseInt(match[1], 10) : 0
-      for (const orgId of Object.keys(invitationsByOrg)) {
-        const numOrgId = Number(orgId)
-        invitationsByOrg[numOrgId] = (invitationsByOrg[numOrgId] ?? []).map(
-          (inv) => (inv.id === invId ? { ...inv, isRevoked: true } : inv)
-        )
+  await page.route(
+    /\/core-api\/organization_invitations\/\d+$/,
+    async (route) => {
+      if (route.request().method() === "DELETE") {
+        const match = route
+          .request()
+          .url()
+          .match(/\/organization_invitations\/(\d+)/)
+        const invId = match?.[1] ? Number.parseInt(match[1], 10) : 0
+        for (const orgId of Object.keys(invitationsByOrg)) {
+          const numOrgId = Number(orgId)
+          invitationsByOrg[numOrgId] = (invitationsByOrg[numOrgId] ?? []).map(
+            (inv) => (inv.id === invId ? { ...inv, isRevoked: true } : inv)
+          )
+        }
+        await route.fulfill({ status: 204 })
+        return
       }
-      await route.fulfill({ status: 204 })
-      return
+      await route.continue()
     }
-    await route.continue()
-  })
+  )
 
   await page.route("**/core-api/organization_invitations", async (route) => {
     if (route.request().method() !== "POST") {
@@ -655,7 +658,9 @@ test.describe("Organizations Page", () => {
     await expect(page.getByText("External Labs")).toBeVisible()
     await page.getByRole("button", { name: "Dołącz do organizacji" }).click()
 
-    expect(mocks.acceptedInvitationCodes).toEqual(["K7M4P9Q2R8W3"])
+    await expect
+      .poll(() => mocks.acceptedInvitationCodes)
+      .toEqual(["K7M4P9Q2R8W3"])
   })
 
   test("archives an organization via delete confirmation dialog", async ({

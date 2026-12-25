@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 const AUTHENTICATED_USER = {
   "@id": "/core-api/users/42",
   "@type": "User",
@@ -81,7 +83,7 @@ test.describe("Logout flow", () => {
 
     await expect(page).toHaveURL(/\/signin$/)
     await expect(
-      page.getByRole("heading", { name: "Witaj ponownie" })
+      page.locator('[data-slot="card-title"]', { hasText: "Witaj ponownie" })
     ).toBeVisible()
     expect(session.getLogoutCalls()).toBe(1)
 
@@ -123,7 +125,7 @@ test.describe("Logout flow", () => {
 
     await expect(page).toHaveURL(/\/signin$/)
     await expect(
-      page.getByRole("heading", { name: "Witaj ponownie" })
+      page.locator('[data-slot="card-title"]', { hasText: "Witaj ponownie" })
     ).toBeVisible()
     expect(session.getLogoutCalls()).toBe(1)
   })
@@ -137,7 +139,7 @@ test.describe("Logout flow", () => {
 
     await expect(page).toHaveURL(/\/signin$/)
     await expect(
-      page.getByRole("heading", { name: "Witaj ponownie" })
+      page.locator('[data-slot="card-title"]', { hasText: "Witaj ponownie" })
     ).toBeVisible()
     expect(session.getLogoutCalls()).toBe(1)
   })

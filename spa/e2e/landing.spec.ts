@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Landing Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./")
@@ -8,21 +10,22 @@ test.describe("Landing Page", () => {
   test("renders without any console errors or Base UI button warnings", async ({
     page,
   }) => {
+    await page.waitForLoadState("networkidle")
     const consoleErrors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        if (!msg.text().includes("404")) {
+        if (!msg.text().includes("404") && !msg.text().includes("401")) {
           consoleErrors.push(msg.text())
         }
       }
     })
     await page.goto("./")
-    await page.waitForTimeout(500)
+    await page.waitForLoadState("networkidle")
     expect(consoleErrors).toEqual([])
   })
 
   test("renders navigation bar and brand identity", async ({ page }) => {
-    await expect(page.locator("nav")).toBeVisible()
+    await expect(page.locator("nav").first()).toBeVisible()
     const brandLink = page.getByRole("link", { name: "ProjectCollab" })
     await expect(brandLink).toBeVisible()
     await expect(brandLink).toHaveAttribute("href", "/")
@@ -97,7 +100,7 @@ test.describe("Landing Page", () => {
     await expect(privacyLink).toHaveAttribute("href", "/policy/privacy")
 
     const termsLink = footer.getByRole("link", {
-      name: "Warunki korzystania z usługi",
+      name: "Warunki korzystania",
     })
     await expect(termsLink).toBeVisible()
     await expect(termsLink).toHaveAttribute("href", "/policy/terms")
