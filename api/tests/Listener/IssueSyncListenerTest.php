@@ -31,7 +31,7 @@ final class IssueSyncListenerTest extends TestCase
     public function testDispatchesIssueSyncAndMemberCleanupStrictlyInPostFlush(): void
     {
         $dispatched = [];
-        $bus = $this->createMock(MessageBusInterface::class);
+        $bus = $this->createStub(MessageBusInterface::class);
         $bus->method('dispatch')->willReturnCallback(function (object $message) use (&$dispatched): Envelope {
             $dispatched[] = $message;
 

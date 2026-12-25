@@ -80,7 +80,7 @@ final class LogoutControllerTest extends TestCase
         $em->expects(self::never())->method('remove');
         $em->expects(self::never())->method('flush');
 
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
 
         $request = Request::create(
             '/core-api/auth/logout',

@@ -52,7 +52,7 @@ final class StaleRefreshTokenCleanupListenerTest extends TestCase
         $manager->expects(self::never())->method('get');
         $manager->expects(self::never())->method('delete');
 
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
 
         $listener = new StaleRefreshTokenCleanupListener($requestStack, $manager, $logger);
         $listener->onAuthenticationSuccess(new AuthenticationSuccessEvent([], new User(), new Response()));

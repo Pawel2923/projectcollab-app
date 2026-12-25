@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Landing Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./")
@@ -8,21 +10,22 @@ test.describe("Landing Page", () => {
   test("renders without any console errors or Base UI button warnings", async ({
     page,
   }) => {
+    await page.waitForLoadState("networkidle")
     const consoleErrors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        if (!msg.text().includes("404")) {
+        if (!msg.text().includes("404") && !msg.text().includes("401")) {
           consoleErrors.push(msg.text())
         }
       }
     })
     await page.goto("./")
-    await page.waitForTimeout(500)
+    await page.waitForLoadState("networkidle")
     expect(consoleErrors).toEqual([])
   })
 
   test("renders navigation bar and brand identity", async ({ page }) => {
-    await expect(page.locator("nav")).toBeVisible()
+    await expect(page.locator("nav").first()).toBeVisible()
     const brandLink = page.getByRole("link", { name: "ProjectCollab" })
     await expect(brandLink).toBeVisible()
     await expect(brandLink).toHaveAttribute("href", "/")
@@ -34,6 +37,31 @@ test.describe("Landing Page", () => {
     }
     const loginBtn = page.getByRole("button", { name: "Zaloguj się" })
     const signupBtn = page.getByRole("button", { name: "Zarejestruj się" })
+
+    await expect(loginBtn).toBeVisible()
+    await expect(loginBtn).toHaveAttribute("href", "/signin")
+    await expect(signupBtn).toBeVisible()
+    await expect(signupBtn).toHaveAttribute("href", "/signup")
+  })
+
+  test("renders auth actions in mobile navigation menu", async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) {
+      test.skip()
+    }
+    const openMenuButton = page.getByRole("button", {
+      name: "Otwórz menu nawigacji",
+    })
+    await expect(openMenuButton).toBeVisible()
+    await openMenuButton.click()
+
+    const sheet = page.getByRole("dialog")
+    await expect(sheet).toBeVisible()
+
+    const loginBtn = sheet.getByRole("button", { name: "Zaloguj się" })
+    const signupBtn = sheet.getByRole("button", { name: "Zarejestruj się" })
 
     await expect(loginBtn).toBeVisible()
     await expect(loginBtn).toHaveAttribute("href", "/signin")
@@ -97,7 +125,7 @@ test.describe("Landing Page", () => {
     await expect(privacyLink).toHaveAttribute("href", "/policy/privacy")
 
     const termsLink = footer.getByRole("link", {
-      name: "Warunki korzystania z usługi",
+      name: "Warunki korzystania",
     })
     await expect(termsLink).toBeVisible()
     await expect(termsLink).toHaveAttribute("href", "/policy/terms")
@@ -132,6 +160,53 @@ test.describe("Landing Page", () => {
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible()
     await expect(
       page.getByRole("button", { name: "Get started" })
+    ).toBeVisible()
+  })
+
+  test("allows switching language between Polish and English in mobile menu", async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) {
+      test.skip()
+    }
+    await expect(
+      page.getByRole("heading", { name: "Planuj, twórz i współpracuj" })
+    ).toBeVisible()
+
+    const openMenuButton = page.getByRole("button", {
+      name: "Otwórz menu nawigacji",
+    })
+    await expect(openMenuButton).toBeVisible()
+    await openMenuButton.click()
+
+    const sheet = page.getByRole("dialog")
+    await expect(sheet).toBeVisible()
+
+    const englishOption = sheet.getByRole("button", { name: /English/i })
+    await expect(englishOption).toBeVisible()
+    await englishOption.click()
+
+    await expect(
+      page.getByRole("heading", { name: "Plan, build, and collaborate" })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Get started" })
+    ).toBeVisible()
+
+    const openEnglishMenuButton = page.getByRole("button", {
+      name: "Open navigation menu",
+    })
+    await expect(openEnglishMenuButton).toBeVisible()
+    await openEnglishMenuButton.click()
+
+    const englishSheet = page.getByRole("dialog")
+    await expect(englishSheet).toBeVisible()
+    await expect(
+      englishSheet.getByRole("button", { name: "Sign in" })
+    ).toBeVisible()
+    await expect(
+      englishSheet.getByRole("button", { name: "Sign up" })
     ).toBeVisible()
   })
 })

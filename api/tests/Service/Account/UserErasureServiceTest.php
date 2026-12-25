@@ -39,7 +39,7 @@ final class UserErasureServiceTest extends TestCase
 
         $removedEntities = [];
 
-        $em = $this->createMock(EntityManagerInterface::class);
+        $em = $this->createStub(EntityManagerInterface::class);
         $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $fn) => $fn($em));
         $em->method('remove')->willReturnCallback(static function (object $entity) use (&$removedEntities): void {
             $removedEntities[] = $entity;

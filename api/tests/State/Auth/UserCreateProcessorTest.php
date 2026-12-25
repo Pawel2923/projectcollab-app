@@ -18,7 +18,7 @@ class UserCreateProcessorTest extends TestCase
         $user->setEmail('test@example.com');
         $user->setPlainPassword('secret123');
 
-        $operation = $this->createMock(Operation::class);
+        $operation = $this->createStub(Operation::class);
 
         $hasherServiceMock = $this->createMock(UserPasswordHasherService::class);
         $hasherServiceMock->expects($this->once())
@@ -40,9 +40,9 @@ class UserCreateProcessorTest extends TestCase
 
     public function testProcessThrowsExceptionOnInvalidData(): void
     {
-        $operation = $this->createMock(Operation::class);
-        $hasherServiceMock = $this->createMock(UserPasswordHasherService::class);
-        $processorMock = $this->createMock(ProcessorInterface::class);
+        $operation = $this->createStub(Operation::class);
+        $hasherServiceMock = $this->createStub(UserPasswordHasherService::class);
+        $processorMock = $this->createStub(ProcessorInterface::class);
 
         $processor = new UserCreateProcessor($processorMock, $hasherServiceMock);
 

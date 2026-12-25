@@ -57,13 +57,36 @@ async function setupSearchMocks(
   page: Page,
   options: { failFirstSearch?: boolean } = {}
 ) {
-  let failedOnce = false
+  let shouldFailSearch = Boolean(options.failFirstSearch)
 
-  await page.route("**/core-api/auth/me", async (route) => {
+  await page.route("**/.well-known/mercure*", async (route) => {
+    await route.abort()
+  })
+
+  await page.route("**/core-api/auth/refresh", async (route) => {
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "No refresh token" }),
+    })
+  })
+
+  await page.route("**/core-api/users/me", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/ld+json",
       body: JSON.stringify(AUTHENTICATED_USER),
+    })
+  })
+
+  await page.route(/\/core-api\/organization_members\?/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/ld+json",
+      body: JSON.stringify({
+        member: [],
+        totalItems: 0,
+      }),
     })
   })
 
@@ -85,8 +108,7 @@ async function setupSearchMocks(
     const url = new URL(route.request().url())
     const q = (url.searchParams.get("q") ?? "").trim().toLowerCase()
 
-    if (options.failFirstSearch && !failedOnce) {
-      failedOnce = true
+    if (shouldFailSearch) {
       await route.fulfill({
         status: 500,
         contentType: "application/json",
@@ -116,6 +138,12 @@ async function setupSearchMocks(
       body: JSON.stringify(SAMPLE_SEARCH_RESULTS),
     })
   })
+
+  return {
+    setShouldFailSearch: (value: boolean) => {
+      shouldFailSearch = value
+    },
+  }
 }
 
 test.describe("Global Search", () => {
@@ -142,9 +170,11 @@ test.describe("Global Search", () => {
       page.getByRole("option", { name: /SPA-101 - Fix global search shortcut/ })
     ).toBeVisible()
     await expect(
-      page.getByRole("option", { name: /ProjectCollab SPA/ })
+      page.getByRole("option", { name: /ProjectCollab SPA Acme Corp/ })
     ).toBeVisible()
-    await expect(page.getByRole("option", { name: /Acme Corp/ })).toBeVisible()
+    await expect(
+      page.getByRole("option", { name: "Acme Corp", exact: true })
+    ).toBeVisible()
     await expect(
       page.getByRole("option", { name: /Frontend Team/ })
     ).toBeVisible()
@@ -158,16 +188,19 @@ test.describe("Global Search", () => {
     await expect(page.getByText('Results for "acme"')).toBeVisible()
     await expect(page.getByRole("heading", { name: "Issues" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
-    await expect(page.getByText("alice@example.com")).toBeVisible()
+    await expect(
+      page.locator("#main-content").getByText("alice@example.com")
+    ).toBeVisible()
   })
 
   test("handles empty state and error retry on /search", async ({ page }) => {
-    await setupSearchMocks(page, { failFirstSearch: true })
+    const mocks = await setupSearchMocks(page, { failFirstSearch: true })
     await page.goto("/search?q=acme")
 
     await expect(
       page.getByText("Could not load search results. Please try again.")
     ).toBeVisible()
+    mocks.setShouldFailSearch(false)
     await page.getByRole("button", { name: "Retry" }).click()
     await expect(page.getByText("Fix global search shortcut")).toBeVisible()
 

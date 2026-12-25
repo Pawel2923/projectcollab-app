@@ -127,11 +127,11 @@ final class DownloadAttachmentControllerTest extends TestCase
 
     private function createEntityManagerReturningAttachment(int $id, ?Attachment $attachment): EntityManagerInterface
     {
-        $repo = $this->createMock(EntityRepository::class);
-        $repo->method('find')->with($id)->willReturn($attachment);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('find')->willReturnMap([[$id, $attachment]]);
 
         $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('getRepository')->with(Attachment::class)->willReturn($repo);
+        $em->method('getRepository')->willReturnMap([[Attachment::class, $repo]]);
 
         return $em;
     }

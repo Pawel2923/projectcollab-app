@@ -41,7 +41,7 @@ final class AuthControllerTest extends TestCase
         $handler->expects(self::once())
             ->method('createAuthorizationRedirect')
             ->with(
-                self::isType('string'),
+                self::isString(),
                 'https://localhost/core-api/auth/oauth/google/callback',
             )
             ->willReturn(new RedirectResponse('https://accounts.google.com/o/oauth2/v2/auth?access_type=offline'));
@@ -83,7 +83,7 @@ final class AuthControllerTest extends TestCase
         $handler->expects(self::once())
             ->method('createAuthorizationRedirect')
             ->with(
-                self::isType('string'),
+                self::isString(),
                 'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
             )
             ->willReturn(new RedirectResponse('https://login.microsoftonline.com/tenant-123/oauth2/v2.0/authorize?prompt=select_account'));
@@ -119,7 +119,7 @@ final class AuthControllerTest extends TestCase
         $redirectResolver = $this->createRedirectResolver();
         $stateManager = new OAuthStateManager('secret', $redirectResolver, 'localhost');
 
-        $handler = $this->createMock(OAuthProviderHandlerInterface::class);
+        $handler = $this->createStub(OAuthProviderHandlerInterface::class);
         $handler->method('getProviderKey')->willReturn('google');
         $handler->method('createAuthorizationRedirect')
             ->willThrowException(OAuthException::configuration('Missing GOOGLE_CLIENT_ID'));

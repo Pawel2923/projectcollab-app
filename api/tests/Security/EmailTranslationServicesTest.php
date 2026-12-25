@@ -38,7 +38,7 @@ class EmailTranslationServicesTest extends TestCase
     {
         $user = $this->createUser(42, 'user@example.com');
 
-        $verifyHelper = $this->createMock(VerifyEmailHelperInterface::class);
+        $verifyHelper = $this->createStub(VerifyEmailHelperInterface::class);
         $verifyHelper->method('generateSignature')->willReturn(
             new VerifyEmailSignatureComponents(
                 new DateTimeImmutable('+1 hour'),
@@ -47,11 +47,11 @@ class EmailTranslationServicesTest extends TestCase
             )
         );
 
-        $urlManager = $this->createMock(UrlManagerInterface::class);
+        $urlManager = $this->createStub(UrlManagerInterface::class);
         $urlManager->method('getFrontendUrl')->willReturn('https://app.example.com');
 
         $sentEmails = [];
-        $mailer = $this->createMock(MailerInterface::class);
+        $mailer = $this->createStub(MailerInterface::class);
         $mailer->method('send')->willReturnCallback(function (TemplatedEmail $email) use (&$sentEmails): void {
             $sentEmails[] = $email;
         });
@@ -59,7 +59,7 @@ class EmailTranslationServicesTest extends TestCase
         $verifier = new EmailVerifier(
             $verifyHelper,
             $mailer,
-            $this->createMock(LoggerInterface::class),
+            $this->createStub(LoggerInterface::class),
             $urlManager,
             $this->translator,
             $this->localeResolver,
@@ -86,7 +86,7 @@ class EmailTranslationServicesTest extends TestCase
     {
         $user = $this->createUser(7, 'user@example.com');
 
-        $resetHelper = $this->createMock(ResetPasswordHelperInterface::class);
+        $resetHelper = $this->createStub(ResetPasswordHelperInterface::class);
         $resetHelper->method('generateResetToken')->willReturn(
             new ResetPasswordToken('reset-token', new DateTimeImmutable('+1 hour'), time())
         );
@@ -102,7 +102,7 @@ class EmailTranslationServicesTest extends TestCase
             });
 
         $sentEmails = [];
-        $mailer = $this->createMock(MailerInterface::class);
+        $mailer = $this->createStub(MailerInterface::class);
         $mailer->method('send')->willReturnCallback(function (TemplatedEmail $email) use (&$sentEmails): void {
             $sentEmails[] = $email;
         });
@@ -114,7 +114,7 @@ class EmailTranslationServicesTest extends TestCase
             $this->translator,
             $this->localeResolver,
             'example.com',
-            $this->createMock(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class)
         );
 
         $service->sendRequest($user, 'en-US');

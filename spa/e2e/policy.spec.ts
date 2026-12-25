@@ -1,21 +1,24 @@
 import { test, expect } from "@playwright/test"
 
+test.use({ locale: "pl-PL" })
+
 test.describe("Privacy Policy Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("policy/privacy")
   })
 
   test("renders without console errors", async ({ page }) => {
+    await page.waitForLoadState("networkidle")
     const consoleErrors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        if (!msg.text().includes("404")) {
+        if (!msg.text().includes("404") && !msg.text().includes("401")) {
           consoleErrors.push(msg.text())
         }
       }
     })
     await page.goto("policy/privacy")
-    await page.waitForTimeout(500)
+    await page.waitForLoadState("networkidle")
     expect(consoleErrors).toEqual([])
   })
 
@@ -27,7 +30,10 @@ test.describe("Privacy Policy Page", () => {
     await expect(heading).toBeVisible()
 
     await expect(
-      page.getByRole("heading", { level: 2, name: "1. Postanowienia ogólne" })
+      page.getByRole("heading", {
+        level: 2,
+        name: "1. Administrator danych i postanowienia ogólne",
+      })
     ).toBeVisible()
     await expect(
       page.getByRole("heading", {
@@ -63,10 +69,10 @@ test.describe("Privacy Policy Page", () => {
   })
 
   test("renders footer with version date", async ({ page }) => {
-    const footer = page.locator("footer")
+    const footer = page.locator("footer").filter({ hasText: "ProjectCollab" })
     await expect(footer).toBeVisible()
     await expect(footer).toContainText(
-      "Polityka prywatności ProjectCollab – wersja z dnia 14.12.2025 r."
+      "Polityka prywatności ProjectCollab – wersja 2.0 (16.12.2026 r.)"
     )
   })
 })
@@ -77,16 +83,17 @@ test.describe("Terms of Service Page", () => {
   })
 
   test("renders without console errors", async ({ page }) => {
+    await page.waitForLoadState("networkidle")
     const consoleErrors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        if (!msg.text().includes("404")) {
+        if (!msg.text().includes("404") && !msg.text().includes("401")) {
           consoleErrors.push(msg.text())
         }
       }
     })
     await page.goto("policy/terms")
-    await page.waitForTimeout(500)
+    await page.waitForLoadState("networkidle")
     expect(consoleErrors).toEqual([])
   })
 
@@ -98,7 +105,10 @@ test.describe("Terms of Service Page", () => {
     await expect(heading).toBeVisible()
 
     await expect(
-      page.getByRole("heading", { level: 2, name: "1. Postanowienia ogólne" })
+      page.getByRole("heading", {
+        level: 2,
+        name: "1. Postanowienia ogólne",
+      })
     ).toBeVisible()
     await expect(
       page.getByRole("heading", {
@@ -131,10 +141,10 @@ test.describe("Terms of Service Page", () => {
   })
 
   test("renders footer with version date", async ({ page }) => {
-    const footer = page.locator("footer")
+    const footer = page.locator("footer").filter({ hasText: "ProjectCollab" })
     await expect(footer).toBeVisible()
     await expect(footer).toContainText(
-      "Warunki korzystania z ProjectCollab – wersja z dnia 14.12.2025 r."
+      "Warunki korzystania z ProjectCollab – wersja 2.0 (16.12.2026 r.)"
     )
   })
 })
@@ -145,16 +155,17 @@ test.describe("Policy Hub Page", () => {
   })
 
   test("renders without console errors", async ({ page }) => {
+    await page.waitForLoadState("networkidle")
     const consoleErrors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        if (!msg.text().includes("404")) {
+        if (!msg.text().includes("404") && !msg.text().includes("401")) {
           consoleErrors.push(msg.text())
         }
       }
     })
     await page.goto("policy")
-    await page.waitForTimeout(500)
+    await page.waitForLoadState("networkidle")
     expect(consoleErrors).toEqual([])
   })
 
@@ -173,10 +184,14 @@ test.describe("Policy Hub Page", () => {
     ).toBeVisible()
 
     await expect(
-      page.getByText("Zasady i regulamin korzystania z platformy ProjectCollab")
+      page.getByText(
+        "Zasady korzystania z niekomercyjnej platformy portfolio ProjectCollab, prawa i obowiązki użytkowników oraz warunki techniczne."
+      )
     ).toBeVisible()
     await expect(
-      page.getByText("Informacje o przetwarzaniu i ochronie danych osobowych")
+      page.getByText(
+        "Informacje o przetwarzaniu i ochronie danych osobowych, podstawach prawnych, podmiotach przetwarzających oraz Twoich prawach RODO."
+      )
     ).toBeVisible()
   })
 

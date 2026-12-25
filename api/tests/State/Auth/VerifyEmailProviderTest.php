@@ -21,15 +21,15 @@ class VerifyEmailProviderTest extends TestCase
     public function testProvideUserNotFound(): void
     {
         $request = new Request(['id' => '123']);
-        $requestStack = $this->createMock(RequestStack::class);
+        $requestStack = $this->createStub(RequestStack::class);
         $requestStack->method('getCurrentRequest')->willReturn($request);
 
-        $userRepository = $this->createMock(UserRepository::class);
-        $userRepository->method('find')->with('123')->willReturn(null);
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturnMap([['123', null]]);
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $emailVerifier = $this->createMock(EmailVerifierInterface::class);
-        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
+        $emailVerifier = $this->createStub(EmailVerifierInterface::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
 
         $provider = new VerifyEmailProvider(
             $requestStack,
@@ -39,7 +39,7 @@ class VerifyEmailProviderTest extends TestCase
             $entityManager
         );
 
-        $operation = $this->createMock(Operation::class);
+        $operation = $this->createStub(Operation::class);
         /** @var VerifyEmailResponse $response */
         $response = $provider->provide($operation);
 
@@ -57,7 +57,7 @@ class VerifyEmailProviderTest extends TestCase
             'signature' => 'samplesignature',
         ]);
 
-        $requestStack = $this->createMock(RequestStack::class);
+        $requestStack = $this->createStub(RequestStack::class);
         $requestStack->method('getCurrentRequest')->willReturn($request);
 
         $user = new User();
@@ -66,10 +66,10 @@ class VerifyEmailProviderTest extends TestCase
         $property->setValue($user, 1);
         $user->setEmail('user@example.com');
 
-        $userRepository = $this->createMock(UserRepository::class);
-        $userRepository->method('find')->with('1')->willReturn($user);
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturnMap([['1', $user]]);
 
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
         $emailVerifier = $this->createMock(EmailVerifierInterface::class);
         $emailVerifier->expects($this->once())
             ->method('handleConfirmation')
@@ -86,7 +86,7 @@ class VerifyEmailProviderTest extends TestCase
             $entityManager
         );
 
-        $operation = $this->createMock(Operation::class);
+        $operation = $this->createStub(Operation::class);
         /** @var VerifyEmailResponse $response */
         $response = $provider->provide($operation);
 
@@ -104,7 +104,7 @@ class VerifyEmailProviderTest extends TestCase
             'signature' => 'expiredsignature',
         ]);
 
-        $requestStack = $this->createMock(RequestStack::class);
+        $requestStack = $this->createStub(RequestStack::class);
         $requestStack->method('getCurrentRequest')->willReturn($request);
 
         $user = new User();
@@ -113,10 +113,10 @@ class VerifyEmailProviderTest extends TestCase
         $property->setValue($user, 1);
         $user->setEmail('user@example.com');
 
-        $userRepository = $this->createMock(UserRepository::class);
-        $userRepository->method('find')->with('1')->willReturn($user);
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturnMap([['1', $user]]);
 
-        $logger = $this->createMock(LoggerInterface::class);
+        $logger = $this->createStub(LoggerInterface::class);
         $emailVerifier = $this->createMock(EmailVerifierInterface::class);
         $emailVerifier->expects($this->once())
             ->method('handleConfirmation')
@@ -134,7 +134,7 @@ class VerifyEmailProviderTest extends TestCase
             $entityManager
         );
 
-        $operation = $this->createMock(Operation::class);
+        $operation = $this->createStub(Operation::class);
         /** @var VerifyEmailResponse $response */
         $response = $provider->provide($operation);
 

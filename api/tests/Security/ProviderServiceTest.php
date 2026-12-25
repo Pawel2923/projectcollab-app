@@ -25,7 +25,7 @@ final class ProviderServiceTest extends TestCase
         $client->method('getOAuth2Provider')->willReturn($azureProvider);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $service = new ProviderService($registry, null, '2d153ae9-c1de-4814-a1f5-0965c47a2012');
         $resolvedClient = $service->getProviderClient('microsoft-entra-id');
@@ -48,7 +48,7 @@ final class ProviderServiceTest extends TestCase
         $client->method('getOAuth2Provider')->willReturn($azureProvider);
 
         $registry = $this->createStub(ClientRegistry::class);
-        $registry->method('getClient')->with('microsoft-entra-id')->willReturn($client);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
 
         $service = new ProviderService($registry, null, '   ');
         $service->getProviderClient('microsoft-entra-id');

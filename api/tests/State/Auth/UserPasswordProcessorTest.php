@@ -14,7 +14,7 @@ class UserPasswordProcessorTest extends TestCase
     public function testProcessHashesPasswordAndCallsInnerProcessorOnce(): void
     {
         $user = new User();
-        $operation = $this->createMock(Operation::class);
+        $operation = $this->createStub(Operation::class);
 
         $hasherServiceMock = $this->createMock(UserPasswordHasherService::class);
         $hasherServiceMock->expects($this->once())
