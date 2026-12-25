@@ -54,6 +54,7 @@ services:
       - spa_node_modules:/app/node_modules
     ports:
       - "${SPA_PORT:-5173}:5173"
+      - "9323:9323"
 
   database:
     ports:
