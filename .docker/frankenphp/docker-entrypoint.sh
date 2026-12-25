@@ -17,6 +17,10 @@ if [ "$(id -u)" = "0" ]; then
 
 		# Ensure Caddy volume and runtime directories are owned by the updated symfony user
 		chown -R symfony:symfony /data /config /var/run/frankenphp
+
+		# Ensure private storage mount directories exist and are owned by the updated symfony user
+		mkdir -p /var/storage/organizations /var/storage/profiles
+		chown -R symfony:symfony /var/storage/organizations /var/storage/profiles
 	fi
 
 if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
