@@ -3,6 +3,8 @@
 namespace App\Tests\Controller;
 
 use App\Controller\AccountController;
+use App\Controller\GetProfileImageController;
+use App\Controller\ProfileImageController;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouterInterface;
@@ -21,6 +23,9 @@ final class AccountControllerRoutingTest extends KernelTestCase
             ['DELETE', '/core-api/users/me', 'account_delete', AccountController::class . '::deleteAccount'],
             ['GET', '/core-api/users/me/export', 'account_export', AccountController::class . '::export'],
             ['GET', '/core-api/users/me/oauth-connections', 'account_oauth_connections', AccountController::class . '::oauthConnections'],
+            ['POST', '/core-api/users/me/image', 'api_profile_image_upload', ProfileImageController::class . '::upload'],
+            ['DELETE', '/core-api/users/me/image', 'api_profile_image_delete', ProfileImageController::class . '::delete'],
+            ['GET', '/core-api/users/42/image', 'api_profile_image_get', GetProfileImageController::class . '::getProfileImage'],
         ];
 
         foreach ($cases as [$method, $path, $expectedRoute, $expectedController]) {

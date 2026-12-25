@@ -171,6 +171,8 @@ final class AccountController extends AbstractController
             'isVerified' => $user->isVerified(),
             'termsAcceptedAt' => $user->getTermsAcceptedAt()?->format(\DateTimeInterface::ATOM),
             'privacyPolicyVersion' => $user->getPrivacyPolicyVersion(),
+            'imageVersion' => $user->getImageVersion(),
+            'imageUrl' => $user->getImageUrl(),
             'emailChanged' => $emailChanged,
         ]);
 
