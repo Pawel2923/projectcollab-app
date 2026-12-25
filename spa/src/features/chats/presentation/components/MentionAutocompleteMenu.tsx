@@ -55,6 +55,7 @@ function SuggestionIcon({
       return (
         <AppAvatar
           initials={generateUserInitials(suggestion.target)}
+          src={suggestion.target.imageUrl ?? null}
           size="small"
           ariaLabel={suggestion.primaryLabel}
         />

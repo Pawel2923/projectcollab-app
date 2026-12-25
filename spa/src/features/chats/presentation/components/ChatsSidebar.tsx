@@ -255,6 +255,7 @@ export function ChatsSidebar({
                         {other ? (
                           <AppAvatar
                             initials={generateUserInitials(other)}
+                            src={other.imageUrl ?? null}
                             size="small"
                             ariaLabel={displayName}
                           />

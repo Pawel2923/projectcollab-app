@@ -151,6 +151,10 @@ function mapUserSummary(
     iri,
     email: raw.email,
     username: raw.username ?? undefined,
+    ...(raw.imageVersion !== undefined
+      ? { imageVersion: raw.imageVersion }
+      : {}),
+    ...(raw.imageUrl !== undefined ? { imageUrl: raw.imageUrl } : {}),
   })
 }
 

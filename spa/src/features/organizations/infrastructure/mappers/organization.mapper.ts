@@ -139,6 +139,10 @@ function mapMemberUser(
     id: dto.id,
     email: dto.email,
     username: dto.username ?? undefined,
+    ...(dto.imageVersion !== undefined
+      ? { imageVersion: dto.imageVersion }
+      : {}),
+    ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl } : {}),
   })
 }
 

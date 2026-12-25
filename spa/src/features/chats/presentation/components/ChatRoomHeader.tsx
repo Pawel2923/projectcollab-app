@@ -54,6 +54,7 @@ export function ChatRoomHeader({
         {chat.type === "direct" && primaryDirectParticipant ? (
           <AppAvatar
             initials={generateUserInitials(primaryDirectParticipant)}
+            src={primaryDirectParticipant.imageUrl ?? null}
             size="medium"
             ariaLabel={displayName}
           />
