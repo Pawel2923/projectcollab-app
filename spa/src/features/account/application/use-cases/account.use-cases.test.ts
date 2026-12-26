@@ -3,12 +3,16 @@ import type { AccountGateway } from "../../domain/ports/account-gateway"
 import {
   createDeleteAccountUseCase,
   createExportPersonalDataUseCase,
+  createRemoveProfileImageUseCase,
   createUpdateProfileUseCase,
+  createUploadProfileImageUseCase,
 } from "./account.use-cases"
 
 function makeGateway(overrides: Partial<AccountGateway> = {}): AccountGateway {
   return {
     updateProfile: vi.fn(),
+    uploadProfileImage: vi.fn(),
+    removeProfileImage: vi.fn(),
     exportPersonalData: vi.fn(),
     deleteAccount: vi.fn(),
     listOAuthConnections: vi.fn(),
@@ -43,6 +47,80 @@ describe("account use cases", () => {
       username: "Alice",
       email: "alice@example.com",
     })
+    expect(result.ok).toBe(true)
+  })
+
+  it("uploads valid profile image via gateway", async () => {
+    const blob = new Blob(["webp-bytes"], { type: "image/webp" })
+    const gateway = makeGateway({
+      uploadProfileImage: vi.fn().mockResolvedValue({
+        ok: true,
+        value: {
+          id: 1,
+          imageVersion: "abcdef0123456789",
+          imageUrl: "/core-api/users/1/image?v=abcdef0123456789",
+        },
+      }),
+    })
+
+    const useCase = createUploadProfileImageUseCase(gateway)
+    const result = await useCase.execute({
+      file: blob,
+      fileName: "profile-image.webp",
+    })
+
+    expect(gateway.uploadProfileImage).toHaveBeenCalledWith({
+      file: blob,
+      fileName: "profile-image.webp",
+    })
+    expect(result.ok).toBe(true)
+  })
+
+  it("rejects empty or invalid profile image blob before calling gateway", async () => {
+    const uploadSpy = vi.fn()
+    const gateway = makeGateway({ uploadProfileImage: uploadSpy })
+    const useCase = createUploadProfileImageUseCase(gateway)
+
+    const emptyResult = await useCase.execute({
+      file: new Blob([], { type: "image/webp" }),
+      fileName: "empty.webp",
+    })
+    expect(emptyResult.ok).toBe(false)
+    if (!emptyResult.ok) {
+      expect(emptyResult.error.kind).toBe("invalid_image_type")
+    }
+
+    const badTypeResult = await useCase.execute({
+      file: new Blob(["gif"], { type: "image/gif" }),
+      fileName: "bad.gif",
+    })
+    expect(badTypeResult.ok).toBe(false)
+    if (!badTypeResult.ok) {
+      expect(badTypeResult.error.kind).toBe("invalid_image_type")
+    }
+
+    const bigResult = await useCase.execute({
+      file: new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], {
+        type: "image/png",
+      }),
+      fileName: "big.png",
+    })
+    expect(bigResult.ok).toBe(false)
+    if (!bigResult.ok) {
+      expect(bigResult.error.kind).toBe("image_too_large")
+    }
+
+    expect(uploadSpy).not.toHaveBeenCalled()
+  })
+
+  it("removes profile image via gateway", async () => {
+    const removeSpy = vi.fn().mockResolvedValue({ ok: true, value: undefined })
+    const gateway = makeGateway({ removeProfileImage: removeSpy })
+
+    const useCase = createRemoveProfileImageUseCase(gateway)
+    const result = await useCase.execute()
+
+    expect(removeSpy).toHaveBeenCalledTimes(1)
     expect(result.ok).toBe(true)
   })
 

@@ -14,7 +14,12 @@ import {
   Trash2,
 } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
-import { authKeys, useUserContext } from "@/features/authentication"
+import {
+  authKeys,
+  generateUserInitials,
+  getUserDisplayName,
+  useUserContext,
+} from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import { useLocale } from "@/shared/i18n"
 import {
@@ -40,20 +45,40 @@ import {
   createDeleteAccountUseCase,
   createExportPersonalDataUseCase,
   createListOAuthConnectionsUseCase,
+  createRemoveProfileImageUseCase,
   createUpdateProfileUseCase,
+  createUploadProfileImageUseCase,
 } from "../../application/use-cases/account.use-cases"
 import {
   createUpdateProfileSchema,
   type UpdateProfileFormValues,
 } from "../../application/validation/update-profile.schema"
 import { httpAccountGateway } from "../../infrastructure/adapters/http-account-gateway"
+import {
+  ProfileImageField,
+  resolveProfileImageErrorMessage,
+} from "./ProfileImageField"
 
 const updateProfileUseCase = createUpdateProfileUseCase(httpAccountGateway)
+const uploadProfileImageUseCase =
+  createUploadProfileImageUseCase(httpAccountGateway)
+const removeProfileImageUseCase =
+  createRemoveProfileImageUseCase(httpAccountGateway)
 const exportPersonalDataUseCase =
   createExportPersonalDataUseCase(httpAccountGateway)
 const deleteAccountUseCase = createDeleteAccountUseCase(httpAccountGateway)
 const listOAuthConnectionsUseCase =
   createListOAuthConnectionsUseCase(httpAccountGateway)
+
+type PendingProfileImageState =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "upload"
+      readonly blob: Blob
+      readonly fileName: string
+      readonly previewUrl: string
+    }
+  | { readonly kind: "remove" }
 
 export function AccountSettingsView() {
   const userContext = useUserContext()
@@ -66,9 +91,28 @@ export function AccountSettingsView() {
     kind: "success" | "error"
     message: string
   } | null>(null)
+  const [pendingImage, setPendingImage] =
+    React.useState<PendingProfileImageState>({ kind: "none" })
+  const [imageError, setImageError] = React.useState<string | null>(null)
+  const [isSavingImage, setIsSavingImage] = React.useState(false)
   const [exportError, setExportError] = React.useState<string | null>(null)
   const [deleteError, setDeleteError] = React.useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+
+  const pendingPreviewUrlRef = React.useRef<string | null>(null)
+
+  React.useEffect(() => {
+    pendingPreviewUrlRef.current =
+      pendingImage.kind === "upload" ? pendingImage.previewUrl : null
+  }, [pendingImage])
+
+  React.useEffect(() => {
+    return () => {
+      if (pendingPreviewUrlRef.current) {
+        URL.revokeObjectURL(pendingPreviewUrlRef.current)
+      }
+    }
+  }, [])
 
   const schema = React.useMemo(() => createUpdateProfileSchema(), [])
 
@@ -88,10 +132,26 @@ export function AccountSettingsView() {
 
   const watchedUsername = useWatch({ control, name: "username" }) ?? ""
   const watchedEmail = useWatch({ control, name: "email" }) ?? ""
-  const isProfileUnchanged =
-    watchedUsername.trim() === (user?.username ?? "").trim() &&
-    watchedEmail.trim().toLowerCase() ===
+  const hasProfileFieldsChange =
+    watchedUsername.trim() !== (user?.username ?? "").trim() ||
+    watchedEmail.trim().toLowerCase() !==
       (user?.email ?? "").trim().toLowerCase()
+
+  const savedImageUrl =
+    typeof user?.imageUrl === "string" && user.imageUrl.trim() !== ""
+      ? user.imageUrl.trim()
+      : null
+  const displayedImageUrl =
+    pendingImage.kind === "upload"
+      ? pendingImage.previewUrl
+      : pendingImage.kind === "remove"
+        ? null
+        : savedImageUrl
+  const hasImageChange =
+    pendingImage.kind === "upload" ||
+    (pendingImage.kind === "remove" && savedImageUrl !== null)
+  const isProfileUnchanged = !hasProfileFieldsChange && !hasImageChange
+  const isProfileSaving = isSubmitting || isSavingImage
 
   React.useEffect(() => {
     if (user) {
@@ -151,26 +211,118 @@ export function AccountSettingsView() {
     },
   })
 
+  const handleStageImageUpload = (croppedBlob: Blob, fileName: string) => {
+    setProfileNotice(null)
+    setImageError(null)
+    if (pendingPreviewUrlRef.current) {
+      URL.revokeObjectURL(pendingPreviewUrlRef.current)
+    }
+    const previewUrl = URL.createObjectURL(croppedBlob)
+    setPendingImage({
+      kind: "upload",
+      blob: croppedBlob,
+      fileName,
+      previewUrl,
+    })
+  }
+
+  const handleStageImageRemove = () => {
+    setProfileNotice(null)
+    setImageError(null)
+    if (pendingPreviewUrlRef.current) {
+      URL.revokeObjectURL(pendingPreviewUrlRef.current)
+      pendingPreviewUrlRef.current = null
+    }
+    if (savedImageUrl !== null) {
+      setPendingImage({ kind: "remove" })
+    } else {
+      setPendingImage({ kind: "none" })
+    }
+  }
+
   const onProfileSubmit = async (values: UpdateProfileFormValues) => {
     setProfileNotice(null)
-    const result = await updateProfileUseCase.execute({
-      username: values.username,
-      email: values.email,
-      locale,
-    })
+    setImageError(null)
 
-    if (!result.ok) {
-      setProfileNotice({
-        kind: "error",
-        message: result.error.message || m.account_profile_error(),
+    let emailChanged = false
+    let completedUploadPreviewUrl: string | null = null
+    let shouldClearPendingImage = false
+
+    if (hasProfileFieldsChange) {
+      const result = await updateProfileUseCase.execute({
+        username: values.username,
+        email: values.email,
+        locale,
       })
-      return
+
+      if (!result.ok) {
+        setProfileNotice({
+          kind: "error",
+          message: result.error.message || m.account_profile_error(),
+        })
+        return
+      }
+
+      emailChanged = result.value.emailChanged
+    }
+
+    if (pendingImage.kind === "upload") {
+      setIsSavingImage(true)
+      try {
+        const uploadResult = await uploadProfileImageUseCase.execute({
+          file: pendingImage.blob,
+          fileName: pendingImage.fileName,
+        })
+
+        if (!uploadResult.ok) {
+          if (hasProfileFieldsChange) {
+            await queryClient.invalidateQueries({
+              queryKey: authKeys.currentUser(),
+            })
+          }
+          setImageError(resolveProfileImageErrorMessage(uploadResult.error))
+          return
+        }
+
+        completedUploadPreviewUrl = pendingImage.previewUrl
+        shouldClearPendingImage = true
+      } finally {
+        setIsSavingImage(false)
+      }
+    } else if (pendingImage.kind === "remove" && savedImageUrl !== null) {
+      setIsSavingImage(true)
+      try {
+        const removeResult = await removeProfileImageUseCase.execute()
+        if (!removeResult.ok) {
+          if (hasProfileFieldsChange) {
+            await queryClient.invalidateQueries({
+              queryKey: authKeys.currentUser(),
+            })
+          }
+          setImageError(
+            removeResult.error.kind === "too_many_requests"
+              ? m.account_profile_image_rate_limited()
+              : m.account_profile_image_error()
+          )
+          return
+        }
+
+        shouldClearPendingImage = true
+      } finally {
+        setIsSavingImage(false)
+      }
     }
 
     await queryClient.invalidateQueries({ queryKey: authKeys.currentUser() })
+    if (shouldClearPendingImage) {
+      setPendingImage({ kind: "none" })
+    }
+    if (completedUploadPreviewUrl) {
+      URL.revokeObjectURL(completedUploadPreviewUrl)
+    }
     setProfileNotice({
       kind: "success",
-      message: result.value.emailChanged
+      message: emailChanged
         ? m.account_profile_email_changed()
         : m.account_profile_saved(),
     })
@@ -236,7 +388,7 @@ export function AccountSettingsView() {
               </Label>
               <Input
                 id="account-username"
-                disabled={isSubmitting}
+                disabled={isProfileSaving}
                 aria-invalid={Boolean(errors.username)}
                 {...register("username")}
               />
@@ -254,7 +406,7 @@ export function AccountSettingsView() {
               <Input
                 id="account-email"
                 type="email"
-                disabled={isSubmitting}
+                disabled={isProfileSaving}
                 aria-invalid={Boolean(errors.email)}
                 {...register("email")}
               />
@@ -264,20 +416,31 @@ export function AccountSettingsView() {
                 </p>
               )}
             </div>
+
+            <ProfileImageField
+              initials={generateUserInitials(user)}
+              displayName={getUserDisplayName(user)}
+              imageUrl={displayedImageUrl}
+              disabled={isProfileSaving}
+              errorMessage={imageError}
+              onErrorChange={setImageError}
+              onStageUpload={handleStageImageUpload}
+              onStageRemove={handleStageImageRemove}
+            />
           </CardContent>
           <CardFooter>
             <Button
               type="submit"
-              disabled={isSubmitting || isProfileUnchanged}
+              disabled={isProfileSaving || isProfileUnchanged}
               className="w-full sm:w-auto"
             >
-              {isSubmitting && (
+              {isProfileSaving && (
                 <Loader2
                   className="mr-2 size-4 animate-spin"
                   aria-hidden="true"
                 />
               )}
-              {isSubmitting
+              {isProfileSaving
                 ? m.account_profile_saving()
                 : m.account_profile_save()}
             </Button>

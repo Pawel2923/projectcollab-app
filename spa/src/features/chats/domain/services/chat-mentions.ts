@@ -80,7 +80,7 @@ function buildMentionUsers(chat: Chat | null): readonly ChatMentionUser[] {
 
   const byId = new Map<number, ChatMentionUser>()
   for (const chatMember of chat.chatMembers) {
-    const { id, email, username } = chatMember.member
+    const { id, email, username, imageUrl } = chatMember.member
     if (byId.has(id)) {
       continue
     }
@@ -98,6 +98,7 @@ function buildMentionUsers(chat: Chat | null): readonly ChatMentionUser[] {
         email,
         username: trimmedUsername,
         handle,
+        ...(imageUrl !== undefined ? { imageUrl } : {}),
       })
     )
   }

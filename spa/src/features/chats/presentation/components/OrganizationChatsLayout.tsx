@@ -78,6 +78,7 @@ export function OrganizationChatsLayout({
         userIri: `/core-api/users/${member.member.id}`,
         email: member.member.email,
         username: member.member.username,
+        imageUrl: member.member.imageUrl ?? null,
       }))
   }, [membersQuery.data])
 

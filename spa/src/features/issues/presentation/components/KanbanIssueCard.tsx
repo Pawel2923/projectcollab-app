@@ -111,6 +111,7 @@ export function KanbanIssueCardContent({
                       <span>
                         <AppAvatar
                           initials={generateUserInitials(assignee)}
+                          src={assignee.imageUrl ?? null}
                           size="small"
                           ariaLabel={label}
                         />

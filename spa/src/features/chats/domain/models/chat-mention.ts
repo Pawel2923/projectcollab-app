@@ -9,6 +9,7 @@ export interface ChatMentionUser {
   readonly email: string
   readonly username?: string
   readonly handle: string
+  readonly imageUrl?: string | null
 }
 
 export interface ChatMentionProject {

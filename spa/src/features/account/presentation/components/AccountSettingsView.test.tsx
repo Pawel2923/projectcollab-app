@@ -70,7 +70,49 @@ describe("AccountSettingsView", () => {
     expect(html).toContain('href="/policy/terms"')
     expect(html).toContain('href="/policy/cookies"')
     expect(html).toContain('href="/policy/accessibility"')
+    expect(html).toContain('data-testid="profile-image-dropzone"')
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/)
+  })
+
+  it("renders the profile image preview and remove button inside the Profile card form when user has an image", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <UserContext.Provider
+            value={{
+              ...userContextValue,
+              user: {
+                ...userContextValue.user!,
+                imageVersion: "abc123",
+                imageUrl: "/core-api/users/1/image?v=abc123",
+              },
+            }}
+          >
+            <AccountSettingsView />
+          </UserContext.Provider>
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+
+    const formStart = html.indexOf("<form")
+    const formEnd = html.indexOf("</form>")
+    const usernameIndex = html.indexOf('id="account-username"')
+    const emailIndex = html.indexOf('id="account-email"')
+    const dropzoneIndex = html.indexOf('data-testid="profile-image-dropzone"')
+    const imageIndex = html.indexOf('src="/core-api/users/1/image?v=abc123"')
+
+    expect(formStart).toBeGreaterThan(-1)
+    expect(usernameIndex).toBeGreaterThan(formStart)
+    expect(emailIndex).toBeGreaterThan(usernameIndex)
+    expect(dropzoneIndex).toBeGreaterThan(emailIndex)
+    expect(imageIndex).toBeGreaterThan(emailIndex)
+    expect(imageIndex).toBeLessThan(formEnd)
+    expect(dropzoneIndex).toBeLessThan(formEnd)
+    expect(html).toContain("Remove image")
   })
 
   it("renders Ustawienia konta without RODO or article references in Polish", async () => {

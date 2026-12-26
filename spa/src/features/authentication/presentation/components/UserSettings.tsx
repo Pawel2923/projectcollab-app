@@ -39,6 +39,7 @@ export function UserSettings({
       {triggerMessage && <span>{triggerMessage}</span>}
       <AppAvatar
         initials={generateUserInitials(userCtx?.user || null)}
+        src={userCtx?.user?.imageUrl ?? null}
         size="medium"
         ariaLabel={m.user_settings_avatar_aria_label({
           email: userCtx?.user?.email ?? "",

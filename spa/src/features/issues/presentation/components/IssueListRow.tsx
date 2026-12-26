@@ -93,6 +93,7 @@ export function IssueListDragOverlayRow({
               <AppAvatar
                 key={assignee.iri || assignee.email}
                 initials={generateUserInitials(assignee)}
+                src={assignee.imageUrl ?? null}
                 size="small"
                 ariaLabel={getUserDisplayName(assignee)}
               />
@@ -400,6 +401,7 @@ export function IssueListRow({
                       <span>
                         <AppAvatar
                           initials={generateUserInitials(assignee)}
+                          src={assignee.imageUrl ?? null}
                           size="small"
                           ariaLabel={label}
                         />

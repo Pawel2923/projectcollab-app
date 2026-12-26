@@ -8,6 +8,8 @@ export interface ChatUserSummary {
   readonly id: number
   readonly email: string
   readonly username?: string
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface ChatMember {
@@ -40,6 +42,7 @@ export interface ChatParticipantCandidate {
   readonly userIri: string
   readonly email: string
   readonly username?: string
+  readonly imageUrl?: string | null
 }
 
 export interface CreateDirectChatOutcome {

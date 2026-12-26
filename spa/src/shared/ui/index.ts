@@ -135,3 +135,7 @@ export {
   AccordionItem,
   AccordionTrigger,
 } from "./accordion"
+export {
+  SquareImageCropDialog,
+  type SquareImageCropDialogProps,
+} from "./square-image-crop-dialog"

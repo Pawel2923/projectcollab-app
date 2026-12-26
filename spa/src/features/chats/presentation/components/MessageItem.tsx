@@ -121,6 +121,7 @@ export function MessageItem({
           {showAvatar && sender && (
             <AppAvatar
               initials={generateUserInitials(sender)}
+              src={sender.imageUrl ?? null}
               size="small"
               ariaLabel={senderDisplayName}
             />
