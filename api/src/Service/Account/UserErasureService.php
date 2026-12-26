@@ -20,6 +20,7 @@ final readonly class UserErasureService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $passwordHasher,
+        private ?ProfileImageStorage $profileImageStorage = null,
     ) {
     }
 
@@ -31,6 +32,7 @@ final readonly class UserErasureService
     public function erase(User $user): void
     {
         $originalEmail = $user->getEmail();
+        $previousImagePath = $user->getImagePath();
 
         $this->entityManager->wrapInTransaction(function () use ($user, $originalEmail): void {
             if (is_string($originalEmail) && $originalEmail !== '') {
@@ -81,7 +83,11 @@ final readonly class UserErasureService
             $user->setPlainPassword(null);
             $user->setRoles(['ROLE_DELETED']);
             $user->setIsVerified(false);
+            $user->setImagePath(null);
+            $user->setImageVersion(null);
             $user->setDeletedAt(UtcDateTime::now());
         });
+
+        $this->profileImageStorage?->deleteNonBlocking($previousImagePath, $user->getId());
     }
 }

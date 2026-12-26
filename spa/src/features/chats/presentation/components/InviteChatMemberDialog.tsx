@@ -157,6 +157,7 @@ export function InviteChatMemberDialog({
                   >
                     <AppAvatar
                       initials={generateUserInitials(candidate)}
+                      src={candidate.imageUrl ?? null}
                       size="small"
                       ariaLabel={displayName}
                     />

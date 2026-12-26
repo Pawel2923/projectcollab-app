@@ -45,6 +45,8 @@ export interface ProjectMemberUser {
   readonly id: number
   readonly email: string
   readonly username?: string
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface ProjectMemberCandidate {
@@ -52,6 +54,7 @@ export interface ProjectMemberCandidate {
   readonly email: string
   readonly username?: string
   readonly isBlocked: boolean
+  readonly imageUrl?: string | null
 }
 
 export interface ProjectMember {

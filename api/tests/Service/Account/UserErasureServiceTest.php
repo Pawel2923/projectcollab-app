@@ -10,10 +10,12 @@ use App\Entity\RefreshToken;
 use App\Entity\ResetPasswordRequest;
 use App\Entity\User;
 use App\Entity\UserOAuth;
+use App\Service\Account\ProfileImageStorage;
 use App\Service\Account\UserErasureService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class UserErasureServiceTest extends TestCase
@@ -81,5 +83,49 @@ final class UserErasureServiceTest extends TestCase
         self::assertContains($chatMember, $removedEntities);
         self::assertContains($projectMember, $removedEntities);
         self::assertContains($orgMember, $removedEntities);
+    }
+
+    public function testEraseClearsAndDeletesProfileImageFile(): void
+    {
+        $tempDir = sys_get_temp_dir() . '/user_erasure_profile_img_' . bin2hex(random_bytes(6));
+        mkdir($tempDir, 0750, true);
+
+        try {
+            $storage = new ProfileImageStorage($tempDir, $this->createStub(LoggerInterface::class));
+            $storedFilename = $storage->store(15, 'webp-bytes');
+
+            $user = new User();
+            $idProp = new \ReflectionProperty(User::class, 'id');
+            $idProp->setValue($user, 15);
+            $user->setEmail('alice@example.com');
+            $user->setUsername('Alice');
+            $user->setImagePath($storedFilename);
+            $user->setImageVersion('abcdef0123456789');
+
+            $em = $this->createStub(EntityManagerInterface::class);
+            $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $fn) => $fn($em));
+            $em->method('getRepository')->willReturnCallback(function () {
+                $repo = $this->createStub(EntityRepository::class);
+                $repo->method('findBy')->willReturn([]);
+                return $repo;
+            });
+
+            $hasher = $this->createStub(UserPasswordHasherInterface::class);
+            $hasher->method('hashPassword')->willReturn('hashed-random-password');
+
+            $service = new UserErasureService($em, $hasher, $storage);
+            $service->erase($user);
+
+            self::assertNull($user->getImagePath());
+            self::assertNull($user->getImageVersion());
+            self::assertNull($storage->resolveAbsolutePath($storedFilename));
+        } finally {
+            if (is_dir($tempDir)) {
+                foreach (glob($tempDir . '/*') ?: [] as $file) {
+                    @unlink($file);
+                }
+                @rmdir($tempDir);
+            }
+        }
     }
 }

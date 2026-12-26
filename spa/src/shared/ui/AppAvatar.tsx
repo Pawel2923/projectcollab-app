@@ -1,5 +1,5 @@
-import type { ReactNode } from "react"
-import { PrimitiveAvatar, AvatarFallback, AvatarImage } from "@/shared/ui"
+import * as React from "react"
+import { PrimitiveAvatar, AvatarFallback } from "@/shared/ui"
 import { cn } from "@/shared/lib/utils"
 
 interface AvatarBaseProps {
@@ -8,12 +8,12 @@ interface AvatarBaseProps {
   ariaHidden?: boolean
   isCircle?: boolean
   className?: string
-  src?: string
+  src?: string | null
   onClick?: () => void
 }
 
 export type AvatarProps = AvatarBaseProps &
-  ({ initials: string; icon?: never } | { icon: ReactNode; initials?: never })
+  ({ initials: string; icon?: never } | { icon: React.ReactNode; initials?: never })
 
 export function AppAvatar({
   initials,
@@ -26,6 +26,8 @@ export function AppAvatar({
   src,
   onClick,
 }: AvatarProps) {
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
+
   const primitiveSize =
     size === "small" ? "sm" : size === "large" ? "lg" : "default"
 
@@ -48,24 +50,36 @@ export function AppAvatar({
   const resolvedAriaLabel =
     ariaLabel || (initials ? `Avatar ${initials}` : "Avatar")
 
+  const trimmedUrl =
+    typeof src === "string" && src.trim() !== "" ? src.trim() : null
+  const showImage = trimmedUrl !== null && failedUrl !== trimmedUrl
+
   return (
     <PrimitiveAvatar
       size={primitiveSize}
       className={cn(sizeClass, rounding, afterRounding, className)}
       onClick={onClick}
     >
-      <AvatarImage src={src} alt={resolvedAriaLabel} className={rounding} />
-      <AvatarFallback
-        className={cn(
-          "flex items-center justify-center bg-primary font-medium text-primary-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
-          iconSizeClass,
-          rounding
-        )}
-        aria-label={resolvedAriaLabel}
-        aria-hidden={ariaHidden}
-      >
-        {icon ?? initials}
-      </AvatarFallback>
+      {showImage ? (
+        <img
+          src={trimmedUrl}
+          alt={resolvedAriaLabel}
+          className={cn("aspect-square size-full object-cover", rounding)}
+          onError={() => setFailedUrl(trimmedUrl)}
+        />
+      ) : (
+        <AvatarFallback
+          className={cn(
+            "flex items-center justify-center bg-primary font-medium text-primary-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
+            iconSizeClass,
+            rounding
+          )}
+          aria-label={resolvedAriaLabel}
+          aria-hidden={ariaHidden}
+        >
+          {icon ?? initials}
+        </AvatarFallback>
+      )}
     </PrimitiveAvatar>
   )
 }

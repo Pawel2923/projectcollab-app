@@ -9,6 +9,8 @@ export interface IssueUserSummary {
   readonly iri: string
   readonly email: string
   readonly username?: string
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface IssueStatus {

@@ -11,6 +11,10 @@ export class UserMapper {
       username: dto.username,
       registeredAt: asOptionalUtcIsoString(dto.registeredAt),
       isVerified: dto.isVerified,
+      ...(dto.imageVersion !== undefined
+        ? { imageVersion: dto.imageVersion }
+        : {}),
+      ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl } : {}),
     }
   }
 
