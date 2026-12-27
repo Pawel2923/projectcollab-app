@@ -139,3 +139,10 @@ export {
   SquareImageCropDialog,
   type SquareImageCropDialogProps,
 } from "./square-image-crop-dialog"
+export {
+  RolePermissionsTip,
+  RolePermissionsOverviewTip,
+  type RoleTipEntry,
+  type RolePermissionsTipProps,
+  type RolePermissionsOverviewTipProps,
+} from "./role-permissions-tip"

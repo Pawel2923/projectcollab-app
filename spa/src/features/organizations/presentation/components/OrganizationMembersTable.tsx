@@ -8,6 +8,8 @@ import {
   Button,
   Checkbox,
   FormattedDateTime,
+  RolePermissionsOverviewTip,
+  RolePermissionsTip,
   Select,
   SelectContent,
   SelectItem,
@@ -31,6 +33,10 @@ import {
   getAssignableOrganizationRoles,
   getSelectableOrganizationMembers,
 } from "../../domain/services/organization-permissions"
+import {
+  getOrganizationRoleTip,
+  getOrganizationRoleTipsOverview,
+} from "../organization-role-tips"
 
 export interface OrganizationMembersTableProps {
   readonly members: readonly OrganizationMember[]
@@ -85,6 +91,8 @@ export function OrganizationMembersTable({
   )
 
   const assignableRoles = getAssignableOrganizationRoles()
+  const roleTipsOverview = getOrganizationRoleTipsOverview()
+  const bulkRoleTip = bulkRole ? getOrganizationRoleTip(bulkRole) : null
   const selectableMembers = React.useMemo(
     () =>
       readOnly ? [] : getSelectableOrganizationMembers(members, currentUserId),
@@ -214,6 +222,19 @@ export function OrganizationMembersTable({
               ))}
             </SelectContent>
           </Select>
+          {bulkRoleTip && (
+            <RolePermissionsTip
+              tip={bulkRoleTip}
+              heading={m.role_tips_permissions_heading({
+                role: bulkRoleTip.label,
+              })}
+              inheritedHeading={m.role_tips_inherited_heading()}
+              triggerAriaLabel={m.role_tips_info_aria_label({
+                role: bulkRoleTip.label,
+              })}
+              side="bottom"
+            />
+          )}
           <Button
             type="button"
             size="sm"
@@ -253,7 +274,18 @@ export function OrganizationMembersTable({
             )}
             <TableHead>{m.org_members_table_col_member()}</TableHead>
             <TableHead>{m.org_members_table_col_email()}</TableHead>
-            <TableHead>{m.org_members_table_col_role()}</TableHead>
+            <TableHead>
+              <div className="flex items-center gap-1">
+                <span>{m.org_members_table_col_role()}</span>
+                <RolePermissionsOverviewTip
+                  title={m.org_members_role_tips_overview_title()}
+                  description={m.org_members_role_tips_overview_description()}
+                  inheritedHeading={m.role_tips_inherited_heading()}
+                  triggerAriaLabel={m.org_members_role_tips_overview_aria_label()}
+                  roles={roleTipsOverview}
+                />
+              </div>
+            </TableHead>
             <TableHead>{m.org_members_table_col_joined()}</TableHead>
             {!readOnly && (
               <TableHead className="w-14">
@@ -275,6 +307,7 @@ export function OrganizationMembersTable({
               !readOnly && canRemoveOrganizationMember(entry, currentUserId)
             const isUpdating = updatingIds.has(entry.id)
             const initials = generateUserInitials(entry.member)
+            const roleTip = getOrganizationRoleTip(entry.role)
 
             return (
               <TableRow
@@ -333,35 +366,61 @@ export function OrganizationMembersTable({
                       </span>
                     </div>
                   ) : !canEditRole ? (
-                    <Badge variant="secondary">
-                      {formatRoleLabel(entry.role)}
-                    </Badge>
-                  ) : (
-                    <Select<OrganizationRoleValue>
-                      value={entry.role ?? "MEMBER"}
-                      onValueChange={(nextRole) => {
-                        if (nextRole && nextRole !== entry.role) {
-                          void handleSingleRoleChange(entry.id, nextRole)
-                        }
-                      }}
-                      disabled={isUpdating}
-                    >
-                      <SelectTrigger
-                        aria-label={m.org_members_role_select_aria_label({
-                          member: displayName,
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="secondary">
+                        {formatRoleLabel(entry.role)}
+                      </Badge>
+                      <RolePermissionsTip
+                        tip={roleTip}
+                        heading={m.role_tips_permissions_heading({
+                          role: roleTip.label,
                         })}
-                        className="w-36"
+                        inheritedHeading={m.role_tips_inherited_heading()}
+                        triggerAriaLabel={m.role_tips_info_aria_label({
+                          role: roleTip.label,
+                        })}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <Select<OrganizationRoleValue>
+                        value={entry.role ?? "MEMBER"}
+                        onValueChange={(nextRole) => {
+                          if (nextRole && nextRole !== entry.role) {
+                            void handleSingleRoleChange(entry.id, nextRole)
+                          }
+                        }}
+                        disabled={isUpdating}
                       >
-                        <SelectValue>{formatRoleLabel(entry.role)}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {assignableRoles.map((roleOption) => (
-                          <SelectItem key={roleOption} value={roleOption}>
-                            {formatRoleLabel(roleOption)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <SelectTrigger
+                          aria-label={m.org_members_role_select_aria_label({
+                            member: displayName,
+                          })}
+                          className="w-36"
+                        >
+                          <SelectValue>
+                            {formatRoleLabel(entry.role)}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {assignableRoles.map((roleOption) => (
+                            <SelectItem key={roleOption} value={roleOption}>
+                              {formatRoleLabel(roleOption)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <RolePermissionsTip
+                        tip={roleTip}
+                        heading={m.role_tips_permissions_heading({
+                          role: roleTip.label,
+                        })}
+                        inheritedHeading={m.role_tips_inherited_heading()}
+                        triggerAriaLabel={m.role_tips_info_aria_label({
+                          role: roleTip.label,
+                        })}
+                      />
+                    </div>
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
