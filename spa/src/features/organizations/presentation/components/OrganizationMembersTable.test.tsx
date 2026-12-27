@@ -125,4 +125,44 @@ describe("OrganizationMembersTable", () => {
     expect(html).toContain("bg-primary")
     expect(html).toContain("text-primary-foreground")
   })
+
+  it("renders role overview tip in the header and per-row role permission tips in both manager and read-only modes", () => {
+    const managerHtml = renderToString(
+      <OrganizationMembersTable
+        members={MEMBERS}
+        currentUserId={42}
+        onRoleChange={vi.fn(async () => {})}
+        onBulkRoleChange={vi.fn(async () => {})}
+        onRequestRemoveMember={vi.fn()}
+      />
+    )
+
+    expect(managerHtml).toContain(m.org_members_role_tips_overview_aria_label())
+    expect(managerHtml).toContain(
+      m.role_tips_info_aria_label({ role: m.org_members_role_creator() })
+    )
+    expect(managerHtml).toContain(
+      m.role_tips_info_aria_label({ role: m.org_members_role_admin() })
+    )
+    expect(managerHtml).toContain(
+      m.role_tips_info_aria_label({ role: m.org_members_role_member() })
+    )
+
+    const readOnlyHtml = renderToString(
+      <OrganizationMembersTable members={MEMBERS} currentUserId={99} readOnly />
+    )
+
+    expect(readOnlyHtml).toContain(
+      m.org_members_role_tips_overview_aria_label()
+    )
+    expect(readOnlyHtml).toContain(
+      m.role_tips_info_aria_label({ role: m.org_members_role_creator() })
+    )
+    expect(readOnlyHtml).toContain(
+      m.role_tips_info_aria_label({ role: m.org_members_role_admin() })
+    )
+    expect(readOnlyHtml).toContain(
+      m.role_tips_info_aria_label({ role: m.org_members_role_member() })
+    )
+  })
 })
