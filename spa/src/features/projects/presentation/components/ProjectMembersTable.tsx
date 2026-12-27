@@ -7,6 +7,8 @@ import {
   Badge,
   Button,
   FormattedDateTime,
+  RolePermissionsOverviewTip,
+  RolePermissionsTip,
   Select,
   SelectContent,
   SelectItem,
@@ -31,11 +33,16 @@ import {
   canRemoveProjectMember,
 } from "../../domain/services/project-permissions"
 import { formatProjectRoleLabel } from "../project-role-labels"
+import {
+  getProjectRoleTip,
+  getProjectRoleTipsOverview,
+} from "../project-role-tips"
 
 export interface ProjectMembersTableProps {
   readonly members: readonly ProjectMember[]
   readonly currentUserId: number
   readonly canEditRoles?: boolean
+  readonly canChangeProductOwner?: boolean
   readonly canRemoveMembers: boolean
   readonly onRoleChange: (
     memberId: number,
@@ -58,6 +65,7 @@ export function ProjectMembersTable({
   members,
   currentUserId,
   canEditRoles = true,
+  canChangeProductOwner = true,
   canRemoveMembers,
   onRoleChange,
   onRequestRemoveMember,
@@ -67,6 +75,7 @@ export function ProjectMembersTable({
   )
   const [updateError, setUpdateError] = React.useState(false)
   const [updateSuccess, setUpdateSuccess] = React.useState(false)
+  const roleTipsOverview = getProjectRoleTipsOverview()
 
   const handleRoleChange = async (
     memberId: number,
@@ -121,7 +130,18 @@ export function ProjectMembersTable({
           <TableRow>
             <TableHead>{m.project_settings_members_col_member()}</TableHead>
             <TableHead>{m.project_settings_members_col_email()}</TableHead>
-            <TableHead>{m.project_settings_members_col_role()}</TableHead>
+            <TableHead>
+              <div className="flex items-center gap-1">
+                <span>{m.project_settings_members_col_role()}</span>
+                <RolePermissionsOverviewTip
+                  title={m.project_settings_role_tips_overview_title()}
+                  description={m.project_settings_role_tips_overview_description()}
+                  inheritedHeading={m.role_tips_inherited_heading()}
+                  triggerAriaLabel={m.project_settings_role_tips_overview_aria_label()}
+                  roles={roleTipsOverview}
+                />
+              </div>
+            </TableHead>
             <TableHead>{m.project_settings_members_col_joined()}</TableHead>
             {canRemoveMembers && <TableHead className="w-12" />}
           </TableRow>
@@ -133,7 +153,8 @@ export function ProjectMembersTable({
             const canEditRole = canChangeProjectMemberRole(
               member,
               currentUserId,
-              canEditRoles
+              canEditRoles,
+              canChangeProductOwner
             )
             const canRemove = canRemoveProjectMember(
               member,
@@ -144,6 +165,7 @@ export function ProjectMembersTable({
             const assignableRole = isAssignableProjectRole(member.role)
               ? member.role
               : null
+            const roleTip = getProjectRoleTip(member.role)
 
             return (
               <TableRow key={member.id}>
@@ -178,35 +200,63 @@ export function ProjectMembersTable({
                       {formatProjectRoleLabel(member.role)}
                     </span>
                   ) : !canEditRole ? (
-                    <Badge variant="secondary">
-                      {formatProjectRoleLabel(member.role)}
-                    </Badge>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="secondary">
+                        {formatProjectRoleLabel(member.role)}
+                      </Badge>
+                      {roleTip && (
+                        <RolePermissionsTip
+                          tip={roleTip}
+                          heading={m.role_tips_permissions_heading({
+                            role: roleTip.label,
+                          })}
+                          inheritedHeading={m.role_tips_inherited_heading()}
+                          triggerAriaLabel={m.role_tips_info_aria_label({
+                            role: roleTip.label,
+                          })}
+                        />
+                      )}
+                    </div>
                   ) : (
-                    <Select<ProjectAssignableRole>
-                      value={assignableRole}
-                      onValueChange={(role) => {
-                        if (role && role !== member.role) {
-                          void handleRoleChange(member.id, role)
-                        }
-                      }}
-                      disabled={isUpdating}
-                    >
-                      <SelectTrigger
-                        aria-label={`${m.project_settings_members_col_role()}: ${name}`}
-                        className="w-48"
+                    <div className="flex items-center gap-1.5">
+                      <Select<ProjectAssignableRole>
+                        value={assignableRole}
+                        onValueChange={(role) => {
+                          if (role && role !== member.role) {
+                            void handleRoleChange(member.id, role)
+                          }
+                        }}
+                        disabled={isUpdating}
                       >
-                        <SelectValue>
-                          {formatProjectRoleLabel(member.role)}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PROJECT_ASSIGNABLE_ROLES.map((role) => (
-                          <SelectItem key={role} value={role}>
-                            {formatProjectRoleLabel(role)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <SelectTrigger
+                          aria-label={`${m.project_settings_members_col_role()}: ${name}`}
+                          className="w-48"
+                        >
+                          <SelectValue>
+                            {formatProjectRoleLabel(member.role)}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PROJECT_ASSIGNABLE_ROLES.map((role) => (
+                            <SelectItem key={role} value={role}>
+                              {formatProjectRoleLabel(role)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {roleTip && (
+                        <RolePermissionsTip
+                          tip={roleTip}
+                          heading={m.role_tips_permissions_heading({
+                            role: roleTip.label,
+                          })}
+                          inheritedHeading={m.role_tips_inherited_heading()}
+                          triggerAriaLabel={m.role_tips_info_aria_label({
+                            role: roleTip.label,
+                          })}
+                        />
+                      )}
+                    </div>
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">

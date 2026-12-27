@@ -36,7 +36,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Post(denormalizationContext: ['groups' => ['project:create']], processor: ProjectProcessor::class),
         new Patch(
             denormalizationContext: ['groups' => ['project:update']],
-            security: "is_granted('PROJECT_EDIT', object)",
+            security: "is_granted('PROJECT_ADMIN', object)",
             processor: ProjectUpdateProcessor::class,
         ),
     ],

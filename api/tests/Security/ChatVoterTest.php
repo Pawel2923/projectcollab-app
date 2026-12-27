@@ -94,6 +94,55 @@ final class ChatVoterTest extends TestCase
         }
     }
 
+    public function testChatEditAndDeleteAreRestrictedToGroupChats(): void
+    {
+        $voter = $this->createVoter();
+
+        foreach (['CREATOR', 'ADMIN'] as $roleValue) {
+            [$chat, $user] = $this->createChatWithMemberRole(Chat::TYPE_GROUP, $roleValue);
+            self::assertSame(
+                VoterInterface::ACCESS_GRANTED,
+                $voter->vote($this->createToken($user), $chat, [ChatVoter::EDIT]),
+                sprintf('Expected group chat %s to be granted CHAT_EDIT', $roleValue)
+            );
+        }
+
+        foreach (['MODERATOR', 'MEMBER'] as $roleValue) {
+            [$chat, $user] = $this->createChatWithMemberRole(Chat::TYPE_GROUP, $roleValue);
+            self::assertSame(
+                VoterInterface::ACCESS_DENIED,
+                $voter->vote($this->createToken($user), $chat, [ChatVoter::EDIT]),
+                sprintf('Expected group chat %s to be denied CHAT_EDIT', $roleValue)
+            );
+        }
+
+        [$groupChatCreator, $creator] = $this->createChatWithMemberRole(Chat::TYPE_GROUP, 'CREATOR');
+        self::assertSame(
+            VoterInterface::ACCESS_GRANTED,
+            $voter->vote($this->createToken($creator), $groupChatCreator, [ChatVoter::DELETE])
+        );
+
+        [$groupChatAdmin, $admin] = $this->createChatWithMemberRole(Chat::TYPE_GROUP, 'ADMIN');
+        self::assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $voter->vote($this->createToken($admin), $groupChatAdmin, [ChatVoter::DELETE])
+        );
+
+        foreach ([Chat::TYPE_GENERAL, Chat::TYPE_DIRECT] as $type) {
+            [$chat, $user] = $this->createChatWithMemberRole($type, 'CREATOR');
+            self::assertSame(
+                VoterInterface::ACCESS_DENIED,
+                $voter->vote($this->createToken($user), $chat, [ChatVoter::EDIT]),
+                sprintf('Expected %s chat to deny CHAT_EDIT even for CREATOR', $type)
+            );
+            self::assertSame(
+                VoterInterface::ACCESS_DENIED,
+                $voter->vote($this->createToken($user), $chat, [ChatVoter::DELETE]),
+                sprintf('Expected %s chat to deny CHAT_DELETE even for CREATOR', $type)
+            );
+        }
+    }
+
     private function createVoter(): ChatVoter
     {
         $chatRoleRepository = $this->createStub(ChatRoleRepository::class);

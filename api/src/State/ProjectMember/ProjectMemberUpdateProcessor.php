@@ -53,8 +53,8 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Project member has no associated project');
         }
 
-        // Check if current user has permission to edit project members
-        if (!$this->security->isGranted('PROJECT_EDIT', $project)) {
+        // Check if current user has permission to administer project members
+        if (!$this->security->isGranted('PROJECT_ADMIN', $project)) {
             $this->logger->warning('ProjectMemberUpdateProcessor: User does not have permission to edit project members', [
                 'userId' => $currentUser->getId(),
                 'projectId' => $project->getId(),
@@ -88,17 +88,13 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
 
         if ($originalRole?->getValue() === 'PRODUCT_OWNER' && $newRole?->getValue() !== 'PRODUCT_OWNER') {
             $organization = $project->getOrganization();
-            if ($organization) {
-                $orgRole = $this->organizationAssociationChecker->getRoleFromEntity($currentUser->getId(), $organization);
-
-                if ($orgRole?->getValue() !== 'ADMIN' && $orgRole?->getValue() !== 'CREATOR') {
-                    $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade PRODUCT_OWNER without org admin permissions', [
-                        'userId' => $currentUser->getId(),
-                        'projectId' => $project->getId(),
-                        'organizationId' => $organization->getId(),
-                    ]);
-                    throw new AccessDeniedHttpException('Only organization administrators can change PRODUCT_OWNER role');
-                }
+            if ($organization && !$this->security->isGranted('ORGANIZATION_ADMIN', $organization)) {
+                $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade PRODUCT_OWNER without org admin permissions', [
+                    'userId' => $currentUser->getId(),
+                    'projectId' => $project->getId(),
+                    'organizationId' => $organization->getId(),
+                ]);
+                throw new AccessDeniedHttpException('Only organization administrators can change PRODUCT_OWNER role');
             }
         }
 

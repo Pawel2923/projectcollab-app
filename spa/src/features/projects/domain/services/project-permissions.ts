@@ -4,11 +4,19 @@ import type {
   ProjectRoleValue,
 } from "../models/project"
 
-const MANAGE_PROJECT_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
+const PROJECT_ADMIN_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
+  "CREATOR",
+  "ADMIN",
+  "PRODUCT_OWNER",
+])
+
+const EDIT_PROJECT_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
   "CREATOR",
   "ADMIN",
   "PRODUCT_OWNER",
   "SCRUM_MASTER",
+  "DEVELOPER",
+  "EDITOR",
 ])
 
 export interface CanManageProjectParams {
@@ -18,46 +26,15 @@ export interface CanManageProjectParams {
   readonly canManageOrganization?: boolean
 }
 
-export function canManageProject({
-  projectMembers,
-  currentUserId,
-  currentUserRoles = [],
-  canManageOrganization = false,
-}: CanManageProjectParams): boolean {
-  if (currentUserRoles.includes("ROLE_ADMIN")) {
-    return true
-  }
-
-  if (canManageOrganization) {
-    return true
-  }
-
-  if (typeof currentUserId !== "number") {
-    return false
-  }
-
-  const membership = projectMembers.find(
-    (entry) => entry.member.id === currentUserId
-  )
-  if (!membership || membership.isBlocked || membership.role === null) {
-    return false
-  }
-
-  return MANAGE_PROJECT_ROLES.has(membership.role)
-}
-
-const PROJECT_ADMIN_ROLES: ReadonlySet<ProjectRoleValue> = new Set([
-  "CREATOR",
-  "ADMIN",
-  "PRODUCT_OWNER",
-])
-
-function hasProjectAdminAccess({
-  projectMembers,
-  currentUserId,
-  currentUserRoles = [],
-  canManageOrganization = false,
-}: CanManageProjectParams): boolean {
+function hasRoleAccess(
+  {
+    projectMembers,
+    currentUserId,
+    currentUserRoles = [],
+    canManageOrganization = false,
+  }: CanManageProjectParams,
+  allowedRoles: ReadonlySet<ProjectRoleValue>
+): boolean {
   if (currentUserRoles.includes("ROLE_ADMIN")) {
     return true
   }
@@ -78,33 +55,47 @@ function hasProjectAdminAccess({
     membership !== undefined &&
     !membership.isBlocked &&
     membership.role !== null &&
-    PROJECT_ADMIN_ROLES.has(membership.role)
+    allowedRoles.has(membership.role)
   )
 }
 
+export function canManageProject(params: CanManageProjectParams): boolean {
+  return hasRoleAccess(params, PROJECT_ADMIN_ROLES)
+}
+
+export function canManageProjectReports(
+  params: CanManageProjectParams
+): boolean {
+  return hasRoleAccess(params, EDIT_PROJECT_ROLES)
+}
+
 export function canArchiveProject(params: CanManageProjectParams): boolean {
-  return hasProjectAdminAccess(params)
+  return hasRoleAccess(params, PROJECT_ADMIN_ROLES)
 }
 
 export function canManageProjectImage(params: CanManageProjectParams): boolean {
-  return hasProjectAdminAccess(params)
+  return hasRoleAccess(params, PROJECT_ADMIN_ROLES)
 }
 
 export function canManageProjectMemberRoles(
   params: CanManageProjectParams
 ): boolean {
-  return hasProjectAdminAccess(params)
+  return hasRoleAccess(params, PROJECT_ADMIN_ROLES)
 }
 
 export function canChangeProjectMemberRole(
   member: ProjectMember,
   currentUserId?: number,
-  canEditRoles: boolean = true
+  canEditRoles: boolean = true,
+  canChangeProductOwner: boolean = true
 ): boolean {
   if (!canEditRoles) {
     return false
   }
   if (member.role === "CREATOR") {
+    return false
+  }
+  if (!canChangeProductOwner && member.role === "PRODUCT_OWNER") {
     return false
   }
   if (currentUserId !== undefined && member.member.id === currentUserId) {

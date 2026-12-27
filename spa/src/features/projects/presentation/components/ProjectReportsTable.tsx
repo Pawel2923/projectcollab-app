@@ -30,6 +30,7 @@ export interface ProjectReportsTableProps {
   readonly reports: readonly ProjectReport[]
   readonly isLoading: boolean
   readonly isError: boolean
+  readonly canManageReports?: boolean
   readonly downloadingReportId: number | null
   readonly downloadErrorMessage: string | null
   readonly onRetry: () => void
@@ -53,6 +54,7 @@ export function ProjectReportsTable({
   reports,
   isLoading,
   isError,
+  canManageReports = true,
   downloadingReportId,
   downloadErrorMessage,
   onRetry,
@@ -181,18 +183,20 @@ export function ProjectReportsTable({
                               <Download className="size-4" aria-hidden="true" />
                             )}
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-destructive hover:text-destructive"
-                            aria-label={m.project_reports_delete_aria({
-                              name: report.name,
-                            })}
-                            onClick={() => onDeleteRequest(report)}
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                          </Button>
+                          {canManageReports && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-8 text-destructive hover:text-destructive"
+                              aria-label={m.project_reports_delete_aria({
+                                name: report.name,
+                              })}
+                              onClick={() => onDeleteRequest(report)}
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

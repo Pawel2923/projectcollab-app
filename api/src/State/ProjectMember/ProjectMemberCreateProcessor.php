@@ -8,6 +8,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\ProjectMember;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
+use App\Repository\OrganizationMemberRepository;
 use App\Repository\ProjectMemberRepository;
 use App\Repository\ProjectRoleRepository;
 use App\Service\RoleCacheService;
@@ -24,14 +25,15 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class ProjectMemberCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                $security,
-        private ProjectMemberRepository $projectMemberRepository,
-        private ProjectRoleRepository   $projectRoleRepository,
-        private PersistProcessor        $persistProcessor,
-        private LoggerInterface         $logger,
-        private RoleCacheService        $roleCacheService,
-        private HubInterface            $hub,
-        private SerializerInterface     $serializer
+        private Security                     $security,
+        private ProjectMemberRepository      $projectMemberRepository,
+        private ProjectRoleRepository        $projectRoleRepository,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private PersistProcessor             $persistProcessor,
+        private LoggerInterface              $logger,
+        private RoleCacheService             $roleCacheService,
+        private HubInterface                 $hub,
+        private SerializerInterface          $serializer
     )
     {
     }
@@ -63,8 +65,8 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Member is required');
         }
 
-        // Check if current user has permission to edit project members
-        if (!$this->security->isGranted('PROJECT_EDIT', $project)) {
+        // Check if current user has permission to administer project members
+        if (!$this->security->isGranted('PROJECT_ADMIN', $project)) {
             $this->logger->warning('ProjectMemberCreateProcessor: User does not have permission to invite project members', [
                 'userId' => $currentUser->getId(),
                 'projectId' => $project->getId(),
@@ -75,6 +77,19 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
         // CREATOR is a system-assigned read-only role and cannot be assigned manually
         if ($data->getRole()?->getValue() === 'CREATOR') {
             throw new AccessDeniedHttpException('The CREATOR role cannot be assigned manually');
+        }
+
+        // Verify invited user is an active (non-blocked) member of the project's organization
+        $organization = $project->getOrganization();
+        if ($organization !== null) {
+            $orgMember = $this->organizationMemberRepository->findOneBy([
+                'organization' => $organization,
+                'member' => $invitedUser,
+            ]);
+
+            if ($orgMember === null || $orgMember->isBlocked()) {
+                throw new BadRequestHttpException('User is not an active member of this organization');
+            }
         }
 
         // Check if invited user is already a member
