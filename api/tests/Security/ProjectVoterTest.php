@@ -7,6 +7,9 @@ namespace App\Tests\Security;
 use App\Entity\Organization;
 use App\Entity\OrganizationMember;
 use App\Entity\OrganizationRole;
+use App\Entity\Project;
+use App\Entity\ProjectMember;
+use App\Entity\ProjectRole;
 use App\Entity\User;
 use App\Repository\ChatMemberRepository;
 use App\Repository\OrganizationMemberRepository;
@@ -81,6 +84,61 @@ final class ProjectVoterTest extends TestCase
         );
     }
 
+    public function testProjectAdminGrantsCreatorAdminAndProductOwnerAndDeniesOtherRoles(): void
+    {
+        $voter = $this->createVoter();
+
+        foreach (['CREATOR', 'ADMIN', 'PRODUCT_OWNER'] as $allowedRole) {
+            [$project, $user] = $this->createProjectWithMember($allowedRole, false);
+            self::assertSame(
+                VoterInterface::ACCESS_GRANTED,
+                $voter->vote($this->createToken($user), $project, [ProjectVoter::ADMIN]),
+                sprintf('Expected project %s to be granted PROJECT_ADMIN', $allowedRole)
+            );
+        }
+
+        foreach (['SCRUM_MASTER', 'DEVELOPER', 'EDITOR', 'MEMBER', 'VIEWER'] as $deniedRole) {
+            [$project, $user] = $this->createProjectWithMember($deniedRole, false);
+            self::assertSame(
+                VoterInterface::ACCESS_DENIED,
+                $voter->vote($this->createToken($user), $project, [ProjectVoter::ADMIN]),
+                sprintf('Expected project %s to be denied PROJECT_ADMIN', $deniedRole)
+            );
+        }
+
+        [$project, $blockedAdmin] = $this->createProjectWithMember('ADMIN', true);
+        self::assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $voter->vote($this->createToken($blockedAdmin), $project, [ProjectVoter::ADMIN])
+        );
+    }
+
+    public function testProjectViewGrantsActiveProjectMembersAndDeniesOutsidersAndBlockedMembers(): void
+    {
+        $voter = $this->createVoter();
+
+        foreach (['CREATOR', 'ADMIN', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'EDITOR', 'MEMBER', 'VIEWER'] as $roleValue) {
+            [$project, $user] = $this->createProjectWithMember($roleValue, false);
+            self::assertSame(
+                VoterInterface::ACCESS_GRANTED,
+                $voter->vote($this->createToken($user), $project, [ProjectVoter::VIEW]),
+                sprintf('Expected project %s to be granted PROJECT_VIEW', $roleValue)
+            );
+        }
+
+        [$project, $blockedMember] = $this->createProjectWithMember('VIEWER', true);
+        self::assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $voter->vote($this->createToken($blockedMember), $project, [ProjectVoter::VIEW])
+        );
+
+        $outsider = $this->createUser(999, 'outsider@example.com');
+        self::assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $voter->vote($this->createToken($outsider), $project, [ProjectVoter::VIEW])
+        );
+    }
+
     private function createVoter(bool $isSystemAdmin = false): ProjectVoter
     {
         $roleCacheService = new RoleCacheService(
@@ -130,6 +188,36 @@ final class ProjectVoterTest extends TestCase
         $organization->addOrganizationMember($member);
 
         return [$organization, $user];
+    }
+
+    /**
+     * @return array{Project, User}
+     */
+    private function createProjectWithMember(string $projectRoleValue, bool $isBlocked): array
+    {
+        $organization = new Organization();
+        $organization->setName('Acme Corp');
+        $this->setEntityId($organization, 10);
+
+        $project = new Project();
+        $project->setName('Web Platform');
+        $project->setOrganization($organization);
+        $this->setEntityId($project, 25);
+
+        $user = $this->createUser(2, 'member@example.com');
+
+        $role = new ProjectRole();
+        $role->setValue($projectRoleValue);
+
+        $member = new ProjectMember();
+        $member->setProject($project);
+        $member->setMember($user);
+        $member->setRole($role);
+        $member->setIsBlocked($isBlocked);
+
+        $project->addProjectMember($member);
+
+        return [$project, $user];
     }
 
     /**

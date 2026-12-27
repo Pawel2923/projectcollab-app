@@ -32,6 +32,14 @@ export interface Project {
   readonly name: string
   readonly isArchived: boolean
   readonly memberCount: number
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
+}
+
+export interface ProjectImageMetadata {
+  readonly id: number
+  readonly imageVersion: string
+  readonly imageUrl: string
 }
 
 export interface PaginatedProjects {

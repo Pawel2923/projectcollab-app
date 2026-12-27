@@ -13,14 +13,13 @@ import {
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
 import {
-  AppAvatar,
   Button,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/ui"
-import { generateProjectAcronym } from "../../domain/services/project-filtering"
+import { ProjectAvatar } from "./ProjectAvatar"
 
 const PROJECT_SIDE_NAV_STORAGE_KEY = "pc_project_sidenav_expanded"
 
@@ -28,6 +27,7 @@ export interface ProjectSideNavProps {
   readonly organizationId: number
   readonly projectId: number
   readonly projectName?: string
+  readonly projectImageUrl?: string | null
   readonly isLoadingName?: boolean
   readonly canManage: boolean
   readonly renderPrimaryAction?: (options: {
@@ -54,6 +54,7 @@ export function ProjectSideNav({
   organizationId,
   projectId,
   projectName,
+  projectImageUrl,
   isLoadingName = false,
   canManage,
   renderPrimaryAction,
@@ -81,7 +82,6 @@ export function ProjectSideNav({
 
   const orgIdParam = String(organizationId)
   const projectIdParam = String(projectId)
-  const acronym = projectName ? generateProjectAcronym(projectName) : ""
 
   const spaNavItemBase =
     "flex min-h-9 items-center gap-3 rounded-lg border-l-[3px] px-3 py-2 text-sm leading-none font-medium transition-colors hover:bg-muted [&>span:not([data-slot])]:-my-1 [&>span:not([data-slot])]:py-1 [&>span:not([data-slot])]:cap-trim"
@@ -121,11 +121,11 @@ export function ProjectSideNav({
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <AppAvatar
-              initials={acronym}
+            <ProjectAvatar
+              name={projectName}
+              imageUrl={projectImageUrl}
               size="small"
-              isCircle={false}
-              ariaHidden
+              decorative
             />
             {isLoadingName ? (
               <span className="h-4 w-32 animate-pulse rounded bg-muted" />
@@ -252,11 +252,11 @@ export function ProjectSideNav({
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <AppAvatar
-                initials={acronym}
-                isCircle={false}
+              <ProjectAvatar
+                name={projectName}
+                imageUrl={projectImageUrl}
                 size="large"
-                ariaHidden
+                decorative={isExpanded}
               />
               {isExpanded && (
                 <div className="min-w-0 flex-1">

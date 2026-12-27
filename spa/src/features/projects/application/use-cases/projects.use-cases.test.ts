@@ -23,6 +23,8 @@ function createMockGateway(): ProjectGatewayPort {
     updateProjectMemberRole: vi.fn(),
     inviteProjectMember: vi.fn(),
     removeProjectMember: vi.fn(),
+    uploadProjectImage: vi.fn(),
+    removeProjectImage: vi.fn(),
     getProjectOverviewSnapshot: vi.fn(),
   }
 }

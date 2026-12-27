@@ -18,6 +18,7 @@ import {
 import type { Project } from "../../domain/models/project"
 import { canInviteProjectMembers } from "../../domain/services/project-permissions"
 import { useProjectMembersQuery } from "../hooks/use-projects"
+import { ProjectAvatar } from "./ProjectAvatar"
 import { ProjectCardMenu } from "./ProjectCardMenu"
 
 export interface ProjectCardProps {
@@ -75,8 +76,18 @@ export function ProjectCard({
         }}
       />
       <InteractiveCardHeader>
-        <CardTitle className="text-xl">{project.name}</CardTitle>
-        <CardDescription>{m.projects_card_subtitle()}</CardDescription>
+        <div className="flex min-w-0 items-center gap-3">
+          <ProjectAvatar
+            name={project.name}
+            imageUrl={project.imageUrl}
+            size="responsive"
+            decorative
+          />
+          <div className="min-w-0">
+            <CardTitle className="truncate text-xl">{project.name}</CardTitle>
+            <CardDescription>{m.projects_card_subtitle()}</CardDescription>
+          </div>
+        </div>
         {canManage && (
           <InteractiveCardAction>
             <ProjectCardMenu

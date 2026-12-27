@@ -28,11 +28,13 @@ import {
   canArchiveProject,
   canInviteProjectMembers,
   canManageProject,
+  canManageProjectImage,
   canManageProjectMemberRoles,
 } from "../../domain/services/project-permissions"
 import { ArchiveProjectDialog } from "./ArchiveProjectDialog"
 import { InviteProjectMemberDialog } from "./InviteProjectMemberDialog"
 import { ProjectDetailErrorState } from "./ProjectDetailErrorState"
+import { ProjectImageSettingsCard } from "./ProjectImageSettingsCard"
 import { ProjectMembersTable } from "./ProjectMembersTable"
 import { RemoveProjectMemberDialog } from "./RemoveProjectMemberDialog"
 import {
@@ -82,6 +84,12 @@ export function ProjectSettingsView({
     canManageOrganization: isOrgManager,
   })
   const canArchive = canArchiveProject({
+    projectMembers,
+    currentUserId: currentUser?.id,
+    currentUserRoles: currentUser?.roles,
+    canManageOrganization: isOrgManager,
+  })
+  const canManageImage = canManageProjectImage({
     projectMembers,
     currentUserId: currentUser?.id,
     currentUserRoles: currentUser?.roles,
@@ -222,6 +230,15 @@ export function ProjectSettingsView({
               organizationId={organizationId}
               project={projectQuery.data}
             />
+
+            {canManageImage && (
+              <ProjectImageSettingsCard
+                organizationId={organizationId}
+                projectId={projectId}
+                projectName={projectQuery.data.name}
+                imageUrl={projectQuery.data.imageUrl}
+              />
+            )}
 
             {canArchive && !projectQuery.data.isArchived && (
               <Card className="border-destructive/40">

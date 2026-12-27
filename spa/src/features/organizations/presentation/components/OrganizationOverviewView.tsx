@@ -12,6 +12,7 @@ import { m } from "@/paraglide/messages"
 import { parseUtcInstant, type UtcIsoString } from "@/shared/datetime"
 import { getAppLocale } from "@/shared/i18n"
 import {
+  AppAvatar,
   Button,
   Card,
   CardContent,
@@ -30,6 +31,7 @@ import type {
   OrganizationChatType,
   OrganizationProjectSummary,
 } from "../../domain/models/organization"
+import { generateOrganizationAcronym } from "../../domain/services/organization-filtering"
 import {
   useOrganizationMembersQuery,
   useOrganizationRecentChatsQuery,
@@ -112,8 +114,21 @@ function ProjectSummaryCard({
         }}
       />
       <InteractiveCardHeader>
-        <CardTitle className="text-xl">{project.name}</CardTitle>
-        <CardDescription>{m.org_overview_project_subtitle()}</CardDescription>
+        <div className="flex min-w-0 items-center gap-3">
+          <AppAvatar
+            initials={generateOrganizationAcronym(project.name)}
+            src={project.imageUrl ?? null}
+            size="large"
+            isCircle={false}
+            ariaHidden
+          />
+          <div className="min-w-0">
+            <CardTitle className="truncate text-xl">{project.name}</CardTitle>
+            <CardDescription>
+              {m.org_overview_project_subtitle()}
+            </CardDescription>
+          </div>
+        </div>
       </InteractiveCardHeader>
       <InteractiveCardContent>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
