@@ -38,7 +38,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: ProjectMemberUpdateProcessor::class
         ),
         new Delete(
-            security: "is_granted('PROJECT_EDIT', object.getProject())",
+            security: "is_granted('PROJECT_ADMIN', object.getProject())",
             processor: ProjectMemberDeleteProcessor::class
         ),
     ]
