@@ -13,7 +13,7 @@ developed as an engineering thesis.
 ## Features
 
 - **Authentication** using Microsoft and Google accounts, as well as using email address and password.
-- **ABAC (Attribute-Based Access Control) system** allowing control over organization resources.
+- **Hierarchical, resource-scoped RBAC (Role-Based Access Control) with attribute-based checks** allowing granular control over organization and project resources.
 - **Navigation and search** allow quick access to application elements.
 - **Organizations and projects** allow managing team members and organizing work.
 - **Text chat** allows for integrated team communication and maintaining work context.
