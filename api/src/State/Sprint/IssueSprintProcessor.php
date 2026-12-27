@@ -9,8 +9,11 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Issue;
 use App\Entity\IssueSprint;
+use App\Entity\Sprint;
 use App\Exception\IncorrectProcessorDataException;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -23,7 +26,8 @@ readonly class IssueSprintProcessor implements ProcessorInterface
         private RemoveProcessor     $removeProcessor,
         private HubInterface        $hub,
         private SerializerInterface $serializer,
-        private LoggerInterface     $logger
+        private LoggerInterface     $logger,
+        private Security            $security
     )
     {
     }
@@ -38,6 +42,11 @@ readonly class IssueSprintProcessor implements ProcessorInterface
                 'data_instanceof' => $data,
             ]);
             throw new IncorrectProcessorDataException();
+        }
+
+        $sprint = $data->getSprint();
+        if (!$sprint instanceof Sprint || !$this->security->isGranted('SPRINT_EDIT', $sprint)) {
+            throw new AccessDeniedHttpException('You do not have permission to manage issues in this sprint.');
         }
 
         $issue = $data->getIssue();

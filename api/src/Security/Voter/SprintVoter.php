@@ -2,6 +2,8 @@
 
 namespace App\Security\Voter;
 
+use App\Entity\OrganizationMember;
+use App\Entity\Project;
 use App\Entity\Sprint;
 use App\Entity\User;
 use App\Security\AssociationChecker\ProjectAssociationChecker;
@@ -62,6 +64,15 @@ final class SprintVoter extends Voter
             return false;
         }
 
+        if ($this->isOrganizationAdmin($user, $project)) {
+            $this->logger->info('SprintVoter: Granted access via organization ADMIN/CREATOR role', [
+                'userId' => $user->getId(),
+                'projectId' => $project->getId(),
+                'attribute' => $attribute,
+            ]);
+            return true;
+        }
+
         // Check if user is a member of the project
         if (!$this->projectAssociationChecker->isMemberOf($user, $project)) {
             $this->logger->info('SprintVoter: User is not a project member', [
@@ -100,6 +111,26 @@ final class SprintVoter extends Voter
         };
     }
 
+    private function isOrganizationAdmin(User $user, Project $project): bool
+    {
+        $organization = $project->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {
+            return false;
+        }
+
+        $orgRole = $organizationMember->getRole()?->getValue();
+
+        return $orgRole !== null && $this->roleHierarchy->hasPermission($orgRole, 'ADMIN');
+    }
+
     private function canView(string $userRole): bool
     {
         // All project members can view sprints (VIEWER and above)
@@ -108,23 +139,19 @@ final class SprintVoter extends Voter
 
     private function canEdit(string $userRole): bool
     {
-        // SCRUM_MASTER, PRODUCT_OWNER, ADMIN and above can edit sprints
-        return $this->roleHierarchy->hasPermission($userRole, 'SCRUM_MASTER')
-            || $this->roleHierarchy->hasPermission($userRole, 'PRODUCT_OWNER')
-            || $this->roleHierarchy->hasPermission($userRole, 'ADMIN');
+        // SCRUM_MASTER and above (ADMIN, PRODUCT_OWNER, CREATOR) can edit sprints
+        return $this->roleHierarchy->hasPermission($userRole, 'SCRUM_MASTER');
     }
 
     private function canDelete(string $userRole): bool
     {
-        // Only ADMIN and above can delete sprints
-        return $this->roleHierarchy->hasPermission($userRole, 'ADMIN');
+        // SCRUM_MASTER and above can archive/delete sprints
+        return $this->roleHierarchy->hasPermission($userRole, 'SCRUM_MASTER');
     }
 
     private function canCreate(string $userRole): bool
     {
-        // SCRUM_MASTER, PRODUCT_OWNER, ADMIN and above can create sprints
-        return $this->roleHierarchy->hasPermission($userRole, 'SCRUM_MASTER')
-            || $this->roleHierarchy->hasPermission($userRole, 'PRODUCT_OWNER')
-            || $this->roleHierarchy->hasPermission($userRole, 'ADMIN');
+        // SCRUM_MASTER and above can create sprints
+        return $this->roleHierarchy->hasPermission($userRole, 'SCRUM_MASTER');
     }
 }
