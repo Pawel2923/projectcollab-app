@@ -97,8 +97,8 @@ final class ChatVoter extends Voter
         return match ($attribute) {
             self::INVITE => $this->canInvite($chat, $userRole),
             self::REMOVE_MEMBER => $this->canRemoveMember($chat, $userRole),
-            self::EDIT => $this->canEdit($userRole),
-            self::DELETE => $this->canDelete($userRole),
+            self::EDIT => $this->canEdit($chat, $userRole),
+            self::DELETE => $this->canDelete($chat, $userRole),
             default => false,
         };
     }
@@ -117,16 +117,20 @@ final class ChatVoter extends Voter
             && $userRole === 'CREATOR';
     }
 
-    private function canEdit(string $userRole): bool
+    private function canEdit(Chat $chat, string $userRole): bool
     {
-        // ADMIN and CREATOR can edit chat settings
-        return $this->roleHierarchy->hasPermission($userRole, 'ADMIN')
-            || $this->roleHierarchy->hasPermission($userRole, 'CREATOR');
+        // Only group chats can be edited by ADMIN or CREATOR
+        return $chat->getType() === Chat::TYPE_GROUP
+            && (
+                $this->roleHierarchy->hasPermission($userRole, 'ADMIN')
+                || $this->roleHierarchy->hasPermission($userRole, 'CREATOR')
+            );
     }
 
-    private function canDelete(string $userRole): bool
+    private function canDelete(Chat $chat, string $userRole): bool
     {
-        // Only CREATOR can delete chat
-        return $userRole === 'CREATOR';
+        // Only group chats can be deleted by CREATOR
+        return $chat->getType() === Chat::TYPE_GROUP
+            && $userRole === 'CREATOR';
     }
 }

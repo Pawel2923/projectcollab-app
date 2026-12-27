@@ -11,13 +11,16 @@ use App\Entity\Tag;
 use App\Exception\IncorrectProcessorDataException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 readonly class TagProcessor implements ProcessorInterface
 {
     public function __construct(
         private PersistProcessor       $processor,
         private EntityManagerInterface $entityManager,
-        private LoggerInterface        $logger
+        private LoggerInterface        $logger,
+        private Security               $security,
     )
     {
     }
@@ -29,10 +32,37 @@ readonly class TagProcessor implements ProcessorInterface
             throw new IncorrectProcessorDataException('Data must be an instance of Tag');
         }
 
-        $this->linkTagToIssue($data, $data->getIssue());
+        $issue = $data->getIssue();
+        if ($issue !== null) {
+            if (!$this->security->isGranted('ISSUE_EDIT', $issue)) {
+                throw new AccessDeniedHttpException('You do not have permission to tag this issue.');
+            }
+            $this->linkTagToIssue($data, $issue);
+        } elseif ($data->getId() !== null) {
+            $this->assertCanEditExistingTag($data);
+        } else {
+            throw new IncorrectProcessorDataException('Issue is required');
+        }
+
         $this->setDefaultColors($data);
 
         return $this->processor->process($data, $operation, $uriVariables, $context);
+    }
+
+    private function assertCanEditExistingTag(Tag $tag): void
+    {
+        if ($this->security->isGranted('ROLE_ADMIN')) {
+            return;
+        }
+
+        foreach ($tag->getIssueTags() as $issueTag) {
+            $issue = $issueTag->getIssue();
+            if ($issue !== null && $this->security->isGranted('ISSUE_EDIT', $issue)) {
+                return;
+            }
+        }
+
+        throw new AccessDeniedHttpException('You do not have permission to modify this tag.');
     }
 
     private function linkTagToIssue(Tag $tag, ?Issue $issue): void

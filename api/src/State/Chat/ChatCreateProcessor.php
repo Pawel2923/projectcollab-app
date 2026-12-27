@@ -65,8 +65,8 @@ readonly class ChatCreateProcessor implements ProcessorInterface
             'member' => $user
         ]);
 
-        if (!$orgMember) {
-            throw new AccessDeniedHttpException('You are not a member of this organization.');
+        if (!$orgMember || $orgMember->isBlocked()) {
+            throw new AccessDeniedHttpException('You are not an active member of this organization.');
         }
 
         $ownerRole = $this->chatRoleRepository->findOneBy(['value' => 'CREATOR']);
@@ -123,7 +123,7 @@ readonly class ChatCreateProcessor implements ProcessorInterface
                 'member' => $memberUser
             ]);
 
-            if ($isOrgMember) {
+            if ($isOrgMember && !$isOrgMember->isBlocked()) {
                 $newMember = new ChatMember();
                 $newMember->setChat($chat);
                 $newMember->setMember($memberUser);
