@@ -23,5 +23,10 @@ function ProjectSummaryReportsRoute() {
     )
   }
 
-  return <ProjectReportsView projectId={parsedProjectId} />
+  return (
+    <ProjectReportsView
+      organizationId={parsedOrgId}
+      projectId={parsedProjectId}
+    />
+  )
 }

@@ -114,7 +114,7 @@ describe("ProjectMembersTable", () => {
     }
   })
 
-  it("renders all roles as read-only when the viewer cannot edit roles (e.g. Scrum Master) while keeping remove actions", () => {
+  it("renders all roles as read-only when the viewer cannot edit roles while keeping remove actions", () => {
     const html = renderToString(
       <ProjectMembersTable
         members={members}

@@ -65,6 +65,7 @@ export {
   canManageProject,
   canManageProjectImage,
   canManageProjectMemberRoles,
+  canManageProjectReports,
   canRemoveProjectMember,
   filterInvitableProjectCandidates,
 } from "./domain/services/project-permissions"
