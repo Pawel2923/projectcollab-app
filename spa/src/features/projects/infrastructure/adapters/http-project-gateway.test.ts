@@ -456,4 +456,120 @@ describe("HttpProjectGateway", () => {
       expect(rateLimited.error.kind).toBe("too_many_requests")
     }
   })
+
+  it("uploads a project image using FormData and returns metadata", async () => {
+    const post = vi.fn().mockResolvedValue({
+      id: 11,
+      imageVersion: "0123456789abcdef",
+      imageUrl: "/core-api/projects/11/image?v=0123456789abcdef",
+    })
+    const gateway = new HttpProjectGateway({
+      apiClient: { post } as never,
+      apiFetch: vi.fn() as never,
+    })
+
+    const blob = new Blob(["webp-bytes"], { type: "image/webp" })
+    const result = await gateway.uploadProjectImage({
+      projectId: 11,
+      organizationId: 5,
+      file: blob,
+      fileName: "project-image.webp",
+    })
+
+    expect(post).toHaveBeenCalledTimes(1)
+    const [url, body] = post.mock.calls[0] as [string, FormData]
+    expect(url).toBe("/core-api/projects/11/image")
+    expect(body).toBeInstanceOf(FormData)
+    expect(body.get("file")).toBeTruthy()
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        id: 11,
+        imageVersion: "0123456789abcdef",
+        imageUrl: "/core-api/projects/11/image?v=0123456789abcdef",
+      },
+    })
+  })
+
+  it("maps project image upload error statuses and body codes", async () => {
+    const post = vi
+      .fn()
+      .mockRejectedValueOnce(createApiError(413, {}, "Too large"))
+      .mockRejectedValueOnce(createApiError(415, {}, "Unsupported"))
+      .mockRejectedValueOnce(createApiError(429, {}, "Rate limited"))
+      .mockRejectedValueOnce(
+        createApiError(
+          422,
+          { error: "IMAGE_INVALID_ASPECT_RATIO" },
+          "Must be 1:1"
+        )
+      )
+      .mockRejectedValueOnce(
+        createApiError(422, { error: "IMAGE_DIMENSIONS_TOO_LARGE" }, "Too wide")
+      )
+      .mockRejectedValueOnce(
+        createApiError(
+          422,
+          { error: "IMAGE_ANIMATED_NOT_SUPPORTED" },
+          "Animated"
+        )
+      )
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { post } as never,
+      apiFetch: vi.fn() as never,
+    })
+
+    const file = new Blob(["x"], { type: "image/webp" })
+    const expectedKinds = [
+      "image_too_large",
+      "invalid_image_type",
+      "too_many_requests",
+      "invalid_image_aspect_ratio",
+      "invalid_image_dimensions",
+      "animated_image_not_supported",
+    ] as const
+
+    for (const kind of expectedKinds) {
+      const result = await gateway.uploadProjectImage({
+        projectId: 11,
+        organizationId: 5,
+        file,
+      })
+      expect(result.ok).toBe(false)
+      if (!result.ok) {
+        expect(result.error.kind).toBe(kind)
+      }
+    }
+  })
+
+  it("removes a project image with DELETE and maps 403/404/429 errors", async () => {
+    const del = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(createApiError(403, {}, "Forbidden"))
+      .mockRejectedValueOnce(createApiError(404, {}, "Not found"))
+      .mockRejectedValueOnce(createApiError(429, {}, "Too many"))
+
+    const gateway = new HttpProjectGateway({
+      apiClient: { delete: del } as never,
+      apiFetch: vi.fn() as never,
+    })
+
+    expect(
+      await gateway.removeProjectImage({ projectId: 11, organizationId: 5 })
+    ).toEqual({ ok: true, value: undefined })
+    expect(del).toHaveBeenCalledWith("/core-api/projects/11/image")
+
+    for (const kind of ["forbidden", "not_found", "too_many_requests"]) {
+      const result = await gateway.removeProjectImage({
+        projectId: 11,
+        organizationId: 5,
+      })
+      expect(result.ok).toBe(false)
+      if (!result.ok) {
+        expect(result.error.kind).toBe(kind)
+      }
+    }
+  })
 })

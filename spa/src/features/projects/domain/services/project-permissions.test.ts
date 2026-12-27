@@ -10,6 +10,7 @@ import {
   canChangeProjectMemberRole,
   canInviteProjectMembers,
   canManageProject,
+  canManageProjectImage,
   canManageProjectMemberRoles,
   canRemoveProjectMember,
   filterInvitableProjectCandidates,
@@ -305,5 +306,55 @@ describe("project-permissions", () => {
     expect(
       filterInvitableProjectCandidates(candidates, existingMembers, "alice")
     ).toEqual([])
+  })
+
+  it("allows only project CREATOR, ADMIN, PRODUCT_OWNER, org managers, and system admins to manage the project image", () => {
+    for (const role of ["CREATOR", "ADMIN", "PRODUCT_OWNER"] as const) {
+      expect(
+        canManageProjectImage({
+          projectMembers: [createMember(42, role)],
+          currentUserId: 42,
+        })
+      ).toBe(true)
+    }
+
+    for (const role of [
+      "SCRUM_MASTER",
+      "DEVELOPER",
+      "EDITOR",
+      "MEMBER",
+      "VIEWER",
+      null,
+    ] as const) {
+      expect(
+        canManageProjectImage({
+          projectMembers: [createMember(42, role)],
+          currentUserId: 42,
+        })
+      ).toBe(false)
+    }
+
+    expect(
+      canManageProjectImage({
+        projectMembers: [createMember(42, "ADMIN", true)],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+
+    expect(
+      canManageProjectImage({
+        projectMembers: [],
+        currentUserId: 42,
+        canManageOrganization: true,
+      })
+    ).toBe(true)
+
+    expect(
+      canManageProjectImage({
+        projectMembers: [],
+        currentUserId: 42,
+        currentUserRoles: ["ROLE_ADMIN"],
+      })
+    ).toBe(true)
   })
 })

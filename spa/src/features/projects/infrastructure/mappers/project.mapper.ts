@@ -175,6 +175,10 @@ export class ProjectMapper {
       memberCount: Array.isArray(dto.projectMembers)
         ? dto.projectMembers.length
         : 0,
+      ...(dto.imageVersion !== undefined
+        ? { imageVersion: dto.imageVersion }
+        : {}),
+      ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl } : {}),
     })
   }
 
