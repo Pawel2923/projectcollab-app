@@ -11,10 +11,14 @@ use App\Entity\Chat;
 use App\Entity\ChatMember;
 use App\Entity\Comment;
 use App\Entity\Issue;
+use App\Entity\IssueStatus;
+use App\Entity\IssueType;
 use App\Entity\Message;
 use App\Entity\Organization;
 use App\Entity\OrganizationMember;
 use App\Entity\Project;
+use App\Entity\ProjectMember;
+use App\Entity\Resolution;
 use App\Entity\Sprint;
 use App\Entity\User;
 use App\Service\RoleCacheService;
@@ -145,7 +149,14 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
                 ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
         }
 
-        if ($resourceClass === Issue::class || $resourceClass === Sprint::class) {
+        if (in_array($resourceClass, [
+            Issue::class,
+            Sprint::class,
+            ProjectMember::class,
+            IssueStatus::class,
+            IssueType::class,
+            Resolution::class,
+        ], true)) {
             $queryBuilder
                 ->join("$rootAlias.project", 'p_ext')
                 ->leftJoin("p_ext.projectMembers", 'pm_ext')
