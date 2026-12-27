@@ -85,15 +85,44 @@ const ISSUES: readonly BoardIssue[] = [
 ]
 
 describe("KanbanBoardView", () => {
-  it("renders board header, settings trigger, filter/sort triggers, columns, issue cards, and empty column states", () => {
+  it("renders board header, filter/sort triggers, columns, issue cards, and empty column states", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(issueKeys.statuses(11), STATUSES)
     queryClient.setQueryData(issueKeys.boardIssues(11, [], []), ISSUES)
+    queryClient.setQueryData(projectKeys.members(11), [
+      {
+        id: 1,
+        iri: "/core-api/project_members/1",
+        member: {
+          id: 42,
+          iri: "/core-api/users/42",
+          email: "admin@example.com",
+          username: "Admin",
+        },
+        role: "ADMIN",
+        isBlocked: false,
+        joinedAt: CREATED_AT,
+      },
+    ])
 
     const html = renderToString(
-      <QueryClientProvider client={queryClient}>
-        <KanbanBoardView organizationId={1} projectId={11} />
-      </QueryClientProvider>
+      <UserContext.Provider
+        value={{
+          user: {
+            id: 42,
+            email: "admin@example.com",
+            username: "Admin",
+            roles: ["ROLE_USER"],
+            isVerified: true,
+          },
+          isLoading: false,
+          refetchUser: vi.fn(),
+        }}
+      >
+        <QueryClientProvider client={queryClient}>
+          <KanbanBoardView organizationId={1} projectId={11} />
+        </QueryClientProvider>
+      </UserContext.Provider>
     )
 
     expect(html).toContain(m.kanban_page_title())
@@ -109,6 +138,53 @@ describe("KanbanBoardView", () => {
     expect(html).toContain(m.issues_priority_high())
     expect(html).toContain('href="/organizations/1/projects/11/issues/101"')
     expect(html).toContain(m.kanban_column_empty())
+  })
+
+  it("hides board settings trigger for DEVELOPER and VIEWER, and shows it for SCRUM_MASTER", () => {
+    const renderForRole = (role: "VIEWER" | "DEVELOPER" | "SCRUM_MASTER") => {
+      const queryClient = createSeededQueryClient()
+      queryClient.setQueryData(issueKeys.statuses(11), STATUSES)
+      queryClient.setQueryData(issueKeys.boardIssues(11, [], []), ISSUES)
+      queryClient.setQueryData(projectKeys.members(11), [
+        {
+          id: 1,
+          iri: "/core-api/project_members/1",
+          member: {
+            id: 42,
+            iri: "/core-api/users/42",
+            email: "user@example.com",
+            username: "User",
+          },
+          role,
+          isBlocked: false,
+          joinedAt: CREATED_AT,
+        },
+      ])
+
+      return renderToString(
+        <UserContext.Provider
+          value={{
+            user: {
+              id: 42,
+              email: "user@example.com",
+              username: "User",
+              roles: ["ROLE_USER"],
+              isVerified: true,
+            },
+            isLoading: false,
+            refetchUser: vi.fn(),
+          }}
+        >
+          <QueryClientProvider client={queryClient}>
+            <KanbanBoardView organizationId={1} projectId={11} />
+          </QueryClientProvider>
+        </UserContext.Provider>
+      )
+    }
+
+    expect(renderForRole("VIEWER")).not.toContain(m.board_settings_button())
+    expect(renderForRole("DEVELOPER")).not.toContain(m.board_settings_button())
+    expect(renderForRole("SCRUM_MASTER")).toContain(m.board_settings_button())
   })
 
   it("renders empty statuses state when project has no statuses", () => {

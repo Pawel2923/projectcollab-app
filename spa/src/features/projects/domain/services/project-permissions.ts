@@ -86,12 +86,16 @@ export function canManageProjectMemberRoles(
 export function canChangeProjectMemberRole(
   member: ProjectMember,
   currentUserId?: number,
-  canEditRoles: boolean = true
+  canEditRoles: boolean = true,
+  canChangeProductOwner: boolean = true
 ): boolean {
   if (!canEditRoles) {
     return false
   }
   if (member.role === "CREATOR") {
+    return false
+  }
+  if (!canChangeProductOwner && member.role === "PRODUCT_OWNER") {
     return false
   }
   if (currentUserId !== undefined && member.member.id === currentUserId) {

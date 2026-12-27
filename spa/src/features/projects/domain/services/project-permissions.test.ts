@@ -211,6 +211,22 @@ describe("project-permissions", () => {
     expect(
       canChangeProjectMemberRole(createMember(99, "MEMBER"), 42, true)
     ).toBe(true)
+    expect(
+      canChangeProjectMemberRole(
+        createMember(99, "PRODUCT_OWNER"),
+        42,
+        true,
+        false
+      )
+    ).toBe(false)
+    expect(
+      canChangeProjectMemberRole(
+        createMember(99, "PRODUCT_OWNER"),
+        42,
+        true,
+        true
+      )
+    ).toBe(true)
   })
 
   it("never allows removing the current user or the creator, regardless of role", () => {

@@ -20,7 +20,7 @@ import {
   canManageOrganization,
   useOrganizationMembersQuery,
 } from "@/features/organizations"
-import { useProjectMembersQuery } from "@/features/projects"
+import { canManageProject, useProjectMembersQuery } from "@/features/projects"
 import { m } from "@/paraglide/messages"
 import {
   Button,
@@ -50,6 +50,7 @@ import {
   reorderStatusIds,
   resolveIssueMoveTarget,
 } from "../../domain/services/kanban-board"
+import { canManageProjectSprints } from "../../domain/services/sprints"
 import {
   loadProjectStatusOrder,
   saveProjectStatusOrder,
@@ -227,6 +228,32 @@ export function KanbanBoardView({
     })
   }, [organizationMembersQuery.data, projectMembers, userContext?.user])
 
+  const canManageBoardMetadata = React.useMemo(() => {
+    const currentUser = userContext?.user
+    return canManageProject({
+      projectMembers,
+      currentUserId: currentUser?.id ?? null,
+      currentUserRoles: currentUser?.roles,
+      canManageOrganization: canManageOrganization(
+        organizationMembersQuery.data ?? [],
+        currentUser
+      ),
+    })
+  }, [organizationMembersQuery.data, projectMembers, userContext?.user])
+
+  const canManageBoardSprints = React.useMemo(() => {
+    const currentUser = userContext?.user
+    return canManageProjectSprints({
+      projectMembers,
+      currentUserId: currentUser?.id ?? null,
+      currentUserRoles: currentUser?.roles,
+      canManageOrganization: canManageOrganization(
+        organizationMembersQuery.data ?? [],
+        currentUser
+      ),
+    })
+  }, [organizationMembersQuery.data, projectMembers, userContext?.user])
+
   const columns = React.useMemo(
     () => groupIssuesByStatus(statuses, issues),
     [statuses, issues]
@@ -311,11 +338,15 @@ export function KanbanBoardView({
                 }
               />
             )}
-            <BoardSettingsDialog
-              projectId={projectId}
-              orderedStatuses={statuses}
-              onReorderStatuses={handleReorderStatuses}
-            />
+            {(canManageBoardMetadata || canManageBoardSprints) && (
+              <BoardSettingsDialog
+                projectId={projectId}
+                orderedStatuses={statuses}
+                onReorderStatuses={handleReorderStatuses}
+                canManageMetadata={canManageBoardMetadata}
+                canManageSprints={canManageBoardSprints}
+              />
+            )}
           </div>
         }
       />

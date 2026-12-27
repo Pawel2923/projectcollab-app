@@ -36,6 +36,7 @@ export interface ProjectMembersTableProps {
   readonly members: readonly ProjectMember[]
   readonly currentUserId: number
   readonly canEditRoles?: boolean
+  readonly canChangeProductOwner?: boolean
   readonly canRemoveMembers: boolean
   readonly onRoleChange: (
     memberId: number,
@@ -58,6 +59,7 @@ export function ProjectMembersTable({
   members,
   currentUserId,
   canEditRoles = true,
+  canChangeProductOwner = true,
   canRemoveMembers,
   onRoleChange,
   onRequestRemoveMember,
@@ -133,7 +135,8 @@ export function ProjectMembersTable({
             const canEditRole = canChangeProjectMemberRole(
               member,
               currentUserId,
-              canEditRoles
+              canEditRoles,
+              canChangeProductOwner
             )
             const canRemove = canRemoveProjectMember(
               member,
