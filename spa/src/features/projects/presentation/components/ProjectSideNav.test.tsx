@@ -91,4 +91,20 @@ describe("ProjectSideNav", () => {
     ).toHaveLength(2)
     expect(html).toContain(m.project_nav_settings())
   })
+
+  it("renders the project image in mobile and desktop nav when projectImageUrl is provided", () => {
+    const html = renderToString(
+      <ProjectSideNav
+        organizationId={5}
+        projectId={11}
+        projectName="Web Platform"
+        projectImageUrl="/core-api/projects/11/image?v=abc123"
+        canManage
+      />
+    )
+
+    expect(
+      html.match(/src="\/core-api\/projects\/11\/image\?v=abc123"/g)
+    ).toHaveLength(2)
+  })
 })
