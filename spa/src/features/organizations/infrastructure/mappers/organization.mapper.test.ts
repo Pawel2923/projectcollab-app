@@ -248,6 +248,8 @@ describe("OrganizationMapper", () => {
             "/core-api/project_members/1",
             "/core-api/project_members/2",
           ],
+          imageVersion: "abcdef0123456789",
+          imageUrl: "/core-api/projects/1/image?v=abcdef0123456789",
         },
         {
           id: 2,
@@ -261,7 +263,13 @@ describe("OrganizationMapper", () => {
       OrganizationMapper.toOrganizationProjectsOverview(collection)
     expect(overview).toEqual({
       items: [
-        { id: 1, name: "Mobile App", memberCount: 2 },
+        {
+          id: 1,
+          name: "Mobile App",
+          memberCount: 2,
+          imageVersion: "abcdef0123456789",
+          imageUrl: "/core-api/projects/1/image?v=abcdef0123456789",
+        },
         { id: 2, name: "Backend API", memberCount: 0 },
       ],
       totalItems: 8,

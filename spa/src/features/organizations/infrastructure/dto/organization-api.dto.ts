@@ -94,6 +94,8 @@ export interface ApiOrganizationProjectDto {
   readonly id: number
   readonly name: string
   readonly projectMembers?: readonly unknown[]
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface ApiOrganizationChatMemberDto {

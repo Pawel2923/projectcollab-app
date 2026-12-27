@@ -48,6 +48,8 @@ export interface OrganizationProjectSummary {
   readonly id: number
   readonly name: string
   readonly memberCount: number
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
 }
 
 export interface OrganizationProjectsOverview {
