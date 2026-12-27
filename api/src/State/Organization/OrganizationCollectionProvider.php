@@ -37,7 +37,7 @@ readonly class OrganizationCollectionProvider implements ProviderInterface
 
         $minRole = $context['filters']['minRole'] ?? null;
 
-        if ($minRole === null) {
+        if ($minRole === null || $this->security->isGranted('ROLE_ADMIN')) {
             return $this->collectionProvider->provide($operation, $uriVariables, $context);
         }
 

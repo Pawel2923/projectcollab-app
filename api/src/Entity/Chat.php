@@ -50,10 +50,15 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
     ),
     new Post(
         denormalizationContext: ['groups' => ['chat:create']],
+        security: "is_granted('ROLE_USER')",
         processor: ChatCreateProcessor::class
     ),
-    new Patch(),
-    new Delete()
+    new Patch(
+        security: "is_granted('CHAT_EDIT', object)"
+    ),
+    new Delete(
+        security: "is_granted('CHAT_DELETE', object)"
+    )
 ], mercure: ['private' => true])]
 class Chat
 {
