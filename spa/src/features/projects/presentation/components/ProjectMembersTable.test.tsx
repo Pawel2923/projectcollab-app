@@ -114,7 +114,7 @@ describe("ProjectMembersTable", () => {
     }
   })
 
-  it("renders all roles as read-only when the viewer cannot edit roles (e.g. Scrum Master) while keeping remove actions", () => {
+  it("renders all roles as read-only when the viewer cannot edit roles while keeping remove actions", () => {
     const html = renderToString(
       <ProjectMembersTable
         members={members}
@@ -149,5 +149,31 @@ describe("ProjectMembersTable", () => {
 
     expect(html).toContain("bg-primary")
     expect(html).toContain("text-primary-foreground")
+  })
+
+  it("renders role overview tip in the header and per-row role permission tips for editable and read-only rows", () => {
+    const html = renderToString(
+      <ProjectMembersTable
+        members={members}
+        currentUserId={2}
+        canEditRoles
+        canRemoveMembers
+        onRoleChange={vi.fn()}
+        onRequestRemoveMember={vi.fn()}
+      />
+    )
+
+    expect(html).toContain(m.project_settings_role_tips_overview_aria_label())
+    expect(html).toContain(
+      m.role_tips_info_aria_label({ role: m.project_settings_role_creator() })
+    )
+    expect(html).toContain(
+      m.role_tips_info_aria_label({ role: m.project_settings_role_admin() })
+    )
+    expect(html).toContain(
+      m.role_tips_info_aria_label({
+        role: m.project_settings_role_developer(),
+      })
+    )
   })
 })

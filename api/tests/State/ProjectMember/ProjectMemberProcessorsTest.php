@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Organization;
+use App\Entity\OrganizationMember;
 use App\Entity\Project;
 use App\Entity\ProjectMember;
 use App\Entity\ProjectRole;
@@ -37,6 +38,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -97,6 +99,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
             $security,
             $this->createStub(ProjectMemberRepository::class),
             $this->createStub(ProjectRoleRepository::class),
+            $this->createStub(OrganizationMemberRepository::class),
             new PersistProcessor($managerRegistry),
             new NullLogger(),
             $roleCache,
@@ -106,6 +109,71 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
 
         $this->expectException(AccessDeniedHttpException::class);
         $processor->process($newMember, new Post());
+    }
+
+    public function testCreateProcessorRejectsNonOrganizationMemberOrBlockedMember(): void
+    {
+        $org = $this->createOrganization(1);
+        $project = $this->createProject(11, $org);
+        $admin = $this->createUser(10, 'admin@example.com', 'Admin');
+        $outsider = $this->createUser(42, 'outsider@example.com', 'Outsider');
+
+        $newMember = new ProjectMember();
+        $newMember->setProject($project);
+        $newMember->setMember($outsider);
+        $newMember->setRole($this->createRole('DEVELOPER'));
+
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn($admin);
+        $security->method('isGranted')->willReturn(true);
+
+        $blockedOrgMember = new OrganizationMember();
+        $blockedOrgMember->setOrganization($org);
+        $blockedOrgMember->setMember($outsider);
+        $blockedOrgMember->setIsBlocked(true);
+
+        $orgMemberRepository = $this->createStub(OrganizationMemberRepository::class);
+        $orgMemberRepository->method('findOneBy')->willReturn($blockedOrgMember);
+
+        $objectManager = $this->createStub(ObjectManager::class);
+        $managerRegistry = $this->createStub(ManagerRegistry::class);
+        $managerRegistry->method('getManagerForClass')->willReturn($objectManager);
+
+        $roleCache = new RoleCacheService(
+            new ArrayAdapter(),
+            $orgMemberRepository,
+            $this->createStub(ProjectMemberRepository::class),
+            $this->createStub(ChatMemberRepository::class)
+        );
+
+        $processor = new ProjectMemberCreateProcessor(
+            $security,
+            $this->createStub(ProjectMemberRepository::class),
+            $this->createStub(ProjectRoleRepository::class),
+            $orgMemberRepository,
+            new PersistProcessor($managerRegistry),
+            new NullLogger(),
+            $roleCache,
+            $this->createStub(HubInterface::class),
+            $this->createStub(SerializerInterface::class)
+        );
+
+        $this->expectException(BadRequestHttpException::class);
+        $processor->process($newMember, new Post());
+    }
+
+    public function testUpdateProcessorRejectsDowngradingProductOwnerWithoutOrgAdminGrant(): void
+    {
+        $org = $this->createOrganization(1);
+        $project = $this->createProject(11, $org);
+        $projectAdmin = $this->createUser(10, 'proj-admin@example.com', 'Project Admin');
+        $po = $this->createUser(42, 'po@example.com', 'PO');
+        $membership = $this->createProjectMember(101, $project, $po, $this->createRole('DEVELOPER'));
+
+        $processor = $this->createUpdateProcessor($projectAdmin, $this->createRole('PRODUCT_OWNER'), isOrgAdmin: false);
+
+        $this->expectException(AccessDeniedHttpException::class);
+        $processor->process($membership, new Patch());
     }
 
     public function testUpdateProcessorRejectsSelfRoleChange(): void
@@ -207,14 +275,16 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
         $processor->process($membership, new Delete());
     }
 
-    private function createUpdateProcessor(User $currentUser, ProjectRole $originalRole): ProjectMemberUpdateProcessor
+    private function createUpdateProcessor(User $currentUser, ProjectRole $originalRole, bool $isOrgAdmin = true): ProjectMemberUpdateProcessor
     {
         $persistProcessor = $this->createStub(ProcessorInterface::class);
         $persistProcessor->method('process')->willReturnArgument(0);
 
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($currentUser);
-        $security->method('isGranted')->willReturn(true);
+        $security->method('isGranted')->willReturnCallback(
+            static fn(string $attribute): bool => $attribute === 'ORGANIZATION_ADMIN' ? $isOrgAdmin : true
+        );
 
         $unitOfWork = $this->createStub(UnitOfWork::class);
         $unitOfWork->method('getOriginalEntityData')->willReturn(['role' => $originalRole]);

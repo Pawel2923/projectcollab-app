@@ -12,6 +12,7 @@ import {
   canManageProject,
   canManageProjectImage,
   canManageProjectMemberRoles,
+  canManageProjectReports,
   canRemoveProjectMember,
   filterInvitableProjectCandidates,
 } from "./project-permissions"
@@ -50,13 +51,8 @@ describe("project-permissions", () => {
     ).toBe(true)
   })
 
-  it("allows unblocked project CREATOR, ADMIN, PRODUCT_OWNER, and SCRUM_MASTER", () => {
-    for (const role of [
-      "CREATOR",
-      "ADMIN",
-      "PRODUCT_OWNER",
-      "SCRUM_MASTER",
-    ] as const) {
+  it("allows unblocked project CREATOR, ADMIN, and PRODUCT_OWNER", () => {
+    for (const role of ["CREATOR", "ADMIN", "PRODUCT_OWNER"] as const) {
       expect(
         canManageProject({
           projectMembers: [createMember(42, role)],
@@ -66,8 +62,9 @@ describe("project-permissions", () => {
     }
   })
 
-  it("denies regular project roles, blocked managers, and anonymous users", () => {
+  it("denies SCRUM_MASTER, regular project roles, blocked managers, and anonymous users", () => {
     for (const role of [
+      "SCRUM_MASTER",
       "DEVELOPER",
       "EDITOR",
       "MEMBER",
@@ -214,6 +211,22 @@ describe("project-permissions", () => {
     expect(
       canChangeProjectMemberRole(createMember(99, "MEMBER"), 42, true)
     ).toBe(true)
+    expect(
+      canChangeProjectMemberRole(
+        createMember(99, "PRODUCT_OWNER"),
+        42,
+        true,
+        false
+      )
+    ).toBe(false)
+    expect(
+      canChangeProjectMemberRole(
+        createMember(99, "PRODUCT_OWNER"),
+        42,
+        true,
+        true
+      )
+    ).toBe(true)
   })
 
   it("never allows removing the current user or the creator, regardless of role", () => {
@@ -241,13 +254,21 @@ describe("project-permissions", () => {
     ).toBe(true)
   })
 
-  it("allows project managers, organization managers, and system admins to invite project members", () => {
+  it("allows only project admins, product owners, organization managers, and system admins to invite project members", () => {
+    for (const role of ["CREATOR", "ADMIN", "PRODUCT_OWNER"] as const) {
+      expect(
+        canInviteProjectMembers({
+          projectMembers: [createMember(42, role)],
+          currentUserId: 42,
+        })
+      ).toBe(true)
+    }
     expect(
       canInviteProjectMembers({
         projectMembers: [createMember(42, "SCRUM_MASTER")],
         currentUserId: 42,
       })
-    ).toBe(true)
+    ).toBe(false)
     expect(
       canInviteProjectMembers({
         projectMembers: [createMember(42, "DEVELOPER")],
@@ -351,6 +372,56 @@ describe("project-permissions", () => {
 
     expect(
       canManageProjectImage({
+        projectMembers: [],
+        currentUserId: 42,
+        currentUserRoles: ["ROLE_ADMIN"],
+      })
+    ).toBe(true)
+  })
+
+  it("allows EDITOR and above (including SCRUM_MASTER and DEVELOPER) to manage project reports", () => {
+    for (const role of [
+      "CREATOR",
+      "ADMIN",
+      "PRODUCT_OWNER",
+      "SCRUM_MASTER",
+      "DEVELOPER",
+      "EDITOR",
+    ] as const) {
+      expect(
+        canManageProjectReports({
+          projectMembers: [createMember(42, role)],
+          currentUserId: 42,
+        })
+      ).toBe(true)
+    }
+
+    for (const role of ["MEMBER", "VIEWER", null] as const) {
+      expect(
+        canManageProjectReports({
+          projectMembers: [createMember(42, role)],
+          currentUserId: 42,
+        })
+      ).toBe(false)
+    }
+
+    expect(
+      canManageProjectReports({
+        projectMembers: [createMember(42, "SCRUM_MASTER", true)],
+        currentUserId: 42,
+      })
+    ).toBe(false)
+
+    expect(
+      canManageProjectReports({
+        projectMembers: [],
+        currentUserId: 42,
+        canManageOrganization: true,
+      })
+    ).toBe(true)
+
+    expect(
+      canManageProjectReports({
         projectMembers: [],
         currentUserId: 42,
         currentUserRoles: ["ROLE_ADMIN"],

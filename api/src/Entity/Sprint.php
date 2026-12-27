@@ -44,7 +44,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Post(
             normalizationContext: ['groups' => ['sprint:read']],
             denormalizationContext: ['groups' => ['sprint:create']],
-            security: "is_granted('ROLE_USER')",
+            securityPostDenormalize: "is_granted('SPRINT_CREATE', object)",
             validationContext: ['groups' => ['Default', 'sprint:create']],
             processor: SprintProcessor::class
         ),

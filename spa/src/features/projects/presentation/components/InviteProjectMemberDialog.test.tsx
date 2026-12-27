@@ -109,4 +109,16 @@ describe("InviteProjectMemberDialog", () => {
     expect(html).toContain(m.project_invite_candidates_load_error())
     expect(html).toContain(m.projects_retry_button())
   })
+
+  it("renders permission tips for the selected invite role", () => {
+    const html = renderDialog()
+
+    expect(html).toContain(
+      m.role_tips_permissions_heading({
+        role: m.project_settings_role_developer(),
+      })
+    )
+    expect(html).toContain(m.project_settings_role_tip_developer_issues())
+    expect(html).toContain(m.project_settings_role_tip_developer_inherited())
+  })
 })

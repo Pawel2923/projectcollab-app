@@ -114,7 +114,7 @@ final class ProjectVoter extends Voter
                 'isBlocked' => $organizationMember->isBlocked(),
             ]);
 
-            if ($this->roleHierarchy->hasPermission($orgRole, 'ADMIN')) {
+            if ($orgRole !== null && $this->roleHierarchy->hasPermission($orgRole, 'ADMIN')) {
                 $this->logger->info('ProjectVoter: Granted access via organization ADMIN/CREATOR role', [
                     'userId' => $user->getId(),
                     'projectId' => $subject->getId(),

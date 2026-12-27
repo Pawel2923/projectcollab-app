@@ -35,6 +35,7 @@ import {
 import { filterInvitableProjectCandidates } from "../../domain/services/project-permissions"
 import { useInviteProjectMemberMutation } from "../hooks/use-projects"
 import { formatProjectRoleLabel } from "../project-role-labels"
+import { getProjectRoleTip } from "../project-role-tips"
 
 export interface InviteProjectMemberDialogProps {
   readonly open: boolean
@@ -96,6 +97,7 @@ export function InviteProjectMemberDialog({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
   const inviteMutation = useInviteProjectMemberMutation()
   const roleSelectId = React.useId()
+  const selectedRoleTip = getProjectRoleTip(selectedRole)
 
   const allCandidates = React.useMemo(
     () => toProjectMemberCandidates(organizationMembers),
@@ -303,6 +305,28 @@ export function InviteProjectMemberDialog({
                 ))}
               </SelectContent>
             </Select>
+            {selectedRoleTip && (
+              <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                <p className="font-medium text-foreground">
+                  {m.role_tips_permissions_heading({
+                    role: selectedRoleTip.label,
+                  })}
+                </p>
+                <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+                  {selectedRoleTip.permissions.map((permission) => (
+                    <li key={permission}>{permission}</li>
+                  ))}
+                </ul>
+                {selectedRoleTip.inherited && (
+                  <p className="border-t border-border/70 pt-1.5 text-[11px] text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {m.role_tips_inherited_heading()}:
+                    </span>{" "}
+                    {selectedRoleTip.inherited}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {errorMessage && (

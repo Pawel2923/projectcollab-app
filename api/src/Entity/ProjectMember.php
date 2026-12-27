@@ -24,12 +24,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(
             normalizationContext: ['groups' => ['projectMember:read']],
+            security: "is_granted('ROLE_USER')",
             parameters: [
                 'projectId' => new QueryParameter(filter: new ExactFilter(), property: 'project'),
             ]
         ),
         new Post(
             denormalizationContext: ['groups' => ['projectMember:create']],
+            security: "is_granted('ROLE_USER')",
             processor: ProjectMemberCreateProcessor::class
         ),
         new Patch(
@@ -38,7 +40,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: ProjectMemberUpdateProcessor::class
         ),
         new Delete(
-            security: "is_granted('PROJECT_EDIT', object.getProject())",
+            security: "is_granted('PROJECT_ADMIN', object.getProject())",
             processor: ProjectMemberDeleteProcessor::class
         ),
     ]

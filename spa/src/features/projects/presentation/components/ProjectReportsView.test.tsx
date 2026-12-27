@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
+import { UserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import type { UtcIsoString } from "@/shared/datetime"
 import { projectKeys } from "../../application/project-keys"
+import type { ProjectMember, ProjectRoleValue } from "../../domain/models/project"
 import type { ProjectReport } from "../../domain/models/report"
 import { ProjectReportsTable } from "./ProjectReportsTable"
 import { ProjectReportsView } from "./ProjectReportsView"
@@ -17,6 +19,40 @@ function createSeededQueryClient() {
       },
     },
   })
+}
+
+function createMember(role: ProjectRoleValue): ProjectMember {
+  return {
+    id: 1,
+    projectId: 11,
+    member: { id: 42, email: "member@example.com", username: "Member" },
+    role,
+    isBlocked: false,
+    joinedAt: "2026-10-01T10:00:00Z" as UtcIsoString,
+  }
+}
+
+function renderView(queryClient: QueryClient) {
+  return renderToString(
+    <QueryClientProvider client={queryClient}>
+      <UserContext.Provider
+        value={{
+          user: {
+            id: 42,
+            email: "member@example.com",
+            username: "Member",
+            roles: ["ROLE_USER"],
+          },
+          isLoading: false,
+          isAuthenticated: true,
+          isLoggingOut: false,
+          logout: async () => undefined,
+        }}
+      >
+        <ProjectReportsView organizationId={1} projectId={11} />
+      </UserContext.Provider>
+    </QueryClientProvider>
+  )
 }
 
 const sampleReports: readonly ProjectReport[] = [
@@ -41,15 +77,14 @@ const sampleReports: readonly ProjectReport[] = [
 ]
 
 describe("ProjectReportsView", () => {
-  it("renders report configuration form and seeded report history table with format and locale badges", () => {
+  it("renders report configuration form and seeded report history table with format and locale badges for SCRUM_MASTER", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(projectKeys.reports(11), sampleReports)
+    queryClient.setQueryData(projectKeys.members(11), [
+      createMember("SCRUM_MASTER"),
+    ])
 
-    const html = renderToString(
-      <QueryClientProvider client={queryClient}>
-        <ProjectReportsView projectId={11} />
-      </QueryClientProvider>
-    )
+    const html = renderView(queryClient)
 
     expect(html).toContain(m.project_reports_config_title())
     expect(html).toContain(m.project_reports_field_type())
@@ -75,15 +110,32 @@ describe("ProjectReportsView", () => {
     )
   })
 
+  it("hides report generator form and delete actions for VIEWER members while keeping download available", () => {
+    const queryClient = createSeededQueryClient()
+    queryClient.setQueryData(projectKeys.reports(11), sampleReports)
+    queryClient.setQueryData(projectKeys.members(11), [createMember("VIEWER")])
+
+    const html = renderView(queryClient)
+
+    expect(html).not.toContain(m.project_reports_config_title())
+    expect(html).not.toContain(m.project_reports_generate_submit())
+    expect(html).toContain(m.project_reports_history_title())
+    expect(html).toContain(
+      m.project_reports_download_aria({ name: "activity_11_20261212.pdf" })
+    )
+    expect(html).not.toContain(
+      m.project_reports_delete_aria({ name: "activity_11_20261212.pdf" })
+    )
+  })
+
   it("renders empty state when project has no reports", () => {
     const queryClient = createSeededQueryClient()
     queryClient.setQueryData(projectKeys.reports(11), [])
+    queryClient.setQueryData(projectKeys.members(11), [
+      createMember("SCRUM_MASTER"),
+    ])
 
-    const html = renderToString(
-      <QueryClientProvider client={queryClient}>
-        <ProjectReportsView projectId={11} />
-      </QueryClientProvider>
-    )
+    const html = renderView(queryClient)
 
     expect(html).toContain(m.project_reports_empty())
   })

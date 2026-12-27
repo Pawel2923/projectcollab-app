@@ -13,7 +13,7 @@ opracowana w ramach pracy inżynierskiej.
 ## Funkcjonalności
 
 - **Uwierzytelnianie** przy użyciu kont Microsoft i Google, a także adresu e-mail i hasła.
-- **System ABAC (Attribute-Based Access Control)** pozwalający na kontrolę dostępu do zasobów organizacji.
+- **Hierarchiczny, zakresowy system RBAC (Role-Based Access Control) z regułami opartymi na atrybutach** pozwalający na precyzyjną kontrolę dostępu do zasobów organizacji i projektów.
 - **Nawigacja i wyszukiwanie** pozwalają na szybki dostęp do elementów aplikacji.
 - **Organizacje i projekty** pozwalają na zarządzanie członkami zespołów i uporządkowanie pracy.
 - **Czat tekstowy** pozwala na zintegrowaną komunikację zespołową i zachowanie kontekstu prac.
