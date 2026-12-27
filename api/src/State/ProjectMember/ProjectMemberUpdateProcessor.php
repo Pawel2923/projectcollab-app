@@ -53,8 +53,8 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Project member has no associated project');
         }
 
-        // Check if current user has permission to edit project members
-        if (!$this->security->isGranted('PROJECT_EDIT', $project)) {
+        // Check if current user has permission to administer project members
+        if (!$this->security->isGranted('PROJECT_ADMIN', $project)) {
             $this->logger->warning('ProjectMemberUpdateProcessor: User does not have permission to edit project members', [
                 'userId' => $currentUser->getId(),
                 'projectId' => $project->getId(),

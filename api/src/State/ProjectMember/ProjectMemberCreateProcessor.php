@@ -63,8 +63,8 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Member is required');
         }
 
-        // Check if current user has permission to edit project members
-        if (!$this->security->isGranted('PROJECT_EDIT', $project)) {
+        // Check if current user has permission to administer project members
+        if (!$this->security->isGranted('PROJECT_ADMIN', $project)) {
             $this->logger->warning('ProjectMemberCreateProcessor: User does not have permission to invite project members', [
                 'userId' => $currentUser->getId(),
                 'projectId' => $project->getId(),
