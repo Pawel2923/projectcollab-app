@@ -308,6 +308,7 @@ export function ProjectSettingsView({
               members={projectMembers}
               currentUserId={currentUser.id}
               canEditRoles={canEditMemberRoles}
+              canChangeProductOwner={isOrgManager}
               canRemoveMembers={canManage}
               onRoleChange={handleRoleChange}
               onRequestRemoveMember={setMemberToRemove}

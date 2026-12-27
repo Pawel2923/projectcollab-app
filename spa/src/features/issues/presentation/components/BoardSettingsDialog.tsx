@@ -38,19 +38,46 @@ export interface BoardSettingsDialogProps {
   readonly projectId: number
   readonly orderedStatuses?: readonly IssueStatus[]
   readonly onReorderStatuses?: (activeId: number, overId: number) => void
+  readonly canManageMetadata?: boolean
+  readonly canManageSprints?: boolean
 }
 
 export function BoardSettingsDialog({
   projectId,
   orderedStatuses,
   onReorderStatuses,
+  canManageMetadata = true,
+  canManageSprints = true,
 }: BoardSettingsDialogProps) {
+  const defaultTab = canManageMetadata ? "statuses" : "sprints"
   const [isOpen, setIsOpen] = React.useState(false)
-  const [activeTab, setActiveTab] = React.useState("statuses")
+  const [activeTab, setActiveTab] = React.useState(defaultTab)
 
-  const statusesQuery = useIssueStatusesQuery(projectId, isOpen)
-  const typesQuery = useIssueTypesQuery(projectId, isOpen)
-  const sprintsQuery = useProjectSprintsQuery(projectId, isOpen)
+  const effectiveTab =
+    activeTab === "sprints" && !canManageSprints
+      ? "statuses"
+      : activeTab !== "sprints" && !canManageMetadata
+        ? "sprints"
+        : activeTab
+
+  const visibleTabCount =
+    (canManageMetadata ? 2 : 0) + (canManageSprints ? 1 : 0)
+  const tabsGridClass =
+    visibleTabCount === 3
+      ? "grid-cols-3"
+      : visibleTabCount === 2
+        ? "grid-cols-2"
+        : "grid-cols-1"
+
+  const statusesQuery = useIssueStatusesQuery(
+    projectId,
+    isOpen && canManageMetadata
+  )
+  const typesQuery = useIssueTypesQuery(projectId, isOpen && canManageMetadata)
+  const sprintsQuery = useProjectSprintsQuery(
+    projectId,
+    isOpen && canManageSprints
+  )
 
   const createStatusMutation = useCreateIssueStatusMutation(projectId)
   const updateStatusMutation = useUpdateIssueStatusLabelMutation(projectId)
@@ -106,26 +133,33 @@ export function BoardSettingsDialog({
           </div>
         ) : (
           <Tabs
-            value={activeTab}
+            value={effectiveTab}
             onValueChange={(value) => {
               if (typeof value === "string") {
                 setActiveTab(value)
               }
             }}
           >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="statuses">
-                {m.board_settings_tab_statuses()}
-              </TabsTrigger>
-              <TabsTrigger value="types">
-                {m.board_settings_tab_types()}
-              </TabsTrigger>
-              <TabsTrigger value="sprints">
-                {m.board_settings_tab_sprints()}
-              </TabsTrigger>
+            <TabsList className={`grid w-full ${tabsGridClass}`}>
+              {canManageMetadata && (
+                <TabsTrigger value="statuses">
+                  {m.board_settings_tab_statuses()}
+                </TabsTrigger>
+              )}
+              {canManageMetadata && (
+                <TabsTrigger value="types">
+                  {m.board_settings_tab_types()}
+                </TabsTrigger>
+              )}
+              {canManageSprints && (
+                <TabsTrigger value="sprints">
+                  {m.board_settings_tab_sprints()}
+                </TabsTrigger>
+              )}
             </TabsList>
 
-            <TabsContent value="statuses">
+            {canManageMetadata && (
+              <TabsContent value="statuses">
               <BoardMetadataTab
                 items={orderedStatuses ?? statusesQuery.data ?? []}
                 schema={issueStatusNameSchema}
@@ -157,8 +191,10 @@ export function BoardSettingsDialog({
                 onReorder={onReorderStatuses}
               />
             </TabsContent>
+            )}
 
-            <TabsContent value="types">
+            {canManageMetadata && (
+              <TabsContent value="types">
               <BoardMetadataTab
                 items={typesQuery.data ?? []}
                 schema={issueTypeNameSchema}
@@ -184,8 +220,10 @@ export function BoardSettingsDialog({
                 onDelete={(typeId) => deleteTypeMutation.mutateAsync(typeId)}
               />
             </TabsContent>
+            )}
 
-            <TabsContent value="sprints">
+            {canManageSprints && (
+              <TabsContent value="sprints">
               <BoardSprintsTab
                 sprints={sprintsQuery.data ?? []}
                 isBusy={isSprintBusy}
@@ -206,6 +244,7 @@ export function BoardSettingsDialog({
                 }
               />
             </TabsContent>
+            )}
           </Tabs>
         )}
       </DialogContent>
