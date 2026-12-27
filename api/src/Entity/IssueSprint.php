@@ -21,15 +21,15 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new Get(
             normalizationContext: ['groups' => ['issue_sprint:read']],
-            security: "is_granted('ROLE_USER')"
+            security: "is_granted('SPRINT_VIEW', object.getSprint())"
         ),
         new Post(
             denormalizationContext: ['groups' => ['issue_sprint:create']],
-            security: "is_granted('ROLE_USER')",
+            securityPostDenormalize: "object.getSprint() !== null && is_granted('SPRINT_EDIT', object.getSprint())",
             processor: IssueSprintProcessor::class
         ),
         new Delete(
-            security: "is_granted('ROLE_USER')",
+            security: "is_granted('SPRINT_EDIT', object.getSprint())",
             processor: IssueSprintProcessor::class
         )
     ]
