@@ -258,4 +258,25 @@ describe("ProjectMapper", () => {
       ],
     })
   })
+
+  it("maps optional imageVersion and imageUrl on project DTO", () => {
+    const project = ProjectMapper.toProject({
+      id: 42,
+      name: "Web Platform",
+      organization: "/core-api/organizations/5",
+      isArchived: false,
+      imageVersion: "0123456789abcdef",
+      imageUrl: "/core-api/projects/42/image?v=0123456789abcdef",
+    })
+
+    expect(project).toEqual({
+      id: 42,
+      organizationId: 5,
+      name: "Web Platform",
+      isArchived: false,
+      memberCount: 0,
+      imageVersion: "0123456789abcdef",
+      imageUrl: "/core-api/projects/42/image?v=0123456789abcdef",
+    })
+  })
 })

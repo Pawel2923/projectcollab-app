@@ -12,26 +12,35 @@ import type {
   CreateProjectError,
   InviteProjectMemberError,
   ProjectError,
+  RemoveProjectImageError,
+  UploadProjectImageError,
 } from "../../domain/errors/project-error"
 import {
   DEFAULT_PROJECTS_PAGE_SIZE,
   type PaginatedProjects,
   type Project,
   type ProjectAssignableRole,
+  type ProjectImageMetadata,
   type ProjectMember,
   type ProjectOverviewSnapshot,
 } from "../../domain/models/project"
-import type { CreateProjectCommand } from "../../domain/ports/project-gateway.port"
+import type {
+  CreateProjectCommand,
+  RemoveProjectImageCommand,
+  UploadProjectImageCommand,
+} from "../../domain/ports/project-gateway.port"
 import type { ArchiveProjectInput } from "../../application/use-cases/archive-project.use-case"
 import { archiveProjectUseCase } from "../../application/use-cases/archive-project.use-case"
 import type { InviteProjectMemberInput } from "../../application/use-cases/invite-project-member.use-case"
 import { inviteProjectMemberUseCase } from "../../application/use-cases/invite-project-member.use-case"
+import { removeProjectImageUseCase } from "../../application/use-cases/remove-project-image.use-case"
 import type { RemoveProjectMemberInput } from "../../application/use-cases/remove-project-member.use-case"
 import { removeProjectMemberUseCase } from "../../application/use-cases/remove-project-member.use-case"
 import type { UpdateProjectMemberRoleInput } from "../../application/use-cases/update-project-member-role.use-case"
 import { updateProjectMemberRoleUseCase } from "../../application/use-cases/update-project-member-role.use-case"
 import type { UpdateProjectNameInput } from "../../application/use-cases/update-project-name.use-case"
 import { updateProjectNameUseCase } from "../../application/use-cases/update-project-name.use-case"
+import { uploadProjectImageUseCase } from "../../application/use-cases/upload-project-image.use-case"
 import { projectKeys } from "../../application/project-keys"
 import { createProjectUseCase } from "../../application/use-cases/create-project.use-case"
 import { getProjectOverviewUseCase } from "../../application/use-cases/get-project-overview.use-case"
@@ -171,6 +180,28 @@ export function useRemoveProjectMemberMutation(): UseMutationResult<
 > {
   return useMutation({
     mutationFn: (input) => removeProjectMemberUseCase.execute(input),
+  })
+}
+
+export function useUploadProjectImageMutation(): UseMutationResult<
+  Result<ProjectImageMetadata, UploadProjectImageError>,
+  unknown,
+  UploadProjectImageCommand
+> {
+  return useMutation({
+    mutationFn: (command: UploadProjectImageCommand) =>
+      uploadProjectImageUseCase.execute(command),
+  })
+}
+
+export function useRemoveProjectImageMutation(): UseMutationResult<
+  Result<void, RemoveProjectImageError>,
+  unknown,
+  RemoveProjectImageCommand
+> {
+  return useMutation({
+    mutationFn: (command: RemoveProjectImageCommand) =>
+      removeProjectImageUseCase.execute(command),
   })
 }
 

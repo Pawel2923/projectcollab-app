@@ -86,6 +86,10 @@ export function canArchiveProject(params: CanManageProjectParams): boolean {
   return hasProjectAdminAccess(params)
 }
 
+export function canManageProjectImage(params: CanManageProjectParams): boolean {
+  return hasProjectAdminAccess(params)
+}
+
 export function canManageProjectMemberRoles(
   params: CanManageProjectParams
 ): boolean {

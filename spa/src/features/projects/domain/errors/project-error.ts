@@ -30,6 +30,31 @@ export interface TooManyRequestsProjectError {
   readonly message: string
 }
 
+export interface InvalidProjectImageTypeError {
+  readonly kind: "invalid_image_type"
+  readonly message: string
+}
+
+export interface ProjectImageTooLargeError {
+  readonly kind: "image_too_large"
+  readonly message: string
+}
+
+export interface InvalidProjectImageAspectRatioError {
+  readonly kind: "invalid_image_aspect_ratio"
+  readonly message: string
+}
+
+export interface InvalidProjectImageDimensionsError {
+  readonly kind: "invalid_image_dimensions"
+  readonly message: string
+}
+
+export interface AnimatedProjectImageNotSupportedError {
+  readonly kind: "animated_image_not_supported"
+  readonly message: string
+}
+
 export interface UnexpectedProjectError {
   readonly kind: "unexpected_error"
   readonly message: string
@@ -45,12 +70,34 @@ export type InviteProjectMemberError =
   | TooManyRequestsProjectError
   | UnexpectedProjectError
 
+export type UploadProjectImageError =
+  | InvalidProjectImageTypeError
+  | ProjectImageTooLargeError
+  | InvalidProjectImageAspectRatioError
+  | InvalidProjectImageDimensionsError
+  | AnimatedProjectImageNotSupportedError
+  | TooManyRequestsProjectError
+  | ForbiddenProjectError
+  | ProjectNotFoundError
+  | UnexpectedProjectError
+
+export type RemoveProjectImageError =
+  | TooManyRequestsProjectError
+  | ForbiddenProjectError
+  | ProjectNotFoundError
+  | UnexpectedProjectError
+
 export type ProjectError =
   | ProjectValidationError
   | ForbiddenProjectError
   | ProjectNotFoundError
   | ProjectMemberAlreadyExistsError
   | TooManyRequestsProjectError
+  | InvalidProjectImageTypeError
+  | ProjectImageTooLargeError
+  | InvalidProjectImageAspectRatioError
+  | InvalidProjectImageDimensionsError
+  | AnimatedProjectImageNotSupportedError
   | UnexpectedProjectError
 
 export type ProjectErrorKind = ProjectError["kind"]
@@ -61,6 +108,11 @@ const PROJECT_ERROR_KINDS: ReadonlySet<string> = new Set<ProjectErrorKind>([
   "not_found",
   "member_already_in_project",
   "too_many_requests",
+  "invalid_image_type",
+  "image_too_large",
+  "invalid_image_aspect_ratio",
+  "invalid_image_dimensions",
+  "animated_image_not_supported",
   "unexpected_error",
 ])
 
@@ -124,6 +176,51 @@ export function createTooManyRequestsProjectError(
 ): TooManyRequestsProjectError {
   return Object.freeze({
     kind: "too_many_requests",
+    message,
+  })
+}
+
+export function createInvalidProjectImageTypeError(
+  message: string = "Project image must be a PNG, JPEG, or WebP file."
+): InvalidProjectImageTypeError {
+  return Object.freeze({
+    kind: "invalid_image_type",
+    message,
+  })
+}
+
+export function createProjectImageTooLargeError(
+  message: string = "Project image must not exceed 2 MB."
+): ProjectImageTooLargeError {
+  return Object.freeze({
+    kind: "image_too_large",
+    message,
+  })
+}
+
+export function createInvalidProjectImageAspectRatioError(
+  message: string = "Project image must have a 1:1 aspect ratio."
+): InvalidProjectImageAspectRatioError {
+  return Object.freeze({
+    kind: "invalid_image_aspect_ratio",
+    message,
+  })
+}
+
+export function createInvalidProjectImageDimensionsError(
+  message: string = "Image dimensions must not exceed 4096x4096 px."
+): InvalidProjectImageDimensionsError {
+  return Object.freeze({
+    kind: "invalid_image_dimensions",
+    message,
+  })
+}
+
+export function createAnimatedProjectImageNotSupportedError(
+  message: string = "Animated images are not supported."
+): AnimatedProjectImageNotSupportedError {
+  return Object.freeze({
+    kind: "animated_image_not_supported",
     message,
   })
 }
