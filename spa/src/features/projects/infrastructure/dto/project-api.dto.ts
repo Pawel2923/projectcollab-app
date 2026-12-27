@@ -29,6 +29,8 @@ export interface ApiProjectDto {
   readonly id: number
   readonly name: string
   readonly isArchived?: boolean
+  readonly imageVersion?: string | null
+  readonly imageUrl?: string | null
   readonly organization?:
     | string
     | {
@@ -36,6 +38,12 @@ export interface ApiProjectDto {
         readonly id?: number
       }
   readonly projectMembers?: readonly unknown[]
+}
+
+export interface ApiProjectImageResponseDto {
+  readonly id: number
+  readonly imageVersion: string
+  readonly imageUrl: string
 }
 
 export interface ApiProjectMemberDto {

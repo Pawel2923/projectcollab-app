@@ -4,11 +4,14 @@ import type {
   CreateProjectError,
   InviteProjectMemberError,
   ProjectError,
+  RemoveProjectImageError,
+  UploadProjectImageError,
 } from "../errors/project-error"
 import type {
   PaginatedProjects,
   Project,
   ProjectAssignableRole,
+  ProjectImageMetadata,
   ProjectMember,
   ProjectOverviewSnapshot,
 } from "../models/project"
@@ -41,6 +44,18 @@ export interface InviteProjectMemberCommand {
   readonly role: ProjectAssignableRole
 }
 
+export interface UploadProjectImageCommand {
+  readonly projectId: number
+  readonly organizationId: number
+  readonly file: Blob
+  readonly fileName?: string
+}
+
+export interface RemoveProjectImageCommand {
+  readonly projectId: number
+  readonly organizationId: number
+}
+
 export interface ProjectGatewayPort {
   getProject(projectId: number): Promise<Result<Project, ProjectError>>
   listOrganizationProjects(
@@ -63,6 +78,12 @@ export interface ProjectGatewayPort {
     command: InviteProjectMemberCommand
   ): Promise<Result<ProjectMember, InviteProjectMemberError>>
   removeProjectMember(memberId: number): Promise<Result<void, ProjectError>>
+  uploadProjectImage(
+    command: UploadProjectImageCommand
+  ): Promise<Result<ProjectImageMetadata, UploadProjectImageError>>
+  removeProjectImage(
+    command: RemoveProjectImageCommand
+  ): Promise<Result<void, RemoveProjectImageError>>
   getProjectOverviewSnapshot(
     projectId: number
   ): Promise<Result<ProjectOverviewSnapshot, ProjectError>>

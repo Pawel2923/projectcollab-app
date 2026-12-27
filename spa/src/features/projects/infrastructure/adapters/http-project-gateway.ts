@@ -5,7 +5,12 @@ import {
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
 import {
+  createAnimatedProjectImageNotSupportedError,
   createForbiddenProjectError,
+  createInvalidProjectImageAspectRatioError,
+  createInvalidProjectImageDimensionsError,
+  createInvalidProjectImageTypeError,
+  createProjectImageTooLargeError,
   createProjectMemberAlreadyExistsError,
   createProjectNotFoundError,
   createProjectValidationError,
@@ -14,11 +19,14 @@ import {
   type CreateProjectError,
   type InviteProjectMemberError,
   type ProjectError,
+  type RemoveProjectImageError,
+  type UploadProjectImageError,
 } from "../../domain/errors/project-error"
 import type {
   PaginatedProjects,
   Project,
   ProjectAssignableRole,
+  ProjectImageMetadata,
   ProjectMember,
   ProjectOverviewSnapshot,
 } from "../../domain/models/project"
@@ -27,12 +35,15 @@ import type {
   InviteProjectMemberCommand,
   ListOrganizationProjectsParams,
   ProjectGatewayPort,
+  RemoveProjectImageCommand,
   UpdateProjectMemberRoleCommand,
   UpdateProjectNameCommand,
+  UploadProjectImageCommand,
 } from "../../domain/ports/project-gateway.port"
 import type {
   ApiHydraCollectionDto,
   ApiProjectDto,
+  ApiProjectImageResponseDto,
   ApiProjectIssueDto,
   ApiProjectIssueStatusDto,
   ApiProjectMemberDto,
@@ -44,6 +55,54 @@ import { ProjectMapper } from "../mappers/project.mapper"
 interface HttpProjectGatewayDependencies {
   readonly apiClient?: typeof defaultApiClient
   readonly apiFetch?: typeof defaultApiFetch
+}
+
+function mapUploadImageError(error: unknown): UploadProjectImageError {
+  if (isApiError(error)) {
+    if (error.status === 403) {
+      return createForbiddenProjectError(error.message)
+    }
+    if (error.status === 404) {
+      return createProjectNotFoundError(error.message)
+    }
+    if (error.status === 413) {
+      return createProjectImageTooLargeError(error.message)
+    }
+    if (error.status === 415) {
+      return createInvalidProjectImageTypeError(error.message)
+    }
+    if (error.status === 429) {
+      return createTooManyRequestsProjectError(error.message)
+    }
+
+    const bodyErrorCode =
+      typeof error.data === "object" &&
+      error.data !== null &&
+      "error" in error.data &&
+      typeof (error.data as { error?: unknown }).error === "string"
+        ? (error.data as { error: string }).error
+        : undefined
+
+    switch (bodyErrorCode) {
+      case "IMAGE_FILE_TOO_LARGE":
+        return createProjectImageTooLargeError(error.message)
+      case "IMAGE_UNSUPPORTED_TYPE":
+      case "IMAGE_EMPTY_FILE":
+        return createInvalidProjectImageTypeError(error.message)
+      case "IMAGE_INVALID_ASPECT_RATIO":
+        return createInvalidProjectImageAspectRatioError(error.message)
+      case "IMAGE_DIMENSIONS_TOO_LARGE":
+        return createInvalidProjectImageDimensionsError(error.message)
+      case "IMAGE_ANIMATED_NOT_SUPPORTED":
+        return createAnimatedProjectImageNotSupportedError(error.message)
+      default:
+        return createUnexpectedProjectError(error.message)
+    }
+  }
+
+  return createUnexpectedProjectError(
+    error instanceof Error ? error.message : "Failed to upload project image"
+  )
 }
 
 function mapCommonApiError(
@@ -322,6 +381,64 @@ export class HttpProjectGateway implements ProjectGatewayPort {
       return ok(undefined)
     } catch (error: unknown) {
       return err(mapCommonApiError(error, "Failed to remove project member"))
+    }
+  }
+
+  public async uploadProjectImage(
+    command: UploadProjectImageCommand
+  ): Promise<Result<ProjectImageMetadata, UploadProjectImageError>> {
+    try {
+      const formData = new FormData()
+      formData.append(
+        "file",
+        command.file,
+        command.fileName ??
+          (command.file instanceof File ? command.file.name : "image.webp")
+      )
+
+      const response = await this.client.post<ApiProjectImageResponseDto>(
+        `/core-api/projects/${command.projectId}/image`,
+        formData
+      )
+
+      return ok(
+        Object.freeze({
+          id: response.id,
+          imageVersion: response.imageVersion,
+          imageUrl: response.imageUrl,
+        })
+      )
+    } catch (error: unknown) {
+      return err(mapUploadImageError(error))
+    }
+  }
+
+  public async removeProjectImage(
+    command: RemoveProjectImageCommand
+  ): Promise<Result<void, RemoveProjectImageError>> {
+    try {
+      await this.client.delete(`/core-api/projects/${command.projectId}/image`)
+      return ok()
+    } catch (error: unknown) {
+      if (isApiError(error)) {
+        if (error.status === 403) {
+          return err(createForbiddenProjectError(error.message))
+        }
+        if (error.status === 404) {
+          return err(createProjectNotFoundError(error.message))
+        }
+        if (error.status === 429) {
+          return err(createTooManyRequestsProjectError(error.message))
+        }
+        return err(createUnexpectedProjectError(error.message))
+      }
+      return err(
+        createUnexpectedProjectError(
+          error instanceof Error
+            ? error.message
+            : "Failed to remove project image"
+        )
+      )
     }
   }
 

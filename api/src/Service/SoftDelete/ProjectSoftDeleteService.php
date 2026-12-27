@@ -4,6 +4,7 @@ namespace App\Service\SoftDelete;
 
 use App\Entity\Issue;
 use App\Entity\Project;
+use App\Service\Project\ProjectImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -12,7 +13,8 @@ use Doctrine\ORM\EntityManagerInterface;
 readonly class ProjectSoftDeleteService implements SoftDeleteInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager
+        private EntityManagerInterface $entityManager,
+        private ProjectImageStorage $projectImageStorage,
     )
     {
     }
@@ -25,6 +27,12 @@ readonly class ProjectSoftDeleteService implements SoftDeleteInterface
         assert($entity instanceof Project);
 
         $entity->setIsArchived(true);
+        $imagePath = $entity->getImagePath();
+        $entity->setImagePath(null);
+        $entity->setImageVersion(null);
+        if ($imagePath !== null && $imagePath !== '') {
+            $this->projectImageStorage->deleteNonBlocking($imagePath, $entity->getId());
+        }
 
         foreach ($entity->getIssues() as $issue) {
             $this->softDeleteIssue($issue);

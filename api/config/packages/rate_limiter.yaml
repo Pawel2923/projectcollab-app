@@ -28,3 +28,11 @@ framework:
       policy: 'sliding_window'
       limit: 10
       interval: '1 minute'
+    project_image_mutation_user:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '1 minute'
+    project_image_mutation_project:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '1 minute'

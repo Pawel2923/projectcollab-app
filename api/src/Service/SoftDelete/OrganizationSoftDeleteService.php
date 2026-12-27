@@ -8,6 +8,7 @@ use App\Entity\Organization;
 use App\Entity\Project;
 use App\Repository\OrganizationInvitationRepository;
 use App\Service\Organization\OrganizationImageStorage;
+use App\Service\Project\ProjectImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -19,6 +20,7 @@ readonly class OrganizationSoftDeleteService implements SoftDeleteInterface
         private EntityManagerInterface           $entityManager,
         private OrganizationInvitationRepository $invitationRepository,
         private OrganizationImageStorage         $imageStorage,
+        private ProjectImageStorage              $projectImageStorage,
     )
     {
     }
@@ -51,6 +53,12 @@ readonly class OrganizationSoftDeleteService implements SoftDeleteInterface
     private function softDeleteProject(Project $project): void
     {
         $project->setIsArchived(true);
+        $imagePath = $project->getImagePath();
+        $project->setImagePath(null);
+        $project->setImageVersion(null);
+        if ($imagePath !== null && $imagePath !== '') {
+            $this->projectImageStorage->deleteNonBlocking($imagePath, $project->getId());
+        }
 
         foreach ($project->getIssues() as $issue) {
             $this->softDeleteIssue($issue);

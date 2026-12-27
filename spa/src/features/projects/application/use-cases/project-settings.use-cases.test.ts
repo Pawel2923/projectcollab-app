@@ -11,9 +11,11 @@ import type { ProjectGatewayPort } from "../../domain/ports/project-gateway.port
 import type { Project, ProjectMember } from "../../domain/models/project"
 import { projectKeys } from "../project-keys"
 import { ArchiveProjectUseCase } from "./archive-project.use-case"
+import { RemoveProjectImageUseCase } from "./remove-project-image.use-case"
 import { RemoveProjectMemberUseCase } from "./remove-project-member.use-case"
 import { UpdateProjectNameUseCase } from "./update-project-name.use-case"
 import { UpdateProjectMemberRoleUseCase } from "./update-project-member-role.use-case"
+import { UploadProjectImageUseCase } from "./upload-project-image.use-case"
 
 const project: Project = {
   id: 11,
@@ -35,6 +37,8 @@ function createGateway(): ProjectGatewayPort {
     updateProjectMemberRole: vi.fn(),
     inviteProjectMember: vi.fn(),
     removeProjectMember: vi.fn(),
+    uploadProjectImage: vi.fn(),
+    removeProjectImage: vi.fn(),
   }
 }
 
@@ -178,5 +182,48 @@ describe("project settings use cases", () => {
 
     expect(result).toEqual(err(failure))
     expect(invalidateSpy).not.toHaveBeenCalled()
+  })
+
+  it("uploads and removes project images and invalidates project and org recent-projects caches on success", async () => {
+    const gateway = createGateway()
+    const queryClient = new QueryClient()
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+    const metadata = {
+      id: 11,
+      imageVersion: "0123456789abcdef",
+      imageUrl: "/core-api/projects/11/image?v=0123456789abcdef",
+    }
+    vi.mocked(gateway.uploadProjectImage).mockResolvedValue(ok(metadata))
+    vi.mocked(gateway.removeProjectImage).mockResolvedValue(ok(undefined))
+
+    const uploadResult = await new UploadProjectImageUseCase(
+      gateway,
+      queryClient
+    ).execute({
+      projectId: 11,
+      organizationId: 3,
+      file: new Blob(["webp"], { type: "image/webp" }),
+      fileName: "project-image.webp",
+    })
+    expect(uploadResult).toEqual(ok(metadata))
+
+    const removeResult = await new RemoveProjectImageUseCase(
+      gateway,
+      queryClient
+    ).execute({
+      projectId: 11,
+      organizationId: 3,
+    })
+    expect(removeResult).toEqual(ok(undefined))
+
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: projectKeys.detail(11),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: projectKeys.lists(),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: organizationKeys.recentProjects(3),
+    })
   })
 })

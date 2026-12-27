@@ -81,6 +81,7 @@ export function ProjectDetailsLayout({
         organizationId={organizationId}
         projectId={projectId}
         projectName={projectQuery.data?.name}
+        projectImageUrl={projectQuery.data?.imageUrl}
         isLoadingName={projectQuery.isLoading}
         canManage={canManage}
         renderPrimaryAction={renderPrimaryAction}
