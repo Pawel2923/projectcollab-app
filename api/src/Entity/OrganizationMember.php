@@ -46,7 +46,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: OrganizationMemberUpdateProcessor::class
         ),
         new Delete(
-            security: "is_granted('ORGANIZATION_EDIT', object.getOrganization())",
+            security: "is_granted('ORGANIZATION_ADMIN', object.getOrganization())",
             processor: OrganizationMemberDeleteProcessor::class
         )
     ],

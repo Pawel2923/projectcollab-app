@@ -88,17 +88,13 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
 
         if ($originalRole?->getValue() === 'PRODUCT_OWNER' && $newRole?->getValue() !== 'PRODUCT_OWNER') {
             $organization = $project->getOrganization();
-            if ($organization) {
-                $orgRole = $this->organizationAssociationChecker->getRoleFromEntity($currentUser->getId(), $organization);
-
-                if ($orgRole?->getValue() !== 'ADMIN' && $orgRole?->getValue() !== 'CREATOR') {
-                    $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade PRODUCT_OWNER without org admin permissions', [
-                        'userId' => $currentUser->getId(),
-                        'projectId' => $project->getId(),
-                        'organizationId' => $organization->getId(),
-                    ]);
-                    throw new AccessDeniedHttpException('Only organization administrators can change PRODUCT_OWNER role');
-                }
+            if ($organization && !$this->security->isGranted('ORGANIZATION_ADMIN', $organization)) {
+                $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade PRODUCT_OWNER without org admin permissions', [
+                    'userId' => $currentUser->getId(),
+                    'projectId' => $project->getId(),
+                    'organizationId' => $organization->getId(),
+                ]);
+                throw new AccessDeniedHttpException('Only organization administrators can change PRODUCT_OWNER role');
             }
         }
 
