@@ -24,12 +24,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(
             normalizationContext: ['groups' => ['projectMember:read']],
+            security: "is_granted('ROLE_USER')",
             parameters: [
                 'projectId' => new QueryParameter(filter: new ExactFilter(), property: 'project'),
             ]
         ),
         new Post(
             denormalizationContext: ['groups' => ['projectMember:create']],
+            security: "is_granted('ROLE_USER')",
             processor: ProjectMemberCreateProcessor::class
         ),
         new Patch(

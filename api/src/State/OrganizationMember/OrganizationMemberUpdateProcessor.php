@@ -5,10 +5,12 @@ namespace App\State\OrganizationMember;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\OrganizationMember;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
-use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -18,10 +20,11 @@ final readonly class OrganizationMemberUpdateProcessor implements ProcessorInter
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
-        private ProcessorInterface  $processor,
-        private Security            $security,
-        private HubInterface        $hub,
-        private SerializerInterface $serializer,
+        private ProcessorInterface     $processor,
+        private Security               $security,
+        private EntityManagerInterface $entityManager,
+        private HubInterface           $hub,
+        private SerializerInterface    $serializer,
     )
     {
     }
@@ -36,26 +39,36 @@ final readonly class OrganizationMemberUpdateProcessor implements ProcessorInter
         }
 
         $user = $this->security->getUser();
-        if (!$user) {
-            throw new RuntimeException('User not authenticated');
+        if (!$user instanceof User) {
+            throw new AccessDeniedHttpException('User not authenticated');
         }
 
-        // Check if user has ORGANIZATION_EDIT permission
-        if (!$this->security->isGranted('ORGANIZATION_EDIT', $data->getOrganization())) {
-            throw new RuntimeException('Access denied: Insufficient permissions');
+        // Check if user has ORGANIZATION_ADMIN permission
+        if (!$this->security->isGranted('ORGANIZATION_ADMIN', $data->getOrganization())) {
+            throw new AccessDeniedHttpException('Access denied: Insufficient permissions');
         }
 
-        // If role is being changed, perform additional checks
+        // Prevent users from changing their own organization role
+        if ($data->getMember()?->getId() === $user->getId()) {
+            throw new AccessDeniedHttpException('You cannot change your own organization role');
+        }
+
+        $previousRole = null;
         if (isset($context['previous_data']) && $context['previous_data'] instanceof OrganizationMember) {
-            $previousRole = $context['previous_data']->getRole()->getValue();
-            $newRole = $data->getRole()->getValue();
+            $previousRole = $context['previous_data']->getRole()?->getValue();
+        } else {
+            $originalData = $this->entityManager->getUnitOfWork()->getOriginalEntityData($data);
+            $previousRole = $originalData['role']?->getValue() ?? null;
+        }
 
-            // CREATOR role can only be changed by organization ADMIN
-            if ($previousRole === 'CREATOR' && $newRole !== 'CREATOR') {
-                if (!$this->security->isGranted('ORGANIZATION_ADMIN', $data->getOrganization())) {
-                    throw new RuntimeException('Only organization admins can change creator role');
-                }
-            }
+        $newRole = $data->getRole()?->getValue();
+
+        if ($previousRole === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role is read-only and cannot be changed');
+        }
+
+        if ($newRole === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role cannot be assigned manually');
         }
 
         /** @var OrganizationMember $result */
