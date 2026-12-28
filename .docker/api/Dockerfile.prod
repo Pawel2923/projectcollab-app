@@ -1,0 +1,117 @@
+#syntax=docker/dockerfile:1
+
+# Adapted from https://github.com/dunglas/symfony-docker
+
+
+# Pinned base versions
+FROM dunglas/frankenphp:1.14.2-php8.6 AS frankenphp_upstream
+FROM node:26.13.1-alpine AS spa_builder
+
+WORKDIR /spa
+USER root
+
+RUN npm install -g corepack@latest && \
+	corepack enable && \
+	corepack prepare --activate pnpm@10.25.0 && \
+	pnpm config -g set store-dir /.pnpm-store
+
+COPY --from=spa package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY --from=spa . ./
+RUN pnpm run build
+
+
+# Minimal runtime FrankenPHP image (no Composer, PIE, git, unzip, acl, gosu, or build headers)
+FROM frankenphp_upstream AS frankenphp_runtime
+
+WORKDIR /app
+
+RUN --mount=from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
+	set -eux; \
+	install-php-extensions \
+	gd \
+	intl \
+	mbstring \
+	pdo_pgsql \
+	zip \
+	; \
+	apt-get update && apt-get install --no-install-recommends -y \
+	libzstd-dev \
+	unzip \
+	&& pie install apcu/apcu \
+	&& pie install phpredis/phpredis \
+	&& apt-get purge -y --auto-remove libzstd-dev unzip \
+	&& rm -rf /var/lib/apt/lists/* /root/.pie /root/.cache /tmp/pie*
+
+# Set up a non-root user
+RUN groupadd -g 1000 symfony && \
+	useradd -u 1000 -g symfony -m -s /bin/bash -d /home/symfony symfony
+
+# Ensure Caddy directories, private storage directories, JWT directory, and app directory are writable by non-root user
+RUN mkdir -p /data /config /var/run/frankenphp /app/var /app/var/storage/attachments /app/var/storage/reports /app/config/jwt /var/storage/organizations /var/storage/profiles && \
+	chown -R symfony:symfony /data /config /var/run/frankenphp /app /var/storage/organizations /var/storage/profiles && \
+	chmod 750 /var/storage/organizations /var/storage/profiles /app/var/storage/attachments /app/var/storage/reports /app/config/jwt
+
+COPY --link --from=frankenphp conf.d/app.ini $PHP_INI_DIR/conf.d/
+COPY --link --from=frankenphp --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+COPY --link --from=frankenphp Caddyfile /etc/caddy/Caddyfile
+
+ENTRYPOINT ["docker-entrypoint"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS -H "Host: ${SERVER_NAME:-localhost}" http://127.0.0.1:8080/core-api/health || exit 1
+CMD [ "frankenphp", "run", "--config", "/etc/caddy/Caddyfile" ]
+
+# Base FrankenPHP + Composer image (used by CI and api_builder; never shipped in frankenphp_prod)
+FROM frankenphp_runtime AS frankenphp_base
+
+# https://getcomposer.org/doc/03-cli.md#composer-allow-superuser
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
+RUN set -eux; \
+	install-php-extensions @composer
+
+# Production build stage (installs vendors, builds SPA assets, warms prod cache)
+FROM frankenphp_base AS api_builder
+
+ENV APP_ENV=prod
+
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+COPY --link --from=frankenphp conf.d/app.prod.ini $PHP_INI_DIR/conf.d/
+
+USER symfony
+
+# prevent the reinstallation of vendors at every changes in the source code
+COPY --link --chown=1000:1000 composer.* symfony.* ./
+RUN set -eux; \
+	composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
+
+# copy sources
+COPY --link --chown=1000:1000 . ./
+COPY --link --chown=1000:1000 --from=spa_builder /spa/dist /app/public/spa
+
+RUN set -eux; \
+	mkdir -p var/cache var/log var/storage/attachments var/storage/reports config/jwt; \
+	composer dump-autoload --classmap-authoritative --no-dev; \
+	composer dump-env prod; \
+	composer run-script --no-dev post-install-cmd; \
+	chmod +x bin/console; \
+	chmod 750 var/storage/attachments var/storage/reports config/jwt; \
+	sync;
+
+# Prod FrankenPHP image (copies only built /app from api_builder; zero Composer or build tools in any layer)
+FROM frankenphp_runtime AS frankenphp_prod
+
+ENV APP_ENV=prod
+ENV FRANKENPHP_CONFIG="import worker.Caddyfile"
+
+RUN set -eux; \
+	mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"; \
+	rm -f /usr/local/bin/install-php-extensions
+
+COPY --link --from=frankenphp conf.d/app.prod.ini $PHP_INI_DIR/conf.d/
+COPY --link --from=frankenphp worker.Caddyfile /etc/caddy/worker.Caddyfile
+COPY --link --chown=1000:1000 --from=api_builder /app /app
+
+USER symfony

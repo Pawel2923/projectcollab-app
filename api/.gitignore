@@ -30,3 +30,8 @@ public/reports/
 
 public/.well-known/microsoft-identity-association.json
 
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

@@ -2,6 +2,9 @@
 
 namespace App\Command;
 
+use App\Entity\ChatRole;
+use App\Entity\OrganizationRole;
+use App\Entity\ProjectRole;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -9,9 +12,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use App\Entity\OrganizationRole;
-use App\Entity\ProjectRole;
-use App\Entity\ChatRole;
 
 #[AsCommand(
     name: 'app:seed-roles',
@@ -74,7 +74,7 @@ class SeedRolesCommand extends Command
 
             return Command::SUCCESS;
         } catch (\Throwable $th) {
-            $io->error('An error occurred while seeding roles: ' . $th->getMessage());
+            $io->error('An error occurred while seeding roles: '.$th->getMessage());
 
             if ($output->isVerbose()) {
                 $io->text($th->getTraceAsString());

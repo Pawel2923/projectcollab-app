@@ -9,7 +9,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Post;
 use App\Repository\IssueSprintRepository;
 use App\State\Sprint\IssueSprintProcessor;
-use DateTimeImmutable;
+use App\Util\UtcDateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -20,17 +20,17 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new Get(
             normalizationContext: ['groups' => ['issue_sprint:read']],
-            security: "is_granted('ROLE_USER')"
+            security: "is_granted('SPRINT_VIEW', object.getSprint())"
         ),
         new Post(
             denormalizationContext: ['groups' => ['issue_sprint:create']],
-            security: "is_granted('ROLE_USER')",
+            securityPostDenormalize: "object.getSprint() !== null && is_granted('SPRINT_EDIT', object.getSprint())",
             processor: IssueSprintProcessor::class
         ),
         new Delete(
-            security: "is_granted('ROLE_USER')",
+            security: "is_granted('SPRINT_EDIT', object.getSprint())",
             processor: IssueSprintProcessor::class
-        )
+        ),
     ]
 )]
 class IssueSprint
@@ -52,7 +52,7 @@ class IssueSprint
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['issue:read:item', 'issue_sprint:read'])]
-    private ?DateTimeImmutable $addedAt = null;
+    private ?\DateTimeImmutable $addedAt = null;
 
     #[ORM\Column(options: ['default' => false])]
     #[Groups(['issue:read:item', 'issue_sprint:read'])]
@@ -91,7 +91,7 @@ class IssueSprint
         return $this;
     }
 
-    public function getAddedAt(): ?DateTimeImmutable
+    public function getAddedAt(): ?\DateTimeImmutable
     {
         return $this->addedAt;
     }
@@ -100,7 +100,7 @@ class IssueSprint
     public function setAddedAt(): void
     {
         if ($this->addedAt === null) {
-            $this->addedAt = new DateTimeImmutable();
+            $this->addedAt = UtcDateTime::now();
         }
     }
 

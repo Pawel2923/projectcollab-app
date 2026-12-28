@@ -5,11 +5,10 @@ namespace App\Message;
 readonly class SyncCalendarToProvider
 {
     public function __construct(
-        private int    $userId,
-        private array  $issueIds,
+        private int $userId,
+        private array $issueIds,
         private string $provider
-    )
-    {
+    ) {
     }
 
     public function getUserId(): int

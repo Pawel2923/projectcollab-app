@@ -12,15 +12,14 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\IssueRepository;
 use App\State\Issue\IssueCreateProcessor;
 use App\State\Issue\IssueUpdateProcessor;
-use DateTimeImmutable;
-use DateTimeInterface;
+use App\Util\UtcDateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\MaxDepth;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: IssueRepository::class)]
@@ -49,6 +48,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             security: "is_granted('ISSUE_VIEW', object)"
         ),
         new Post(
+            normalizationContext: ['groups' => ['issue:read']],
             denormalizationContext: ['groups' => ['issue:create']],
             securityPostDenormalize: "is_granted('ISSUE_CREATE', object)",
             processor: IssueCreateProcessor::class
@@ -58,9 +58,8 @@ use Symfony\Component\Validator\Constraints as Assert;
             denormalizationContext: ['groups' => ['issue:update']],
             security: "is_granted('ISSUE_EDIT', object)",
             processor: IssueUpdateProcessor::class
-        )
-    ],
-    mercure: true
+        ),
+    ]
 )]
 class Issue
 {
@@ -76,6 +75,8 @@ class Issue
 
     #[ORM\Column(length: 255)]
     #[Groups(['issue:read', 'issue:create', 'issue:update', 'chat:read'])]
+    #[Assert\NotBlank(message: 'Title is required.')]
+    #[Assert\Length(max: 255)]
     private ?string $title = null;
 
     #[ORM\Column(nullable: true)]
@@ -90,13 +91,19 @@ class Issue
     #[Assert\PositiveOrZero(message: 'Przepracowany czas musi być nieujemną liczbą minut.')]
     private ?int $loggedTime = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
-    private ?DateTimeInterface $endDate = null;
+    #[Assert\When(
+        expression: 'this.getStartDate() !== null and this.getEndDate() !== null',
+        constraints: [
+            new Assert\GreaterThanOrEqual(propertyPath: 'startDate', message: 'End date must be after start date'),
+        ],
+    )]
+    private ?\DateTimeImmutable $endDate = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
-    private ?DateTimeInterface $startDate = null;
+    private ?\DateTimeImmutable $startDate = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
@@ -104,23 +111,26 @@ class Issue
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['issue:read'])]
-    private ?DateTimeImmutable $createdAt = null;
+    private ?\DateTimeImmutable $createdAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read'])]
-    private ?DateTimeInterface $updatedAt = null;
+    private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(type: 'integer', enumType: PriorityEnum::class)]
+    #[Assert\NotNull(message: 'Priority is required and must be a valid value.')]
     private ?PriorityEnum $priority = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
+    #[Assert\NotNull(message: 'Status is required.')]
     private ?IssueStatus $status = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
+    #[Assert\NotNull(message: 'Type is required.')]
     private ?IssueType $type = null;
 
     #[ORM\ManyToOne]
@@ -128,7 +138,8 @@ class Issue
     private ?Resolution $resolution = null;
 
     #[ORM\ManyToOne(inversedBy: 'issues')]
-    #[Groups(['issue:read', 'issue:create', 'issue:update', 'chat:read'])]
+    #[Groups(['issue:read', 'issue:create', 'chat:read'])]
+    #[Assert\NotNull(message: 'Project is required.')]
     private ?Project $project = null;
 
     #[ORM\ManyToOne]
@@ -146,7 +157,7 @@ class Issue
      * @var Collection<int, Attachment>
      */
     #[ORM\OneToMany(targetEntity: Attachment::class, mappedBy: 'issue')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item'])]
     private Collection $attachments;
 
     /**
@@ -164,25 +175,25 @@ class Issue
      * @var Collection<int, self>
      */
     #[ORM\ManyToMany(targetEntity: self::class, inversedBy: 'relatedByIssues')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item', 'issue:create', 'issue:update'])]
     private Collection $relatedIssues;
 
     /**
      * @var Collection<int, self>
      */
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'relatedIssues')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item'])]
     private Collection $relatedByIssues;
 
-    #[ORM\OneToMany(targetEntity: Issue::class, mappedBy: "parentIssue")]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[ORM\OneToMany(targetEntity: Issue::class, mappedBy: 'parentIssue')]
+    #[Groups(['issue:read:item'])]
     private Collection $children;
 
     /**
      * @var Collection<int, IssueSprint>
      */
     #[ORM\OneToMany(targetEntity: IssueSprint::class, mappedBy: 'issue')]
-    #[Groups(['issue:read:item', 'issue:update', 'issue:read'])]
+    #[Groups(['issue:read:item', 'issue:read'])]
     private Collection $issueSprints;
 
     /**
@@ -269,26 +280,26 @@ class Issue
         return $this;
     }
 
-    public function getEndDate(): ?DateTimeInterface
+    public function getEndDate(): ?\DateTimeImmutable
     {
         return $this->endDate;
     }
 
-    public function setEndDate(?DateTimeInterface $endDate): static
+    public function setEndDate(?\DateTimeInterface $endDate): static
     {
-        $this->endDate = $endDate;
+        $this->endDate = UtcDateTime::nullable($endDate);
 
         return $this;
     }
 
-    public function getStartDate(): ?DateTimeInterface
+    public function getStartDate(): ?\DateTimeImmutable
     {
         return $this->startDate;
     }
 
-    public function setStartDate(?DateTimeInterface $startDate): static
+    public function setStartDate(?\DateTimeInterface $startDate): static
     {
-        $this->startDate = $startDate;
+        $this->startDate = UtcDateTime::nullable($startDate);
 
         return $this;
     }
@@ -305,7 +316,7 @@ class Issue
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
@@ -314,25 +325,25 @@ class Issue
     public function setCreatedAt(): void
     {
         if ($this->createdAt === null) {
-            $this->createdAt = new DateTimeImmutable();
+            $this->createdAt = UtcDateTime::now();
         }
     }
 
-    public function setCreatedAtForFixtures(DateTimeImmutable $createdAt): static
+    public function setCreatedAtForFixtures(\DateTimeInterface $createdAt): static
     {
-        $this->createdAt = $createdAt;
+        $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?DateTimeInterface
+    public function getUpdatedAt(): ?\DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
+    public function setUpdatedAt(?\DateTimeInterface $updatedAt): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }

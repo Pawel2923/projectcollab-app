@@ -2,61 +2,64 @@
 
 [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/Pawel2923/projectcollab-app/blob/main/SECURITY.md) [![pl](https://img.shields.io/badge/lang-pl-blue)](https://github.com/Pawel2923/projectcollab-app/blob/main/SECURITY.pl.md)
 
-Ten dokument przedstawia politykę bezpieczeństwa dla projektu **ProjectCollab** oraz zawiera wytyczne dotyczące zgłaszania podatności i dobrych praktyk wdrożeniowych.
+Ten dokument przedstawia politykę bezpieczeństwa projektu **ProjectCollab**, zasady odpowiedzialnego zgłaszania podatności oraz obowiązkowe wymagania bezpieczeństwa dla wdrożeń produkcyjnych.
 
 ---
 
 ## Wspierane Wersje
 
-Status wsparcia projektu przedstawia się następująco:
-
-| Wersja | Wspierana | Opis |
+| Wersja | Wspierana | Uwagi |
 | :--- | :--- | :--- |
-| `main` (1.0.x) | :warning: Ograniczone | Aktualizacje w miarę możliwości. Projekt nie jest aktywnie utrzymywany. |
-| `< 1.0.0` | :x: Nie | Starsze wersje eksperymentalne. |
+| `main` (najnowsze wydanie) | :white_check_mark: Tak | Aktywnie utrzymywana; otrzymuje poprawki bezpieczeństwa. |
+| `< 1.0.0` | :x: Nie | Starsze wersje eksperymentalne nie są wspierane. |
 
 ---
 
 ## Zgłaszanie Podatności
 
-**Zgłaszanie podatności bezpieczeństwa za pomocą publicznych zgłoszeń (Issues) na GitHubie jest akceptowane.**
+**Prosimy NIE zgłaszać podatności bezpieczeństwa za pomocą publicznych GitHub Issues, Discussions ani Pull Requestów.**
 
-W przypadku wykrycia luki bezpieczeństwa w ProjectCollab można ją zgłosić na jeden z poniższych sposobów:
-1. **Publicznie:** Utwórz publiczne zgłoszenie (Issue) w tym repozytorium GitHub.
-2. **Prywatnie (Opcjonalnie):** Jeśli wolisz nie ujawniać podatności publicznie, możesz wysłać e-mail na adres `projectcollab@nis-lab.com`.
+W przypadku wykrycia luki bezpieczeństwa w ProjectCollab zgłoś ją prywatnie jednym z poniższych kanałów:
 
-> [!NOTE]
-> Ponieważ ten projekt nie jest aktywnie utrzymywany, aktualizacje i poprawki bezpieczeństwa mogą być wydawane rzadko i w miarę możliwości.
+1. **GitHub Private Vulnerability Reporting (Zalecane):** Prześlij poufne zgłoszenie przez [GitHub Security Advisories](https://github.com/Pawel2923/projectcollab-app/security/advisories/new).
+2. **Prywatny e-mail:** Wyślij szczegółowy raport na adres `projectcollab@nis-lab.com`.
+
+Aby przyspieszyć analizę i naprawę problemu, dołącz możliwie najwięcej z poniższych informacji:
+* Komponent objęty podatnością (API, SPA, infrastruktura Docker/Caddy) oraz punkt końcowy lub trasę.
+* Instrukcję odtworzenia krok po kroku lub minimalny dowód koncepcji (PoC).
+* Szacowany wpływ oraz ewentualne propozycje naprawy.
+
+### Czas Reakcji i Koordynowane Ujawnianie
+
+* Staramy się potwierdzić otrzymanie prywatnego zgłoszenia w ciągu **72 godzin** oraz przedstawić wstępną ocenę w ciągu **7 dni**.
+* Stosujemy zasadę koordynowanego ujawniania podatności — prosimy o umożliwienie przygotowania i opublikowania poprawki przed publicznym ujawnieniem szczegółów.
 
 ---
 
-## Koordynowane Ujawnianie
+## Lista Kontrolna Bezpieczeństwa Wdrożenia Produkcyjnego
 
-Chociaż publiczne zgłaszanie błędów przez GitHub Issues jest akceptowane, doceniamy koordynowane ujawnianie podatności w przypadku zgłoszeń prywatnych. Jeśli kontaktujesz się z nami drogą mailową, prosimy o danie nam czasu na odpowiedź lub przygotowanie poprawki przed publicznym ujawnieniem szczegółów.
-
----
-
-## Dobre Praktyki Bezpieczeństwa Wdrożenia
-
-Podczas wdrażania ProjectCollab w środowisku produkcyjnym (zobacz [Instrukcja instalacji / uruchomienia wersji produkcyjnej w README.pl.md](README.pl.md#production)) należy upewnić się, że przestrzegane są następujące zasady bezpieczeństwa:
+Podczas wdrażania ProjectCollab w środowisku produkcyjnym (zobacz [Instrukcję wdrożenia produkcyjnego w README.pl.md](README.pl.md#produkcja-vps--cloudflare-tunnel)) upewnij się, że spełnione są wszystkie poniższe wymagania:
 
 ### 1. Zarządzanie Sekretami
-* **Zmień wartości domyślne:** Nigdy nie wdrażaj aplikacji z domyślnymi poświadczeniami. Upewnij się, że poniższe zmienne w produkcyjnym pliku `.env` zostały wygenerowane za pomocą bezpiecznego generatora losowego (np. `openssl rand -hex 32`):
+* **Unikalne sekrety o wysokiej entropii:** Wygeneruj losowe wartości (np. `openssl rand -hex 32`) w pliku `.env.prod.local` dla każdego wymaganego sekretu — `compose.prod.yaml` blokuje uruchomienie, jeśli którykolwiek z nich jest pusty:
   * `APP_SECRET`
   * `JWT_PASSPHRASE`
   * `POSTGRES_PASSWORD`
   * `CADDY_MERCURE_JWT_SECRET`
-  * `AUTH_SECRET`
-* **Nie publikuj sekretów:** Pliki `.env` oraz `.env.prod.local` zawierające produkcyjne dane uwierzytelniające nie powinny być dodawane do systemu kontroli wersji (Git).
+  * `OAUTH_TOKEN_ENCRYPTION_KEY` (dedykowany klucz min. 32 znaki do szyfrowania tokenów OAuth algorytmem XChaCha20-Poly1305)
+  * `MAILER_DSN`
+  * `TUNNEL_TOKEN` (token Cloudflare Tunnel)
+* **Nigdy nie publikuj ani nie wbudowuj sekretów w obrazy:** Pliki `.env`, `.env.prod.local` oraz klucze prywatne JWT nie mogą trafiać do repozytorium Git ani do etapów budowania obrazu Docker.
 
-### 2. Kontrola Sieci i CORS
-* **Zaufane hosty (Trusted Hosts):** Skonfiguruj zmienne `TRUSTED_HOSTS` i `CORS_ALLOW_ORIGIN` w pliku `.env` tak, aby pasowały wyłącznie do Twoich rzeczywistych domen. Nie używaj znaków wieloznacznych (`*`) ani ustawień deweloperskich na produkcji.
-* **Ograniczenie dostępu do bazy i pamięci podręcznej:** Upewnij się, że porty bazy danych Postgres (`5432`) oraz Redis (`6379`) nie są publicznie dostępne w sieci Internet. Używaj wewnętrznych sieci Dockera lub ogranicz bindowanie portów do localhosta.
+### 2. Izolacja Sieci i Cloudflare Tunnel
+* **Brak publicznych portów na hoście:** Stos produkcyjny (`compose.yaml` + `compose.prod.yaml`) nie wystawia żadnych portów na hoście dla PostgreSQL (`5432`), Redis (`6379`), Caddy (`8080`) ani interfejsu administracyjnego Mercure. Cały ruch zewnętrzny przechodzi wyłącznie przez kontener `cloudflared` w wewnętrznej sieci Dockera (`http://api:8080`).
+* **Ścisła walidacja domeny:** Ustaw `SERVER_NAME` jako samą nazwę hosta bez protokołu (np. `example.com`) i ogranicz `TRUSTED_HOSTS` (`^example\.com$`), `CORS_ALLOW_ORIGIN` (`^https://example\.com$`) oraz `MERCURE_CORS_ORIGINS` (`https://example.com`) wyłącznie do tej domeny.
 
-### 3. Konfiguracja HTTPS / TLS
-* **Wymuś TLS:** Zawsze konfiguruj `SERVER_NAME` z prefiksem `https://` w środowisku produkcyjnym, aby Caddy mógł automatycznie wygenerować i wymusić certyfikaty TLS.
-* **Bezpieczne pliki cookie (Secure Cookies):** Na produkcji upewnij się, że pliki cookie używane do zarządzania sesją (NextAuth / JWT) mają włączone atrybuty bezpieczeństwa (`Secure`, `HttpOnly`, `SameSite=Lax` lub `Strict`).
+### 3. Szyfrowanie Ruchu, Pliki Cookie i CSP
+* **TLS na brzegu sieci:** Skonfiguruj Cloudflare SSL/TLS w trybie **Full (Strict)** oraz włącz opcję **Always Use HTTPS**.
+* **Bezpieczne pliki cookie przypisane do hosta:** Pozostaw `COOKIE_DOMAIN=` **puste** na produkcji, aby pliki cookie uwierzytelniające oraz Mercure (`__Secure-mercure_access_token`) były przypisane wyłącznie do hosta z atrybutami `Secure`, `HttpOnly` i `SameSite`.
+* **Ścisłe CSP i wyłączona dokumentacja API:** Caddy serwuje zbudowane SPA z polityką `script-src 'self'` (bez `'unsafe-inline'`), a punkty końcowe dokumentacji API Platform (`/docs`) są wyłączone w trybie `APP_ENV=prod`.
 
-### 4. Bezpieczeństwo Kluczy JWT
-* Upewnij się, że klucz prywatny (`config/jwt/private.pem`) wygenerowany za pomocą polecenia `docker compose exec api php bin/console lexik:jwt:generate-keypair` ma ograniczone uprawnienia odczytu w systemie hosta, uniemożliwiające dostęp niepowołanym użytkownikom.
-* Nigdy nie dodawaj klucza prywatnego JWT do repozytorium Git.
+### 4. Klucze JWT i Prywatne Wolumeny Danych
+* Wygeneruj parę kluczy Lexik JWT bezpośrednio do dedykowanego wolumenu Dockera `jwt_keys_data` (`/app/config/jwt`, uprawnienia `750`, właściciel nieuprzywilejowany użytkownik `symfony`) zamiast montowania ścieżek hosta.
+* Załączniki do zadań (`attachments_data`) oraz wygenerowane raporty (`reports_data`) są przechowywane poza publicznym katalogiem WWW i udostępniane wyłącznie przez autoryzowane punkty końcowe Symfony.

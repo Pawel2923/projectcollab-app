@@ -5,19 +5,18 @@ namespace App\State\Sprint;
 use ApiPlatform\Doctrine\Common\State\RemoveProcessor;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use App\Entity\Project;
 use App\Entity\Sprint;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 
 readonly class SprintDeleteProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
         private RemoveProcessor $removeProcessor,
-        private HubInterface    $hub,
-    )
-    {
+        private MercureTopicPublisherInterface $mercurePublisher,
+    ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): void
@@ -26,26 +25,28 @@ readonly class SprintDeleteProcessor implements ProcessorInterface
             return;
         }
 
-        $projectId = $data->getProject()?->getId();
+        $project = $data->getProject();
+        $projectId = $project?->getId();
+        $sprintId = $data->getId();
 
         $this->removeProcessor->process($data, $operation, $uriVariables, $context);
 
-        if ($projectId) {
-            $this->publishMercureUpdate($projectId, $data);
+        if ($project instanceof Project && $projectId !== null) {
+            $this->publishMercureUpdate($project, $projectId, $sprintId);
         }
     }
 
-    private function publishMercureUpdate(int $projectId, Sprint $sprint): void
+    private function publishMercureUpdate(Project $project, int $projectId, ?int $sprintId): void
     {
-        $topic = "/sprints?project=$projectId";
-        $json = json_encode(['@id' => "/sprints/{$sprint->getId()}", 'status' => 'deleted', 'project' => "/projects/$projectId"]);
-
-        $update = new Update(
-            $topic,
-            $json,
-            false
+        $json = json_encode(
+            ['@id' => "/sprints/$sprintId", 'status' => 'deleted', 'project' => "/projects/$projectId"],
+            JSON_THROW_ON_ERROR,
         );
 
-        $this->hub->publish($update);
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/sprints', $projectId),
+            $json,
+        );
     }
 }

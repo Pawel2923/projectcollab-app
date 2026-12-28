@@ -3,6 +3,7 @@
 namespace App\Security\Voter;
 
 use App\Entity\Chat;
+use App\Entity\OrganizationMember;
 use App\Entity\User;
 use App\Security\AssociationChecker\ChatAssociationChecker;
 use App\Security\RoleHierarchy;
@@ -15,22 +16,22 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 final class ChatVoter extends Voter
 {
     public const string INVITE = 'CHAT_INVITE';
+    public const string REMOVE_MEMBER = 'CHAT_REMOVE_MEMBER';
     public const string EDIT = 'CHAT_EDIT';
     public const string DELETE = 'CHAT_DELETE';
     public const string VIEW = 'CHAT_VIEW';
 
     public function __construct(
         private readonly ChatAssociationChecker $chatAssociationChecker,
-        private readonly RoleHierarchy          $roleHierarchy,
-        private readonly LoggerInterface        $logger,
-        private readonly Security               $security
-    )
-    {
+        private readonly RoleHierarchy $roleHierarchy,
+        private readonly LoggerInterface $logger,
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [self::INVITE, self::EDIT, self::DELETE, self::VIEW], true)
+        return in_array($attribute, [self::INVITE, self::REMOVE_MEMBER, self::EDIT, self::DELETE, self::VIEW], true)
             && $subject instanceof Chat;
     }
 
@@ -48,9 +49,27 @@ final class ChatVoter extends Voter
         /** @var Chat $chat */
         $chat = $subject;
 
+        if (
+            in_array($attribute, [self::INVITE, self::REMOVE_MEMBER], true)
+            && $chat->getType() !== Chat::TYPE_GROUP
+        ) {
+            return false;
+        }
+
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('ChatVoter: Granted access via ROLE_ADMIN');
+
             return true;
+        }
+
+        if ($this->isBlockedInOrganization($user, $chat)) {
+            $this->logger->info('ChatVoter: Denied access because user is blocked in organization', [
+                'userId' => $user->getId(),
+                'chatId' => $chat->getId(),
+                'attribute' => $attribute,
+            ]);
+
+            return false;
         }
 
         // Check if user is a member of the chat
@@ -60,6 +79,7 @@ final class ChatVoter extends Voter
                 'chatId' => $chat->getId(),
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -77,6 +97,7 @@ final class ChatVoter extends Voter
                 'userId' => $user->getId(),
                 'chatId' => $chat->getId(),
             ]);
+
             return false;
         }
 
@@ -87,31 +108,56 @@ final class ChatVoter extends Voter
         ]);
 
         return match ($attribute) {
-            self::INVITE => $this->canInvite($userRole),
-            self::EDIT => $this->canEdit($userRole),
-            self::DELETE => $this->canDelete($userRole),
+            self::INVITE => $this->canInvite($chat, $userRole),
+            self::REMOVE_MEMBER => $this->canRemoveMember($chat, $userRole),
+            self::EDIT => $this->canEdit($chat, $userRole),
+            self::DELETE => $this->canDelete($chat, $userRole),
             default => false,
         };
     }
 
-    private function canInvite(string $userRole): bool
+    private function isBlockedInOrganization(User $user, Chat $chat): bool
     {
-        // MODERATOR, ADMIN, CREATOR can invite members
-        return $this->roleHierarchy->hasPermission($userRole, 'MODERATOR')
-            || $this->roleHierarchy->hasPermission($userRole, 'ADMIN')
-            || $this->roleHierarchy->hasPermission($userRole, 'CREATOR');
+        $organization = $chat->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        return $organizationMember instanceof OrganizationMember && $organizationMember->isBlocked();
     }
 
-    private function canEdit(string $userRole): bool
+    private function canInvite(Chat $chat, string $userRole): bool
     {
-        // ADMIN and CREATOR can edit chat settings
-        return $this->roleHierarchy->hasPermission($userRole, 'ADMIN')
-            || $this->roleHierarchy->hasPermission($userRole, 'CREATOR');
+        // Any participant of a group chat can invite organization members
+        return $chat->getType() === Chat::TYPE_GROUP
+            && $this->roleHierarchy->hasPermission($userRole, 'MEMBER');
     }
 
-    private function canDelete(string $userRole): bool
+    private function canRemoveMember(Chat $chat, string $userRole): bool
     {
-        // Only CREATOR can delete chat
-        return $userRole === 'CREATOR';
+        // Only the group chat CREATOR can remove participants
+        return $chat->getType() === Chat::TYPE_GROUP
+            && $userRole === 'CREATOR';
+    }
+
+    private function canEdit(Chat $chat, string $userRole): bool
+    {
+        // Only group chats can be edited by ADMIN or CREATOR
+        return $chat->getType() === Chat::TYPE_GROUP
+            && (
+                $this->roleHierarchy->hasPermission($userRole, 'ADMIN')
+                || $this->roleHierarchy->hasPermission($userRole, 'CREATOR')
+            );
+    }
+
+    private function canDelete(Chat $chat, string $userRole): bool
+    {
+        // Only group chats can be deleted by CREATOR
+        return $chat->getType() === Chat::TYPE_GROUP
+            && $userRole === 'CREATOR';
     }
 }

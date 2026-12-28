@@ -22,8 +22,7 @@ final readonly class SoftDeleteExtension implements QueryCollectionExtensionInte
 {
     public function __construct(
         private Security $security
-    )
-    {
+    ) {
     }
 
     public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
@@ -43,14 +42,14 @@ final readonly class SoftDeleteExtension implements QueryCollectionExtensionInte
         }
 
         if (
-            $resourceClass === Organization::class ||
-            $resourceClass === Chat::class ||
-            $resourceClass === Comment::class ||
-            $resourceClass === Issue::class ||
-            $resourceClass === Tag::class ||
-            $resourceClass === Project::class ||
-            $resourceClass === Sprint::class ||
-            $resourceClass === IssueSprint::class
+            $resourceClass === Organization::class
+            || $resourceClass === Chat::class
+            || $resourceClass === Comment::class
+            || $resourceClass === Issue::class
+            || $resourceClass === Tag::class
+            || $resourceClass === Project::class
+            || $resourceClass === Sprint::class
+            || $resourceClass === IssueSprint::class
         ) {
             $rootAlias = $queryBuilder->getRootAliases()[0];
 

@@ -1,4 +1,6 @@
-<?php /** @noinspection ALL */
+<?php
+
+/** @noinspection ALL */
 /** @noinspection ALL */
 
 /** @noinspection ALL */
@@ -6,7 +8,6 @@
 namespace App\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -15,6 +16,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
+use App\Filter\ChatMemberFilter;
 use App\Repository\ChatRepository;
 use App\State\Chat\ChatCreateProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -31,7 +33,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
     message: 'Czat z tą nazwą już istnieje w organizacji.',
     groups: ['chat:create']
 )]
-#[ApiFilter(SearchFilter::class, properties: ['chatMembers.member' => 'exact'])]
+#[ApiFilter(ChatMemberFilter::class, properties: [ChatMemberFilter::PROPERTY => 'exact'])]
 #[ApiResource(operations: [
     new Get(
         normalizationContext: ['groups' => ['chat:read']],
@@ -45,16 +47,22 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
             'projectId' => new QueryParameter(filter: new ExactFilter(), property: 'project'),
             'issueId' => new QueryParameter(filter: new ExactFilter(), property: 'issue'),
             'sprintId' => new QueryParameter(filter: new ExactFilter(), property: 'sprint'),
-            'chatMembers' => new QueryParameter(filter: new ExactFilter(), property: 'chatMembers')
+            'chatMembers' => new QueryParameter(filter: new ExactFilter(), property: 'chatMembers'),
         ]
     ),
     new Post(
         denormalizationContext: ['groups' => ['chat:create']],
+        security: "is_granted('ROLE_USER')",
         processor: ChatCreateProcessor::class
     ),
-    new Patch(),
-    new Delete()
-], mercure: true)]
+    new Patch(
+        denormalizationContext: ['groups' => ['chat:update']],
+        security: "is_granted('CHAT_EDIT', object)"
+    ),
+    new Delete(
+        security: "is_granted('CHAT_DELETE', object)"
+    ),
+])]
 class Chat
 {
     #[ORM\Id]
@@ -64,7 +72,7 @@ class Chat
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['chat:create', 'chat:read'])]
+    #[Groups(['chat:create', 'chat:read', 'chat:update'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 20)]
@@ -91,6 +99,7 @@ class Chat
     public const string TYPE_GENERAL = 'general';
     public const string TYPE_GROUP = 'group';
     public const string TYPE_DIRECT = 'direct';
+    public const string DEFAULT_GENERAL_NAME = 'general';
 
     /**
      * @var list<string>
@@ -113,6 +122,7 @@ class Chat
     private Collection $messages;
 
     #[ORM\Column(options: ['default' => false])]
+    #[Groups(['chat:update'])]
     private bool $isArchived = false;
 
     public function __construct()

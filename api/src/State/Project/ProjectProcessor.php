@@ -16,66 +16,42 @@ use App\Entity\ProjectSequence;
 use App\Entity\Resolution;
 use App\Entity\User;
 use App\Repository\ProjectRoleRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
+use App\Service\Project\ProjectDefaultsProvider;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ProjectProcessor implements ProcessorInterface
 {
-    private const array DEFAULT_ISSUE_STATUSES = [
-        'Do zrobienia',
-        'W trakcie',
-        'Gotowe',
-    ];
-
-    private const array DEFAULT_ISSUE_TYPES = [
-        'Zadanie',
-        'Podzadanie',
-        'Błąd',
-    ];
-
-    private const array DEFAULT_RESOLUTIONS = [
-        'Wdrożone',
-        'Porzucone',
-        'Duplikat',
-        'Nie będzie naprawione',
-        'Nie można odtworzyć',
-    ];
-
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private Security               $security,
-        private ProjectRoleRepository  $projectRoleRepository,
-        private LoggerInterface        $logger,
-        private PersistProcessor       $processor,
-        private RoleCacheService       $roleCacheService,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer
-    )
-    {
+        private Security $security,
+        private ProjectRoleRepository $projectRoleRepository,
+        private LoggerInterface $logger,
+        private PersistProcessor $processor,
+        private RoleCacheService $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer,
+        private ProjectDefaultsProvider $projectDefaultsProvider,
+    ) {
     }
 
     /**
      * @param Project $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return mixed
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
         if (
-            !$data instanceof Project ||
-            !$data->getOrganization() instanceof Organization
+            !$data instanceof Project
+            || !$data->getOrganization() instanceof Organization
         ) {
             return $data;
         }
@@ -83,11 +59,11 @@ readonly class ProjectProcessor implements ProcessorInterface
         /** @var User|null $user */
         $user = $this->security->getUser();
 
-        $role = $this->projectRoleRepository->findOneBy(['value' => "PRODUCT_OWNER"]);
+        $role = $this->projectRoleRepository->findOneBy(['value' => 'PRODUCT_OWNER']);
 
         if (
-            !$user instanceof User ||
-            !$role instanceof ProjectRole
+            !$user instanceof User
+            || !$role instanceof ProjectRole
         ) {
             return $data;
         }
@@ -103,7 +79,7 @@ readonly class ProjectProcessor implements ProcessorInterface
             ]);
 
             if (empty($abbreviation)) {
-                throw new RuntimeException('Project abbreviation could not be generated.');
+                throw new \RuntimeException('Project abbreviation could not be generated.');
             }
 
             $data->setNameAbbreviation($abbreviation);
@@ -124,9 +100,10 @@ readonly class ProjectProcessor implements ProcessorInterface
         $this->entityManager->persist($newMember);
 
         // Add issue related defaults
-        $this->addIssueStatuses($data);
-        $this->addIssueTypes($data);
-        $this->addResolutions($data);
+        $locale = $data->getLocale();
+        $this->addIssueStatuses($data, $locale);
+        $this->addIssueTypes($data, $locale);
+        $this->addResolutions($data, $locale);
 
         // Invalidate memberships cache so creator sees the new project immediately
         $this->roleCacheService->invalidateAllUserMemberships($user->getId());
@@ -177,12 +154,13 @@ readonly class ProjectProcessor implements ProcessorInterface
         }
 
         $this->entityManager->persist($sequence);
+
         return $sequence;
     }
 
-    private function addIssueStatuses(Project $project): void
+    private function addIssueStatuses(Project $project, ?string $locale): void
     {
-        foreach (self::DEFAULT_ISSUE_STATUSES as $statusValue) {
+        foreach ($this->projectDefaultsProvider->getDefaultIssueStatuses($locale) as $statusValue) {
             $status = new IssueStatus();
             $status->setValue($statusValue);
             $status->setProject($project);
@@ -191,9 +169,9 @@ readonly class ProjectProcessor implements ProcessorInterface
         }
     }
 
-    private function addIssueTypes(Project $project): void
+    private function addIssueTypes(Project $project, ?string $locale): void
     {
-        foreach (self::DEFAULT_ISSUE_TYPES as $typeValue) {
+        foreach ($this->projectDefaultsProvider->getDefaultIssueTypes($locale) as $typeValue) {
             $type = new IssueType();
             $type->setValue($typeValue);
             $type->setProject($project);
@@ -202,9 +180,9 @@ readonly class ProjectProcessor implements ProcessorInterface
         }
     }
 
-    private function addResolutions(Project $project): void
+    private function addResolutions(Project $project, ?string $locale): void
     {
-        foreach (self::DEFAULT_RESOLUTIONS as $resolutionValue) {
+        foreach ($this->projectDefaultsProvider->getDefaultResolutions($locale) as $resolutionValue) {
             $resolution = new Resolution();
             $resolution->setValue($resolutionValue);
             $resolution->setProject($project);
@@ -218,15 +196,24 @@ readonly class ProjectProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Project $project): void
     {
-        $topic = '/projects';
+        $organizationId = $project->getOrganization()?->getId();
+        $projectId = $project->getId();
         $json = $this->serializer->serialize($project, 'jsonld', ['groups' => ['project:read']]);
 
-        $update = new Update(
-            $topic,
-            $json,
-            false
-        );
+        if ($organizationId !== null) {
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/organizations/%d/projects', $organizationId),
+                $json,
+            );
+        }
 
-        $this->hub->publish($update);
+        if ($projectId !== null) {
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/projects/%d', $projectId),
+                $json,
+            );
+        }
     }
 }

@@ -7,9 +7,9 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
-use App\Controller\CreateAttachmentController;
 use App\Repository\AttachmentRepository;
-use DateTimeImmutable;
+use App\State\Attachment\AttachmentCreateProcessor;
+use App\Util\UtcDateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\HttpFoundation\File\File;
@@ -23,17 +23,18 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('ROLE_USER')"
         ),
         new Get(
-            security: "is_granted('ROLE_USER')"
+            security: "is_granted('ISSUE_VIEW', object.getIssue())"
         ),
         new Post(
-            controller: CreateAttachmentController::class,
-            securityPostDenormalize: "is_granted('PROJECT_MEMBER', object.getProject())",
+            security: "is_granted('ROLE_USER')",
+            inputFormats: ['multipart' => ['multipart/form-data']],
             validationContext: ['groups' => ['Default', 'attachment:create']],
-            deserialize: false
+            deserialize: false,
+            processor: AttachmentCreateProcessor::class,
         ),
         new Delete(
             security: "is_granted('ISSUE_EDIT', object.getIssue())"
-        )
+        ),
     ],
     normalizationContext: ['groups' => ['attachment:read']],
     denormalizationContext: ['groups' => ['attachment:create']],
@@ -43,6 +44,7 @@ class Attachment
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['attachment:read', 'issue:read:item'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
@@ -55,7 +57,7 @@ class Attachment
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['attachment:read', 'issue:read:item'])]
-    private ?DateTimeImmutable $uploadedAt = null;
+    private ?\DateTimeImmutable $uploadedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'attachments')]
     #[Groups(['attachment:read', 'attachment:create'])]
@@ -92,7 +94,7 @@ class Attachment
         return $this;
     }
 
-    public function getUploadedAt(): ?DateTimeImmutable
+    public function getUploadedAt(): ?\DateTimeImmutable
     {
         return $this->uploadedAt;
     }
@@ -101,7 +103,7 @@ class Attachment
     public function setUploadedAt(): void
     {
         if ($this->uploadedAt === null) {
-            $this->uploadedAt = new DateTimeImmutable();
+            $this->uploadedAt = UtcDateTime::now();
         }
     }
 

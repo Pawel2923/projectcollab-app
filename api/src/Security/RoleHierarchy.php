@@ -6,7 +6,7 @@ readonly class RoleHierarchy
 {
     /**
      * Define role inheritance hierarchy
-     * Each role inherits permissions from roles in its array
+     * Each role inherits permissions from roles in its array.
      */
     private const array HIERARCHY = [
         'CREATOR' => ['PRODUCT_OWNER', 'ADMIN', 'SCRUM_MASTER', 'DEVELOPER', 'EDITOR', 'MEMBER', 'VIEWER'],
@@ -22,10 +22,11 @@ readonly class RoleHierarchy
     ];
 
     /**
-     * Check if user's role has the required permission level
+     * Check if user's role has the required permission level.
      *
-     * @param string $userRole The role the user has
+     * @param string $userRole     The role the user has
      * @param string $requiredRole The role required for the action
+     *
      * @return bool True if user's role satisfies the requirement
      */
     public function hasPermission(string $userRole, string $requiredRole): bool
@@ -44,9 +45,10 @@ readonly class RoleHierarchy
     }
 
     /**
-     * Get all roles inherited by the given role
+     * Get all roles inherited by the given role.
      *
      * @param string $role The role to get inheritance for
+     *
      * @return array Array of inherited role names
      */
     public function getInheritedRoles(string $role): array
@@ -55,9 +57,10 @@ readonly class RoleHierarchy
     }
 
     /**
-     * Get all available roles for a given entity type
+     * Get all available roles for a given entity type.
      *
      * @param string $entityType 'project', 'organization', or 'chat'
+     *
      * @return array Array of role names
      */
     public function getAvailableRoles(string $entityType): array

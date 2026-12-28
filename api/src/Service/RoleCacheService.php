@@ -14,19 +14,20 @@ readonly class RoleCacheService
     private const int CACHE_TTL = 3600; // 1 hour
 
     public function __construct(
-        private CacheInterface               $cache,
+        private CacheInterface $cache,
         private OrganizationMemberRepository $organizationMemberRepository,
-        private ProjectMemberRepository      $projectMemberRepository,
-        private ChatMemberRepository         $chatMemberRepository,
-    )
-    {
+        private ProjectMemberRepository $projectMemberRepository,
+        private ChatMemberRepository $chatMemberRepository,
+    ) {
     }
 
     /**
-     * Get all user memberships from cache or database
+     * Get all user memberships from cache or database.
      *
      * @param int $userId The user ID to fetch memberships for
+     *
      * @return array{organizations: array, projects: array, chats: array}
+     *
      * @throws InvalidArgumentException
      */
     public function getUserMemberships(int $userId): array
@@ -45,9 +46,10 @@ readonly class RoleCacheService
     }
 
     /**
-     * Invalidate all user memberships cache
+     * Invalidate all user memberships cache.
      *
      * @param int $userId The user ID to invalidate cache for
+     *
      * @throws InvalidArgumentException
      */
     public function invalidateAllUserMemberships(int $userId): void
@@ -57,7 +59,7 @@ readonly class RoleCacheService
     }
 
     /**
-     * Get organization memberships for a user
+     * Get organization memberships for a user.
      *
      * @return array Array of organization memberships with id, role, isBlocked
      */
@@ -84,7 +86,7 @@ readonly class RoleCacheService
     }
 
     /**
-     * Get project memberships for a user
+     * Get project memberships for a user.
      *
      * @return array Array of project memberships with id, role, isBlocked
      */
@@ -111,7 +113,7 @@ readonly class RoleCacheService
     }
 
     /**
-     * Get chat memberships for a user
+     * Get chat memberships for a user.
      *
      * @return array Array of chat memberships with id, role
      */

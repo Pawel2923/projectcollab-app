@@ -4,6 +4,10 @@
 
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+  app.organization_image_storage_dir: '/var/storage/organizations'
+  app.profile_image_storage_dir: '/var/storage/profiles'
+
 services:
   # default configuration for services in *this* file
   _defaults:
@@ -37,6 +41,11 @@ services:
     decorates: 'api_platform.openapi.factory'
     arguments:
       - '@App\OpenApi\DocsFactory.inner'
+
+  App\Serializer\Iso8601UtcDateTimeNormalizer:
+    decorates: 'serializer.normalizer.datetime'
+    arguments:
+      - '@App\Serializer\Iso8601UtcDateTimeNormalizer.inner'
   
   # Issue filters
   issue.order_filter:
@@ -97,15 +106,6 @@ services:
         estimated: ~
         loggedTime: ~
     tags: ['api_platform.filter']
-  
-  # User filters
-  user.search_filter:
-    parent: 'api_platform.doctrine.orm.search_filter'
-    arguments:
-      $properties:
-        email: 'partial'
-        username: 'partial'
-    tags: ['api_platform.filter']
 
   # Microsoft Graph Client
   microsoft.graph.client:
@@ -121,8 +121,32 @@ services:
   # add more service definitions when explicit configuration is needed
   # please note that last definitions always *replace* previous ones
   
+  App\EventListener\StaleRefreshTokenCleanupListener:
+    tags:
+      - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccess, priority: 10 }
+
   App\EventListener\AuthenticationSuccessListener:
     tags:
       - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccess }
     arguments:
-      $mercureSecret: '%env(MERCURE_JWT_SECRET)%'
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  App\Controller\AccountController:
+    arguments:
+      $authenticationSuccessHandler: '@lexik_jwt_authentication.handler.authentication_success'
+
+  App\Controller\LogoutController:
+    arguments:
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  _instanceof:
+    App\Security\OAuth\OAuthProviderHandlerInterface:
+      tags: ['app.oauth_provider_handler']
+
+  App\Security\OAuth\OAuthStateManager:
+    arguments:
+      $cookieDomain: '%env(COOKIE_DOMAIN)%'
+
+  App\Security\OAuthAuthenticator:
+    arguments:
+      $authenticationSuccessHandler: '@lexik_jwt_authentication.handler.authentication_success'

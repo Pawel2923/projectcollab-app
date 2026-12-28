@@ -29,6 +29,8 @@ class ChatRepository extends ServiceEntityRepository
             ->join('c.chatMembers', 'cm')
             ->join('c.organization', 'o')
             ->where('LOWER(c.name) LIKE :query')
+            ->andWhere('c.isArchived = false')
+            ->andWhere('o.isArchived = false')
             ->andWhere('cm.member = :user')
             ->setParameter('query', $searchTerm)
             ->setParameter('user', $user)

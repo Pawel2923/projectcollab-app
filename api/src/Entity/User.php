@@ -5,7 +5,6 @@ namespace App\Entity;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
-use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
@@ -13,7 +12,7 @@ use App\Repository\UserRepository;
 use App\State\Auth\CurrentUserProvider;
 use App\State\Auth\UserCreateProcessor;
 use App\State\Auth\UserPasswordProcessor;
-use DateTimeImmutable;
+use App\Util\UtcDateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -30,32 +29,48 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new GetCollection(
-            filters: ['user.search_filter']
+        new Get(
+            requirements: ['id' => '\\d+'],
+            security: "is_granted('ROLE_ADMIN') or object == user",
         ),
-        new Get(requirements: ['id' => '\\d+']),
         new Get(
             uriTemplate: '/users/me',
             provider: CurrentUserProvider::class,
         ),
         new Post(
+            denormalizationContext: ['groups' => ['user:create']],
             validationContext: ['groups' => ['Default', 'user:create']],
             processor: UserCreateProcessor::class,
         ),
-        new Put(processor: UserPasswordProcessor::class),
-        new Patch(processor: UserPasswordProcessor::class),
-        new Delete(),
+        new Put(
+            requirements: ['id' => '\\d+'],
+            denormalizationContext: ['groups' => ['user:update']],
+            validationContext: ['groups' => ['Default', 'user:update']],
+            security: "is_granted('ROLE_ADMIN') or object == user",
+            processor: UserPasswordProcessor::class,
+        ),
+        new Patch(
+            requirements: ['id' => '\\d+'],
+            denormalizationContext: ['groups' => ['user:update']],
+            validationContext: ['groups' => ['Default', 'user:update']],
+            security: "is_granted('ROLE_ADMIN') or object == user",
+            processor: UserPasswordProcessor::class,
+        ),
+        new Delete(
+            requirements: ['id' => '\\d+'],
+            security: "is_granted('ROLE_ADMIN')",
+        ),
     ],
     normalizationContext: ['groups' => ['user:read']],
-    denormalizationContext: ['groups' => ['user:create', 'user:update']],
+    denormalizationContext: ['groups' => ['user:update']],
 )]
-#[UniqueEntity(fields: ['email'], message: 'User with this email already exists', groups: ['user:create', 'user:update'])]
+#[UniqueEntity(fields: ['email'], message: 'User with this email already exists', groups: ['user:create'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['user:read', 'message:read', 'chat:read', 'organizationMember:read', 'project:read'])]
+    #[Groups(['user:read', 'issue:read', 'comment:read', 'message:read', 'chat:read', 'organizationMember:read', 'projectMember:read', 'project:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
@@ -68,7 +83,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         'projectMember:read',
         'message:read',
         'chat:read',
-        'organizationMember:read'
+        'organizationMember:read',
     ])]
     private ?string $email = null;
 
@@ -85,14 +100,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?string $password = null;
 
-    #[Groups(['user:create'])]
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    #[Groups(['user:read'])]
+    private bool $hasPassword = true;
+
+    #[Groups(['user:create', 'user:update'])]
     #[Assert\NotBlank(groups: ['user:create'])]
+    #[Assert\Length(min: 8, max: 4096, groups: ['user:create', 'user:update'])]
     #[Assert\NotCompromisedPassword(groups: ['user:create', 'user:update'])]
     private ?string $plainPassword = null;
 
+    #[Groups(['user:update'])]
+    private ?string $currentPassword = null;
+
+    #[Groups(['user:create'])]
+    private ?string $locale = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['user:read'])]
-    private ?DateTimeImmutable $registeredAt = null;
+    private ?\DateTimeImmutable $registeredAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['user:read'])]
+    private ?\DateTimeImmutable $termsAcceptedAt = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    #[Groups(['user:read'])]
+    private ?string $privacyPolicyVersion = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
 
     /**
      * @var Collection<int, Sprint>
@@ -120,14 +157,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups([
         'user:read',
         'user:create',
+        'user:update',
         'issue:read',
         'comment:read',
         'projectMember:read',
         'message:read',
         'chat:read',
-        'organizationMember:read'
+        'organizationMember:read',
     ])]
     private ?string $username = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imagePath = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    #[Groups([
+        'user:read',
+        'issue:read',
+        'comment:read',
+        'projectMember:read',
+        'message:read',
+        'chat:read',
+        'organizationMember:read',
+    ])]
+    private ?string $imageVersion = null;
 
     /**
      * @var Collection<int, UserOAuth>
@@ -155,7 +208,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function setEmail(string $email): static
     {
-        $this->email = $email;
+        $this->email = mb_strtolower(trim($email));
 
         return $this;
     }
@@ -167,13 +220,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function getUserIdentifier(): string
     {
-        return (string)$this->email;
+        return (string) $this->email;
     }
 
     /**
      * @return list<string>
-     * @see UserInterface
      *
+     * @see UserInterface
      */
     public function getRoles(): array
     {
@@ -221,6 +274,42 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function hasPassword(): bool
+    {
+        return $this->hasPassword;
+    }
+
+    public function setHasPassword(bool $hasPassword): static
+    {
+        $this->hasPassword = $hasPassword;
+
+        return $this;
+    }
+
+    public function getCurrentPassword(): ?string
+    {
+        return $this->currentPassword;
+    }
+
+    public function setCurrentPassword(?string $currentPassword): static
+    {
+        $this->currentPassword = $currentPassword;
+
+        return $this;
+    }
+
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?string $locale): static
+    {
+        $this->locale = $locale;
+
+        return $this;
+    }
+
     /**
      * @see UserInterface
      */
@@ -228,7 +317,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
     }
 
-    public function getRegisteredAt(): ?DateTimeImmutable
+    public function getRegisteredAt(): ?\DateTimeImmutable
     {
         return $this->registeredAt;
     }
@@ -237,7 +326,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setRegisteredAt(): void
     {
         if ($this->registeredAt === null) {
-            $this->registeredAt = new DateTimeImmutable();
+            $this->registeredAt = UtcDateTime::now();
         }
     }
 
@@ -352,6 +441,48 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function getImagePath(): ?string
+    {
+        return $this->imagePath;
+    }
+
+    public function setImagePath(?string $imagePath): static
+    {
+        $this->imagePath = $imagePath;
+
+        return $this;
+    }
+
+    public function getImageVersion(): ?string
+    {
+        return $this->imageVersion;
+    }
+
+    public function setImageVersion(?string $imageVersion): static
+    {
+        $this->imageVersion = $imageVersion;
+
+        return $this;
+    }
+
+    #[Groups([
+        'user:read',
+        'issue:read',
+        'comment:read',
+        'projectMember:read',
+        'message:read',
+        'chat:read',
+        'organizationMember:read',
+    ])]
+    public function getImageUrl(): ?string
+    {
+        if ($this->id === null || $this->imageVersion === null || $this->imageVersion === '') {
+            return null;
+        }
+
+        return sprintf('/core-api/users/%d/image?v=%s', $this->id, $this->imageVersion);
+    }
+
     /**
      * @return Collection<int, UserOAuth>
      */
@@ -380,5 +511,46 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         return $this;
+    }
+
+    public function getTermsAcceptedAt(): ?\DateTimeImmutable
+    {
+        return $this->termsAcceptedAt;
+    }
+
+    public function setTermsAcceptedAt(?\DateTimeImmutable $termsAcceptedAt): static
+    {
+        $this->termsAcceptedAt = $termsAcceptedAt;
+
+        return $this;
+    }
+
+    public function getPrivacyPolicyVersion(): ?string
+    {
+        return $this->privacyPolicyVersion;
+    }
+
+    public function setPrivacyPolicyVersion(?string $privacyPolicyVersion): static
+    {
+        $this->privacyPolicyVersion = $privacyPolicyVersion;
+
+        return $this;
+    }
+
+    public function getDeletedAt(): ?\DateTimeImmutable
+    {
+        return $this->deletedAt;
+    }
+
+    public function setDeletedAt(?\DateTimeImmutable $deletedAt): static
+    {
+        $this->deletedAt = $deletedAt;
+
+        return $this;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
     }
 }

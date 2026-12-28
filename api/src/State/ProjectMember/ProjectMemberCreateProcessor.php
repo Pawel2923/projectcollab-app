@@ -8,36 +8,37 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\ProjectMember;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
+use App\Repository\OrganizationMemberRepository;
 use App\Repository\ProjectMemberRepository;
 use App\Repository\ProjectRoleRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ProjectMemberCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                $security,
+        private Security $security,
         private ProjectMemberRepository $projectMemberRepository,
-        private ProjectRoleRepository   $projectRoleRepository,
-        private PersistProcessor        $persistProcessor,
-        private LoggerInterface         $logger,
-        private RoleCacheService        $roleCacheService,
-        private HubInterface            $hub,
-        private SerializerInterface     $serializer
-    )
-    {
+        private ProjectRoleRepository $projectRoleRepository,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private PersistProcessor $persistProcessor,
+        private LoggerInterface $logger,
+        private RoleCacheService $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param ProjectMember|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      * @throws InvalidArgumentException
@@ -63,13 +64,31 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Member is required');
         }
 
-        // Check if current user has permission to edit project members
-        if (!$this->security->isGranted('PROJECT_EDIT', $project)) {
+        // Check if current user has permission to administer project members
+        if (!$this->security->isGranted('PROJECT_ADMIN', $project)) {
             $this->logger->warning('ProjectMemberCreateProcessor: User does not have permission to invite project members', [
                 'userId' => $currentUser->getId(),
                 'projectId' => $project->getId(),
             ]);
             throw new AccessDeniedHttpException('You do not have permission to invite members to this project');
+        }
+
+        // CREATOR is a system-assigned read-only role and cannot be assigned manually
+        if ($data->getRole()?->getValue() === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role cannot be assigned manually');
+        }
+
+        // Verify invited user is an active (non-blocked) member of the project's organization
+        $organization = $project->getOrganization();
+        if ($organization !== null) {
+            $orgMember = $this->organizationMemberRepository->findOneBy([
+                'organization' => $organization,
+                'member' => $invitedUser,
+            ]);
+
+            if ($orgMember === null || $orgMember->isBlocked()) {
+                throw new BadRequestHttpException('User is not an active member of this organization');
+            }
         }
 
         // Check if invited user is already a member
@@ -122,20 +141,18 @@ readonly class ProjectMemberCreateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(ProjectMember $member): void
     {
-        if (!$member->getProject()) {
+        $project = $member->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
             return;
         }
 
-        $projectId = $member->getProject()->getId();
-        $topic = "/project_members?projectId=$projectId";
-        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['project_member:read']]);
+        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['projectMember:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/members', $projectId),
             $json,
-            false
         );
-
-        $this->hub->publish($update);
     }
 }

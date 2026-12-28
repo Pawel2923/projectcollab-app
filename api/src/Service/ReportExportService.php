@@ -3,22 +3,42 @@
 namespace App\Service;
 
 use App\Entity\Project;
+use App\Service\Locale\LocaleResolver;
+use App\Util\UtcDateTime;
 use Dompdf\Dompdf;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ReportExportService
 {
-    public function generatePdf(string $filePath, Project $project, string $type, array $data, ?string $dateFrom, ?string $dateTo): void
-    {
+    private const string TRANSLATION_DOMAIN = 'reports';
+
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        private readonly LocaleResolver $localeResolver = new LocaleResolver(),
+    ) {
+    }
+
+    public function generatePdf(
+        string $filePath,
+        Project $project,
+        string $type,
+        array $data,
+        ?\DateTimeInterface $dateFrom = null,
+        ?\DateTimeInterface $dateTo = null,
+        ?string $locale = null,
+    ): void {
+        $resolvedLocale = $this->localeResolver->resolve($locale);
         $dompdf = new Dompdf();
 
-        $typeMap = [
-            'activity' => 'Aktywność',
-            'progress' => 'Postęp',
-            'time' => 'Czas pracy',
-        ];
-        $polishType = $typeMap[$type] ?? ucfirst($type);
+        $typeLabel = $this->translateReportType($type, $resolvedLocale);
+        $reportLabel = $this->trans('reports.meta.report', $resolvedLocale);
+        $projectLabel = $this->trans('reports.meta.project', $resolvedLocale);
+        $generatedAtLabel = $this->trans('reports.meta.generated_at', $resolvedLocale);
+        $dateRangeLabel = $this->trans('reports.meta.date_range', $resolvedLocale);
+        $noDataLabel = $this->trans('reports.meta.no_data', $resolvedLocale);
 
         $html = '
         <html>
@@ -33,34 +53,36 @@ class ReportExportService
             </style>
         </head>
         <body>';
-        $html .= "<h1>Raport: " . $polishType . "</h1>";
-        $html .= "<p><strong>Projekt:</strong> " . $project->getName() . "</p>";
-        $html .= "<p><strong>Data wygenerowania:</strong> " . date('Y-m-d H:i:s') . "</p>";
-        if ($dateFrom && $dateTo) {
-            $html .= "<p><strong>Zakres:</strong> $dateFrom - $dateTo</p>";
+        $html .= '<h1>'.$this->escapeHtml($reportLabel).': '.$this->escapeHtml($typeLabel).'</h1>';
+        $html .= '<p><strong>'.$this->escapeHtml($projectLabel).':</strong> '.$this->escapeHtml((string) $project->getName()).'</p>';
+        $html .= '<p><strong>'.$this->escapeHtml($generatedAtLabel).':</strong> '.UtcDateTime::now()->format('Y-m-d H:i:s').' UTC</p>';
+        if ($dateFrom !== null && $dateTo !== null) {
+            $formattedFrom = UtcDateTime::immutable($dateFrom)->format('Y-m-d H:i').' UTC';
+            $formattedTo = UtcDateTime::immutable($dateTo)->format('Y-m-d H:i').' UTC';
+            $html .= '<p><strong>'.$this->escapeHtml($dateRangeLabel).':</strong> '.$this->escapeHtml("{$formattedFrom} - {$formattedTo}").'</p>';
         }
-        $html .= "<hr>";
+        $html .= '<hr>';
 
         if (empty($data)) {
-            $html .= "<p>Brak danych do wyświetlenia dla wybranych kryteriów.</p>";
+            $html .= '<p>'.$this->escapeHtml($noDataLabel).'</p>';
         } else {
             if ($type === 'activity') {
                 $html .= '<table>
                     <thead>
                         <tr>
-                            <th>Klucz</th>
-                            <th>Tytuł</th>
-                            <th>Status</th>
-                            <th>Data aktualizacji</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.key', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.title', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.status', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.updated_at', $resolvedLocale)).'</th>
                         </tr>
                     </thead>
                     <tbody>';
                 foreach ($data as $issue) {
                     $html .= '<tr>
-                        <td>' . $issue->getKey() . '</td>
-                        <td>' . $issue->getTitle() . '</td>
-                        <td>' . ($issue->getStatus() ? $issue->getStatus()->getValue() : '-') . '</td>
-                        <td>' . ($issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-') . '</td>
+                        <td>'.$this->escapeHtml((string) $issue->getKey()).'</td>
+                        <td>'.$this->escapeHtml((string) $issue->getTitle()).'</td>
+                        <td>'.$this->escapeHtml($issue->getStatus() ? (string) $issue->getStatus()->getValue() : '-').'</td>
+                        <td>'.($issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-').'</td>
                     </tr>';
                 }
                 $html .= '</tbody></table>';
@@ -68,19 +90,19 @@ class ReportExportService
                 $html .= '<table>
                     <thead>
                         <tr>
-                            <th>Sprint</th>
-                            <th>Cel</th>
-                            <th>Status</th>
-                            <th>Data zakończenia</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.sprint', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.goal', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.status', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.end_date', $resolvedLocale)).'</th>
                         </tr>
                     </thead>
                     <tbody>';
                 foreach ($data as $sprint) {
                     $html .= '<tr>
-                        <td>' . $sprint->getName() . '</td>
-                        <td>' . ($sprint->getGoal() ?: '-') . '</td>
-                        <td>' . ($sprint->getStatus() ? $sprint->getStatus()->value : '-') . '</td>
-                        <td>' . ($sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-') . '</td>
+                        <td>'.$this->escapeHtml((string) $sprint->getName()).'</td>
+                        <td>'.$this->escapeHtml($sprint->getGoal() ?: '-').'</td>
+                        <td>'.$this->escapeHtml($sprint->getStatus() ? (string) $sprint->getStatus()->value : '-').'</td>
+                        <td>'.($sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-').'</td>
                     </tr>';
                 }
                 $html .= '</tbody></table>';
@@ -88,25 +110,31 @@ class ReportExportService
                 $html .= '<table>
                     <thead>
                         <tr>
-                            <th>Klucz</th>
-                            <th>Tytuł</th>
-                            <th>Szacowany (min)</th>
-                            <th>Zalogowany (min)</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.key', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.title', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.estimated_min', $resolvedLocale)).'</th>
+                            <th>'.$this->escapeHtml($this->trans('reports.columns.logged_min', $resolvedLocale)).'</th>
                         </tr>
                     </thead>
                     <tbody>';
                 $totalLogged = 0;
                 foreach ($data as $issue) {
                     $html .= '<tr>
-                        <td>' . $issue->getKey() . '</td>
-                        <td>' . $issue->getTitle() . '</td>
-                        <td>' . ($issue->getEstimated() ?: 0) . '</td>
-                        <td>' . ($issue->getLoggedTime() ?: 0) . '</td>
+                        <td>'.$this->escapeHtml((string) $issue->getKey()).'</td>
+                        <td>'.$this->escapeHtml((string) $issue->getTitle()).'</td>
+                        <td>'.($issue->getEstimated() ?: 0).'</td>
+                        <td>'.($issue->getLoggedTime() ?: 0).'</td>
                     </tr>';
                     $totalLogged += ($issue->getLoggedTime() ?: 0);
                 }
                 $html .= '</tbody></table>';
-                $html .= '<p style="margin-top: 20px; font-weight: bold;">Całkowity czas zalogowany: ' . $totalLogged . ' min (' . round($totalLogged / 60, 1) . ' h)</p>';
+                $totalLabel = $this->trans('reports.summary.total_logged_time', $resolvedLocale);
+                $unitMin = $this->trans('reports.summary.unit_min', $resolvedLocale);
+                $unitHours = $this->trans('reports.summary.unit_hours', $resolvedLocale);
+                $html .= '<p style="margin-top: 20px; font-weight: bold;">'
+                    .$this->escapeHtml($totalLabel).': '
+                    .$totalLogged.' '.$this->escapeHtml($unitMin)
+                    .' ('.round($totalLogged / 60, 1).' '.$this->escapeHtml($unitHours).')</p>';
             }
         }
 
@@ -116,106 +144,142 @@ class ReportExportService
         $dompdf->setPaper('A4');
         $dompdf->render();
 
-        file_put_contents($filePath, $dompdf->output());
+        if (file_put_contents($filePath, $dompdf->output()) === false) {
+            throw new \RuntimeException(sprintf('Failed to write PDF report file "%s".', $filePath));
+        }
     }
 
-    public function generateCsv(string $filePath, Project $project, string $type, array $data): void
-    {
+    public function generateCsv(
+        string $filePath,
+        Project $project,
+        string $type,
+        array $data,
+        ?string $locale = null,
+    ): void {
+        $resolvedLocale = $this->localeResolver->resolve($locale);
         $fp = fopen($filePath, 'w');
+        if ($fp === false) {
+            throw new \RuntimeException(sprintf('Failed to open CSV report file "%s" for writing.', $filePath));
+        }
 
         fputs($fp, "\xEF\xBB\xBF");
 
         if ($type === 'activity') {
-            fputcsv($fp, ['Klucz', 'Tytuł', 'Status', 'Data aktualizacji']);
+            fputcsv($fp, [
+                $this->trans('reports.columns.key', $resolvedLocale),
+                $this->trans('reports.columns.title', $resolvedLocale),
+                $this->trans('reports.columns.status', $resolvedLocale),
+                $this->trans('reports.columns.updated_at', $resolvedLocale),
+            ], escape: '');
             foreach ($data as $issue) {
                 fputcsv($fp, [
-                    $issue->getKey(),
-                    $issue->getTitle(),
-                    $issue->getStatus() ? $issue->getStatus()->getValue() : '-',
-                    $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-'
-                ]);
+                    $this->sanitizeSpreadsheetCell((string) $issue->getKey()),
+                    $this->sanitizeSpreadsheetCell((string) $issue->getTitle()),
+                    $issue->getStatus() ? $this->sanitizeSpreadsheetCell((string) $issue->getStatus()->getValue()) : '-',
+                    $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-',
+                ], escape: '');
             }
         } elseif ($type === 'progress') {
-            fputcsv($fp, ['Sprint', 'Cel', 'Status', 'Data zakończenia']);
+            fputcsv($fp, [
+                $this->trans('reports.columns.sprint', $resolvedLocale),
+                $this->trans('reports.columns.goal', $resolvedLocale),
+                $this->trans('reports.columns.status', $resolvedLocale),
+                $this->trans('reports.columns.end_date', $resolvedLocale),
+            ], escape: '');
             foreach ($data as $sprint) {
+                $goal = $sprint->getGoal();
                 fputcsv($fp, [
-                    $sprint->getName(),
-                    $sprint->getGoal() ?: '-',
-                    $sprint->getStatus() ? $sprint->getStatus()->value : '-',
-                    $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-'
-                ]);
+                    $this->sanitizeSpreadsheetCell((string) $sprint->getName()),
+                    $goal !== null && $goal !== '' ? $this->sanitizeSpreadsheetCell($goal) : '-',
+                    $sprint->getStatus() ? $this->sanitizeSpreadsheetCell((string) $sprint->getStatus()->value) : '-',
+                    $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-',
+                ], escape: '');
             }
         } elseif ($type === 'time') {
-            fputcsv($fp, ['Klucz', 'Tytuł', 'Szacowany (min)', 'Zalogowany (min)']);
+            fputcsv($fp, [
+                $this->trans('reports.columns.key', $resolvedLocale),
+                $this->trans('reports.columns.title', $resolvedLocale),
+                $this->trans('reports.columns.estimated_min', $resolvedLocale),
+                $this->trans('reports.columns.logged_min', $resolvedLocale),
+            ], escape: '');
             $totalLogged = 0;
             foreach ($data as $issue) {
                 fputcsv($fp, [
-                    $issue->getKey(),
-                    $issue->getTitle(),
+                    $this->sanitizeSpreadsheetCell((string) $issue->getKey()),
+                    $this->sanitizeSpreadsheetCell((string) $issue->getTitle()),
                     $issue->getEstimated() ?: 0,
-                    $issue->getLoggedTime() ?: 0
-                ]);
+                    $issue->getLoggedTime() ?: 0,
+                ], escape: '');
                 $totalLogged += ($issue->getLoggedTime() ?: 0);
             }
-            fputcsv($fp, []);
-            fputcsv($fp, ['Całkowity czas zalogowany', $totalLogged]);
+            fputcsv($fp, [], escape: '');
+            fputcsv($fp, [$this->trans('reports.summary.total_logged_time', $resolvedLocale), $totalLogged], escape: '');
         }
 
-        fclose($fp);
+        if (fclose($fp) === false) {
+            throw new \RuntimeException(sprintf('Failed to close CSV report file "%s".', $filePath));
+        }
     }
 
-    public function generateXlsx(string $filePath, Project $project, string $type, array $data): void
-    {
+    public function generateXlsx(
+        string $filePath,
+        Project $project,
+        string $type,
+        array $data,
+        ?string $locale = null,
+    ): void {
+        $resolvedLocale = $this->localeResolver->resolve($locale);
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
         if ($type === 'activity') {
-            $sheet->setCellValue('A1', 'Klucz');
-            $sheet->setCellValue('B1', 'Tytuł');
-            $sheet->setCellValue('C1', 'Status');
-            $sheet->setCellValue('D1', 'Data aktualizacji');
+            $sheet->setCellValue('A1', $this->trans('reports.columns.key', $resolvedLocale));
+            $sheet->setCellValue('B1', $this->trans('reports.columns.title', $resolvedLocale));
+            $sheet->setCellValue('C1', $this->trans('reports.columns.status', $resolvedLocale));
+            $sheet->setCellValue('D1', $this->trans('reports.columns.updated_at', $resolvedLocale));
 
             $row = 2;
             foreach ($data as $issue) {
-                $sheet->setCellValue('A' . $row, $issue->getKey());
-                $sheet->setCellValue('B' . $row, $issue->getTitle());
-                $sheet->setCellValue('C' . $row, $issue->getStatus() ? $issue->getStatus()->getValue() : '-');
-                $sheet->setCellValue('D' . $row, $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-');
-                $row++;
+                $sheet->setCellValueExplicit('A'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getKey()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('B'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getTitle()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C'.$row, $issue->getStatus() ? $this->sanitizeSpreadsheetCell((string) $issue->getStatus()->getValue()) : '-', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('D'.$row, $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-', DataType::TYPE_STRING);
+                ++$row;
             }
         } elseif ($type === 'progress') {
-            $sheet->setCellValue('A1', 'Sprint');
-            $sheet->setCellValue('B1', 'Cel');
-            $sheet->setCellValue('C1', 'Status');
-            $sheet->setCellValue('D1', 'Data zakończenia');
+            $sheet->setCellValue('A1', $this->trans('reports.columns.sprint', $resolvedLocale));
+            $sheet->setCellValue('B1', $this->trans('reports.columns.goal', $resolvedLocale));
+            $sheet->setCellValue('C1', $this->trans('reports.columns.status', $resolvedLocale));
+            $sheet->setCellValue('D1', $this->trans('reports.columns.end_date', $resolvedLocale));
 
             $row = 2;
             foreach ($data as $sprint) {
-                $sheet->setCellValue('A' . $row, $sprint->getName());
-                $sheet->setCellValue('B' . $row, $sprint->getGoal() ?: '-');
-                $sheet->setCellValue('C' . $row, $sprint->getStatus() ? $sprint->getStatus()->value : '-');
-                $sheet->setCellValue('D' . $row, $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-');
-                $row++;
+                $goal = $sprint->getGoal();
+                $sheet->setCellValueExplicit('A'.$row, $this->sanitizeSpreadsheetCell((string) $sprint->getName()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('B'.$row, $goal !== null && $goal !== '' ? $this->sanitizeSpreadsheetCell($goal) : '-', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C'.$row, $sprint->getStatus() ? $this->sanitizeSpreadsheetCell((string) $sprint->getStatus()->value) : '-', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('D'.$row, $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-', DataType::TYPE_STRING);
+                ++$row;
             }
         } elseif ($type === 'time') {
-            $sheet->setCellValue('A1', 'Klucz');
-            $sheet->setCellValue('B1', 'Tytuł');
-            $sheet->setCellValue('C1', 'Szacowany (min)');
-            $sheet->setCellValue('D1', 'Zalogowany (min)');
+            $sheet->setCellValue('A1', $this->trans('reports.columns.key', $resolvedLocale));
+            $sheet->setCellValue('B1', $this->trans('reports.columns.title', $resolvedLocale));
+            $sheet->setCellValue('C1', $this->trans('reports.columns.estimated_min', $resolvedLocale));
+            $sheet->setCellValue('D1', $this->trans('reports.columns.logged_min', $resolvedLocale));
 
             $row = 2;
             $totalLogged = 0;
             foreach ($data as $issue) {
-                $sheet->setCellValue('A' . $row, $issue->getKey());
-                $sheet->setCellValue('B' . $row, $issue->getTitle());
-                $sheet->setCellValue('C' . $row, $issue->getEstimated() ?: 0);
-                $sheet->setCellValue('D' . $row, $issue->getLoggedTime() ?: 0);
+                $sheet->setCellValueExplicit('A'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getKey()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('B'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getTitle()), DataType::TYPE_STRING);
+                $sheet->setCellValue('C'.$row, $issue->getEstimated() ?: 0);
+                $sheet->setCellValue('D'.$row, $issue->getLoggedTime() ?: 0);
                 $totalLogged += ($issue->getLoggedTime() ?: 0);
-                $row++;
+                ++$row;
             }
-            $row++;
-            $sheet->setCellValue('C' . $row, 'Całkowity czas zalogowany');
-            $sheet->setCellValue('D' . $row, $totalLogged);
+            ++$row;
+            $sheet->setCellValue('C'.$row, $this->trans('reports.summary.total_logged_time', $resolvedLocale));
+            $sheet->setCellValue('D'.$row, $totalLogged);
         }
 
         foreach (range('A', 'D') as $columnID) {
@@ -224,5 +288,48 @@ class ReportExportService
 
         $writer = new Xlsx($spreadsheet);
         $writer->save($filePath);
+    }
+
+    private function translateReportType(string $type, string $locale): string
+    {
+        return match ($type) {
+            'activity' => $this->trans('reports.types.activity', $locale),
+            'progress' => $this->trans('reports.types.progress', $locale),
+            'time' => $this->trans('reports.types.time', $locale),
+            default => ucfirst($type),
+        };
+    }
+
+    private function trans(string $key, string $locale): string
+    {
+        return $this->translator->trans($key, [], self::TRANSLATION_DOMAIN, $locale);
+    }
+
+    private function escapeHtml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * Neutralizes spreadsheet formula injection (CSV/XLSX) for cells starting with
+     * =, +, -, @, tab, or carriage return (including after leading whitespace).
+     */
+    private function sanitizeSpreadsheetCell(string $value): string
+    {
+        if ($value === '') {
+            return $value;
+        }
+
+        $firstChar = $value[0];
+        if (in_array($firstChar, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        $trimmedLeft = ltrim($value, " \n");
+        if ($trimmedLeft !== '' && in_array($trimmedLeft[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }
