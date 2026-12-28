@@ -4,7 +4,6 @@ namespace App\EventListener;
 
 use App\Entity\User;
 use App\Util\UtcDateTime;
-use DateMalformedStringException;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -26,14 +25,14 @@ readonly class AuthenticationSuccessListener
      * The access-token cookie is handled automatically by LexikJWT via `set_cookies` config.
      * The refresh-token cookie is handled automatically by gesdinet via `cookie:` config.
      *
-     * @throws DateMalformedStringException
+     * @throws \DateMalformedStringException
      */
     public function onAuthenticationSuccess(AuthenticationSuccessEvent $event): void
     {
-        $request  = $this->requestStack->getCurrentRequest();
+        $request = $this->requestStack->getCurrentRequest();
         $isSecure = $request?->isSecure() ?? false;
-        $now      = UtcDateTime::now();
-        $domain   = $this->cookieDomain !== '' ? $this->cookieDomain : null;
+        $now = UtcDateTime::now();
+        $domain = $this->cookieDomain !== '' ? $this->cookieDomain : null;
 
         // ── Mercure authorization cookie (Mercure 1.0 RFC 9068) ──────────
         $tokenFactory = $this->mercureHub->getFactory();
@@ -50,7 +49,7 @@ readonly class AuthenticationSuccessListener
         $expiresAt = $now->modify('+15 minutes');
         $claims = [
             'exp' => $expiresAt,
-            'sub' => 'user:' . $userId,
+            'sub' => 'user:'.$userId,
         ];
 
         $mercureToken = $tokenFactory->create(
@@ -62,12 +61,12 @@ readonly class AuthenticationSuccessListener
         $cookieSecure = $isSecure || str_starts_with($cookieName, '__Secure-') || str_starts_with($cookieName, '__Host-');
 
         $event->getResponse()->headers->setCookie(new Cookie(
-            name:     $cookieName,
-            value:    $mercureToken,
-            expire:   $expiresAt,
-            path:     '/',
-            domain:   $domain,
-            secure:   $cookieSecure,
+            name: $cookieName,
+            value: $mercureToken,
+            expire: $expiresAt,
+            path: '/',
+            domain: $domain,
+            secure: $cookieSecure,
             httpOnly: true,
             sameSite: Cookie::SAMESITE_LAX,
         ));

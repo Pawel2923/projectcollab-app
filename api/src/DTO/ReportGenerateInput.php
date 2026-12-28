@@ -9,8 +9,6 @@ use App\Entity\Report;
 use App\Serializer\Iso8601UtcDateTimeNormalizer;
 use App\State\Report\ReportGenerateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -26,7 +24,7 @@ use Symfony\Component\Validator\Constraints as Assert;
                 summary: 'Generate Report',
                 description: 'Generate a project report in specified format (PDF, CSV, or XLSX).'
             )
-        )
+        ),
     ]
 )]
 class ReportGenerateInput
@@ -46,7 +44,7 @@ class ReportGenerateInput
     public ?string $locale = null;
 
     #[Context(denormalizationContext: [Iso8601UtcDateTimeNormalizer::ALLOW_DATE_ONLY_KEY => true])]
-    private ?DateTimeImmutable $dateFrom = null;
+    private ?\DateTimeImmutable $dateFrom = null;
 
     #[Context(denormalizationContext: [Iso8601UtcDateTimeNormalizer::ALLOW_DATE_ONLY_KEY => true])]
     #[Assert\When(
@@ -55,26 +53,26 @@ class ReportGenerateInput
             new Assert\GreaterThanOrEqual(propertyPath: 'dateFrom', message: 'End date must be on or after start date'),
         ],
     )]
-    private ?DateTimeImmutable $dateTo = null;
+    private ?\DateTimeImmutable $dateTo = null;
 
-    public function getDateFrom(): ?DateTimeImmutable
+    public function getDateFrom(): ?\DateTimeImmutable
     {
         return $this->dateFrom;
     }
 
-    public function setDateFrom(?DateTimeInterface $dateFrom): static
+    public function setDateFrom(?\DateTimeInterface $dateFrom): static
     {
         $this->dateFrom = UtcDateTime::nullable($dateFrom);
 
         return $this;
     }
 
-    public function getDateTo(): ?DateTimeImmutable
+    public function getDateTo(): ?\DateTimeImmutable
     {
         return $this->dateTo;
     }
 
-    public function setDateTo(?DateTimeInterface $dateTo): static
+    public function setDateTo(?\DateTimeInterface $dateTo): static
     {
         $this->dateTo = UtcDateTime::nullable($dateTo);
 

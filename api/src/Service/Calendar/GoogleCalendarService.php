@@ -15,7 +15,6 @@ use Google\Service\Calendar\EventSource;
 use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 class GoogleCalendarService implements CalendarProviderClientInterface
 {
@@ -68,14 +67,10 @@ class GoogleCalendarService implements CalendarProviderClientInterface
                     continue;
                 }
 
-                if ($result instanceof Throwable) {
+                if ($result instanceof \Throwable) {
                     $statusCode = (int) $result->getCode();
                     if ($statusCode === 401 || $statusCode === 403) {
-                        throw new CalendarReauthRequiredException(
-                            self::PROVIDER_KEY,
-                            'Google Calendar rejected authorization token.',
-                            $result,
-                        );
+                        throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Google Calendar rejected authorization token.', $result);
                     }
 
                     if ($statusCode === 404 || $statusCode === 410) {
@@ -176,7 +171,7 @@ class GoogleCalendarService implements CalendarProviderClientInterface
 
                     /** @var RequestInterface $request */
                     $request = $service->events->delete('primary', $externalId);
-                    $batch->add($request, 'del_' . $eventRowId);
+                    $batch->add($request, 'del_'.$eventRowId);
                     ++$requestCount;
                 }
             } finally {
@@ -189,7 +184,7 @@ class GoogleCalendarService implements CalendarProviderClientInterface
 
             try {
                 $results = $batch->execute();
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $this->throwMappedBatchException($exception);
             }
 
@@ -199,14 +194,10 @@ class GoogleCalendarService implements CalendarProviderClientInterface
                 }
 
                 $eventRowId = (int) $matches[1];
-                if ($result instanceof Throwable) {
+                if ($result instanceof \Throwable) {
                     $code = (int) $result->getCode();
                     if ($code === 401 || $code === 403) {
-                        throw new CalendarReauthRequiredException(
-                            self::PROVIDER_KEY,
-                            'Google Calendar rejected authorization token during delete.',
-                            $result,
-                        );
+                        throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Google Calendar rejected authorization token during delete.', $result);
                     }
                     // 404/410 means already deleted on Google Calendar — treat as deleted.
                     if ($code === 404 || $code === 410) {
@@ -231,6 +222,7 @@ class GoogleCalendarService implements CalendarProviderClientInterface
 
     /**
      * @param list<CalendarSyncOperation> $chunk
+     *
      * @return array<string, mixed>
      */
     protected function executeUpsertBatch(Client $client, array $chunk): array
@@ -262,7 +254,7 @@ class GoogleCalendarService implements CalendarProviderClientInterface
                     $request = $service->events->insert('primary', $googleEvent);
                 }
 
-                $batch->add($request, 'issue_' . $operation->payload->issueId);
+                $batch->add($request, 'issue_'.$operation->payload->issueId);
             }
         } finally {
             $client->setDefer(false);
@@ -270,7 +262,7 @@ class GoogleCalendarService implements CalendarProviderClientInterface
 
         try {
             return $batch->execute();
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->throwMappedBatchException($exception);
         }
     }
@@ -294,14 +286,10 @@ class GoogleCalendarService implements CalendarProviderClientInterface
                 payloadHash: $payload->payloadHash,
                 externalTransactionId: $payload->externalTransactionId,
             );
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $code = (int) $exception->getCode();
             if ($code === 401 || $code === 403) {
-                throw new CalendarReauthRequiredException(
-                    self::PROVIDER_KEY,
-                    'Google Calendar rejected authorization token.',
-                    $exception,
-                );
+                throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Google Calendar rejected authorization token.', $exception);
             }
 
             $this->logger->warning('GoogleCalendarService: Failed to re-create missing event', [
@@ -348,22 +336,13 @@ class GoogleCalendarService implements CalendarProviderClientInterface
         return $event;
     }
 
-    private function throwMappedBatchException(Throwable $exception): never
+    private function throwMappedBatchException(\Throwable $exception): never
     {
         $code = (int) $exception->getCode();
         if ($code === 401 || $code === 403) {
-            throw new CalendarReauthRequiredException(
-                self::PROVIDER_KEY,
-                'Google Calendar authorization failed.',
-                $exception,
-            );
+            throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Google Calendar authorization failed.', $exception);
         }
 
-        throw new CalendarTransientException(
-            self::PROVIDER_KEY,
-            'Google Calendar batch request failed: ' . $exception->getMessage(),
-            $code > 0 ? $code : 503,
-            $exception,
-        );
+        throw new CalendarTransientException(self::PROVIDER_KEY, 'Google Calendar batch request failed: '.$exception->getMessage(), $code > 0 ? $code : 503, $exception);
     }
 }

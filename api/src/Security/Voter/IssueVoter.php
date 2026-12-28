@@ -23,11 +23,10 @@ final class IssueVoter extends Voter
 
     public function __construct(
         private readonly ProjectAssociationChecker $projectAssociationChecker,
-        private readonly RoleHierarchy             $roleHierarchy,
-        private readonly LoggerInterface           $logger,
-        private readonly Security                  $security
-    )
-    {
+        private readonly RoleHierarchy $roleHierarchy,
+        private readonly LoggerInterface $logger,
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -52,6 +51,7 @@ final class IssueVoter extends Voter
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('IssueVoter: Granted access via ROLE_ADMIN');
+
             return true;
         }
 
@@ -61,6 +61,7 @@ final class IssueVoter extends Voter
             $this->logger->warning('IssueVoter: Issue has no associated project', [
                 'issueId' => $issue->getId(),
             ]);
+
             return false;
         }
 
@@ -70,6 +71,7 @@ final class IssueVoter extends Voter
                 'projectId' => $project->getId(),
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -79,6 +81,7 @@ final class IssueVoter extends Voter
                 'projectId' => $project->getId(),
                 'attribute' => $attribute,
             ]);
+
             return true;
         }
 
@@ -89,6 +92,7 @@ final class IssueVoter extends Voter
                 'projectId' => $project->getId(),
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -101,6 +105,7 @@ final class IssueVoter extends Voter
                 'userId' => $user->getId(),
                 'projectId' => $project->getId(),
             ]);
+
             return false;
         }
 
@@ -128,7 +133,7 @@ final class IssueVoter extends Voter
         }
 
         $organizationMember = $organization->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
         return $organizationMember instanceof OrganizationMember && $organizationMember->isBlocked();
@@ -142,7 +147,7 @@ final class IssueVoter extends Voter
         }
 
         $organizationMember = $organization->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
         if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {

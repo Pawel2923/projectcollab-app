@@ -27,24 +27,20 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: PersistProcessor::class)]
-        private ProcessorInterface             $processor,
-        private EntityManagerInterface         $entityManager,
-        private LoggerInterface                $logger,
-        private IssueSoftDeleteService         $issueSoftDeleteService,
+        private ProcessorInterface $processor,
+        private EntityManagerInterface $entityManager,
+        private LoggerInterface $logger,
+        private IssueSoftDeleteService $issueSoftDeleteService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-        private Security                       $security,
-        private IssueIntegrityValidator        $issueIntegrityValidator,
-    )
-    {
+        private SerializerInterface $serializer,
+        private Security $security,
+        private IssueIntegrityValidator $issueIntegrityValidator,
+    ) {
     }
 
     /**
      * @param Issue|object $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return object
+     *
      * @throws ExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): object
@@ -57,7 +53,7 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
         }
 
         $originalData = $this->entityManager->getUnitOfWork()->getOriginalEntityData($data);
-        $wasArchived = (bool)($originalData['isArchived'] ?? false);
+        $wasArchived = (bool) ($originalData['isArchived'] ?? false);
         $isNowArchived = $data->isArchived();
 
         if ($wasArchived && $isNowArchived) {

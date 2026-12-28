@@ -23,6 +23,7 @@ final class MercureTopicPublisherTest extends TestCase
             ->method('publish')
             ->with(self::callback(static function (Update $update) use (&$capturedUpdate): bool {
                 $capturedUpdate = $update;
+
                 return true;
             }))
             ->willReturn('urn:uuid:1');
@@ -79,6 +80,7 @@ final class MercureTopicPublisherTest extends TestCase
             ->method('publish')
             ->willReturnCallback(static function (Update $update) use (&$published): string {
                 $published[] = $update;
+
                 return 'urn:uuid:ok';
             });
 

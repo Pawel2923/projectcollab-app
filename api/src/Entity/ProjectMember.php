@@ -14,7 +14,6 @@ use App\State\ProjectMember\ProjectMemberCreateProcessor;
 use App\State\ProjectMember\ProjectMemberDeleteProcessor;
 use App\State\ProjectMember\ProjectMemberUpdateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -72,7 +71,7 @@ class ProjectMember
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['projectMember:read'])]
-    private ?DateTimeImmutable $joinedAt = null;
+    private ?\DateTimeImmutable $joinedAt = null;
 
     #[ORM\ManyToOne]
     #[Groups(['projectMember:read', 'projectMember:create', 'projectMember:update'])]
@@ -131,7 +130,7 @@ class ProjectMember
         return $this;
     }
 
-    public function getJoinedAt(): ?DateTimeImmutable
+    public function getJoinedAt(): ?\DateTimeImmutable
     {
         return $this->joinedAt;
     }

@@ -2,8 +2,6 @@
 
 namespace App\DTO\Calendar;
 
-use DateTimeImmutable;
-
 final readonly class CalendarProviderSyncStatusDto
 {
     public function __construct(
@@ -14,7 +12,7 @@ final readonly class CalendarProviderSyncStatusDto
         public bool $autoSyncEnabled,
         public string $scope,
         public string $syncStatus,
-        public ?DateTimeImmutable $lastSyncedAt,
+        public ?\DateTimeImmutable $lastSyncedAt,
         public int $lastSyncedCount,
         public ?string $lastErrorCode,
         public int $syncedEventCount,

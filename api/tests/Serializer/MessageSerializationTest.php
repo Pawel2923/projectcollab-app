@@ -11,10 +11,8 @@ use App\Entity\Message;
 use App\Entity\User;
 use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\State\Message\MessageUpdateProcessor;
-use DateTimeImmutable;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
-use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -105,6 +103,7 @@ final class MessageSerializationTest extends KernelTestCase
                 '/chats/7',
                 self::callback(static function (string $data) use (&$publishedData): bool {
                     $publishedData = $data;
+
                     return true;
                 }),
             )
@@ -132,14 +131,14 @@ final class MessageSerializationTest extends KernelTestCase
     private function createMessageWithIds(int $messageId, int $chatId, bool $isDeleted): Message
     {
         $chat = new Chat();
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, $chatId);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, $chatId);
 
         $message = new Message();
-        (new ReflectionProperty($message, 'id'))->setValue($message, $messageId);
+        new \ReflectionProperty($message, 'id')->setValue($message, $messageId);
         $message->setChat($chat);
         $message->setContent('Test message');
         $message->setIsDeleted($isDeleted);
-        $message->setCreatedAt(new DateTimeImmutable('2026-12-04T07:00:00Z'));
+        $message->setCreatedAt(new \DateTimeImmutable('2026-12-04T07:00:00Z'));
 
         return $message;
     }

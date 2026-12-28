@@ -14,8 +14,7 @@ final readonly class BacklogExtension implements QueryCollectionExtensionInterfa
 {
     public function __construct(
         private RequestStack $requestStack
-    )
-    {
+    ) {
     }
 
     public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void

@@ -87,7 +87,7 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
 
         $user = $this->security->getUser();
         if ($this->reportGenerateUserLimiter !== null && $user instanceof User && $user->getId() !== null) {
-            $limit = $this->reportGenerateUserLimiter->create('report_generate_user:' . $user->getId())->consume(1);
+            $limit = $this->reportGenerateUserLimiter->create('report_generate_user:'.$user->getId())->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many report generation requests. Please wait before trying again.');

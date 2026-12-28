@@ -10,7 +10,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Throwable;
 
 class MicrosoftCalendarService implements CalendarProviderClientInterface
 {
@@ -57,7 +56,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
                     'id' => (string) $issueId,
                     'method' => $isUpdate ? 'PATCH' : 'POST',
                     'url' => $isUpdate
-                        ? '/me/events/' . rawurlencode((string) $existing->getExternalEventId())
+                        ? '/me/events/'.rawurlencode((string) $existing->getExternalEventId())
                         : '/me/events',
                     'headers' => [
                         'Content-Type' => 'application/json',
@@ -84,10 +83,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
 
                 if ($status === 401 || $status === 403) {
                     $this->logAuthorizationFailure('upsert', $status, $body, ['issueId' => $issueId]);
-                    throw new CalendarReauthRequiredException(
-                        self::PROVIDER_KEY,
-                        'Microsoft Graph rejected authorization token.',
-                    );
+                    throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Microsoft Graph rejected authorization token.');
                 }
 
                 if ($status === 404 || $status === 410) {
@@ -166,7 +162,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
                 $requests[] = [
                     'id' => (string) $rowId,
                     'method' => 'DELETE',
-                    'url' => '/me/events/' . rawurlencode($externalId),
+                    'url' => '/me/events/'.rawurlencode($externalId),
                 ];
             }
 
@@ -187,10 +183,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
                 if ($status === 401 || $status === 403) {
                     $itemBody = is_array($item['body'] ?? null) ? $item['body'] : [];
                     $this->logAuthorizationFailure('delete', $status, $itemBody, ['calendarEventId' => $rowId]);
-                    throw new CalendarReauthRequiredException(
-                        self::PROVIDER_KEY,
-                        'Microsoft Graph rejected authorization token during delete.',
-                    );
+                    throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Microsoft Graph rejected authorization token during delete.');
                 }
 
                 if ($status === 200 || $status === 204 || $status === 404 || $status === 410) {
@@ -229,11 +222,11 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
             'subject' => $payload->summary,
             'isAllDay' => true,
             'start' => [
-                'dateTime' => $payload->startDateYmd . 'T00:00:00',
+                'dateTime' => $payload->startDateYmd.'T00:00:00',
                 'timeZone' => 'UTC',
             ],
             'end' => [
-                'dateTime' => $payload->endDateExclusiveYmd . 'T00:00:00',
+                'dateTime' => $payload->endDateExclusiveYmd.'T00:00:00',
                 'timeZone' => 'UTC',
             ],
             'body' => [
@@ -251,6 +244,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
 
     /**
      * @param list<array<string, mixed>> $requests
+     *
      * @return list<mixed>
      */
     private function executeBatchRequest(string $accessToken, array $requests): array
@@ -269,26 +263,12 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
             if ($status === 401 || $status === 403) {
                 $decoded = json_decode($exception->getResponse()->getContent(false), true);
                 $this->logAuthorizationFailure('batch', $status, is_array($decoded) ? $decoded : []);
-                throw new CalendarReauthRequiredException(
-                    self::PROVIDER_KEY,
-                    'Microsoft Graph batch request unauthorized.',
-                    $exception,
-                );
+                throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Microsoft Graph batch request unauthorized.', $exception);
             }
 
-            throw new CalendarTransientException(
-                self::PROVIDER_KEY,
-                'Microsoft Graph batch request failed with HTTP ' . $status,
-                $status,
-                $exception,
-            );
-        } catch (TransportExceptionInterface|Throwable $exception) {
-            throw new CalendarTransientException(
-                self::PROVIDER_KEY,
-                'Microsoft Graph batch transport failed: ' . $exception->getMessage(),
-                503,
-                $exception,
-            );
+            throw new CalendarTransientException(self::PROVIDER_KEY, 'Microsoft Graph batch request failed with HTTP '.$status, $status, $exception);
+        } catch (TransportExceptionInterface|\Throwable $exception) {
+            throw new CalendarTransientException(self::PROVIDER_KEY, 'Microsoft Graph batch transport failed: '.$exception->getMessage(), 503, $exception);
         }
     }
 
@@ -322,11 +302,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
             if ($status === 401 || $status === 403) {
                 $decoded = json_decode($exception->getResponse()->getContent(false), true);
                 $this->logAuthorizationFailure('recreate', $status, is_array($decoded) ? $decoded : [], ['issueId' => $payload->issueId]);
-                throw new CalendarReauthRequiredException(
-                    self::PROVIDER_KEY,
-                    'Microsoft Graph rejected token while re-creating event.',
-                    $exception,
-                );
+                throw new CalendarReauthRequiredException(self::PROVIDER_KEY, 'Microsoft Graph rejected token while re-creating event.', $exception);
             }
 
             $this->logger->warning('MicrosoftCalendarService: Failed to re-create missing event', [
@@ -335,7 +311,7 @@ class MicrosoftCalendarService implements CalendarProviderClientInterface
             ]);
 
             return null;
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('MicrosoftCalendarService: Unexpected error re-creating event', [
                 'issueId' => $payload->issueId,
                 'error' => $exception->getMessage(),

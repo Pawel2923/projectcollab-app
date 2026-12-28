@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Account;
 
 use App\Service\Image\SquareImageProcessor;
-use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 
@@ -25,28 +23,28 @@ readonly class ProfileImageStorage
     public function store(int $userId, string $webpBytes): string
     {
         if ($userId <= 0) {
-            throw new InvalidArgumentException('User ID must be a positive integer.');
+            throw new \InvalidArgumentException('User ID must be a positive integer.');
         }
 
         $directory = $this->ensureStorageDirectory();
         $filename = sprintf('user-%d-%s.%s', $userId, Uuid::v4()->toRfc4122(), SquareImageProcessor::OUTPUT_EXTENSION);
-        $targetPath = $directory . DIRECTORY_SEPARATOR . $filename;
-        $tempPath = $directory . DIRECTORY_SEPARATOR . '.' . $filename . '.tmp';
+        $targetPath = $directory.DIRECTORY_SEPARATOR.$filename;
+        $tempPath = $directory.DIRECTORY_SEPARATOR.'.'.$filename.'.tmp';
 
         $written = file_put_contents($tempPath, $webpBytes, LOCK_EX);
         if ($written === false || $written !== strlen($webpBytes)) {
             if (is_file($tempPath)) {
                 @unlink($tempPath);
             }
-            throw new RuntimeException('Failed to write profile image to storage.');
+            throw new \RuntimeException('Failed to write profile image to storage.');
         }
 
         if (!rename($tempPath, $targetPath)) {
             @unlink($tempPath);
-            throw new RuntimeException('Failed to finalize profile image in storage.');
+            throw new \RuntimeException('Failed to finalize profile image in storage.');
         }
 
-        @chmod($targetPath, 0640);
+        @chmod($targetPath, 0o640);
 
         return $filename;
     }
@@ -62,6 +60,7 @@ readonly class ProfileImageStorage
             $this->logger->warning('Rejected invalid profile image filename during path resolution.', [
                 'filename' => $storedFilename,
             ]);
+
             return null;
         }
 
@@ -70,17 +69,18 @@ readonly class ProfileImageStorage
             return null;
         }
 
-        $candidate = $realRoot . DIRECTORY_SEPARATOR . $filename;
+        $candidate = $realRoot.DIRECTORY_SEPARATOR.$filename;
         $realPath = realpath($candidate);
         if ($realPath === false || !is_file($realPath)) {
             return null;
         }
 
-        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         if (!str_starts_with($realPath, $expectedPrefix)) {
             $this->logger->warning('Rejected profile image path escaping storage root.', [
                 'filename' => $storedFilename,
             ]);
+
             return null;
         }
 
@@ -102,6 +102,7 @@ readonly class ProfileImageStorage
                 'userId' => $userId,
                 'filename' => $storedFilename,
             ]);
+
             return;
         }
 
@@ -130,7 +131,7 @@ readonly class ProfileImageStorage
             return [];
         }
 
-        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         $files = [];
 
         foreach ($entries as $entry) {
@@ -142,7 +143,7 @@ readonly class ProfileImageStorage
                 continue;
             }
 
-            $realPath = realpath($realRoot . DIRECTORY_SEPARATOR . $entry);
+            $realPath = realpath($realRoot.DIRECTORY_SEPARATOR.$entry);
             if ($realPath === false || !is_file($realPath) || !str_starts_with($realPath, $expectedPrefix)) {
                 continue;
             }
@@ -160,13 +161,13 @@ readonly class ProfileImageStorage
 
     private function ensureStorageDirectory(): string
     {
-        if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0750, true) && !is_dir($this->storageDirectory)) {
-            throw new RuntimeException(sprintf('Profile image storage directory "%s" could not be created.', $this->storageDirectory));
+        if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0o750, true) && !is_dir($this->storageDirectory)) {
+            throw new \RuntimeException(sprintf('Profile image storage directory "%s" could not be created.', $this->storageDirectory));
         }
 
         $realRoot = realpath($this->storageDirectory);
         if ($realRoot === false) {
-            throw new RuntimeException('Profile image storage directory could not be resolved.');
+            throw new \RuntimeException('Profile image storage directory could not be resolved.');
         }
 
         return $realRoot;

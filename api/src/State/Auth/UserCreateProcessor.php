@@ -26,16 +26,16 @@ readonly class UserCreateProcessor implements ProcessorInterface
     ) {
     }
 
-    /** @var User|object $data */
+    /** @var User|object */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): User
     {
-        if (!($data instanceof User)) {
+        if (!$data instanceof User) {
             throw new IncorrectProcessorDataException();
         }
 
         if ($this->registrationIpLimiter !== null) {
             $clientIp = $this->requestStack?->getCurrentRequest()?->getClientIp() ?? 'unknown';
-            $limit = $this->registrationIpLimiter->create('user_registration_ip:' . $clientIp)->consume(1);
+            $limit = $this->registrationIpLimiter->create('user_registration_ip:'.$clientIp)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many registration attempts. Please try again later.');

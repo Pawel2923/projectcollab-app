@@ -29,7 +29,7 @@ final class OAuthUserdataTest extends TestCase
 
     public function testSkipsNonEmailPreferredUsernameAndFallsBackToSubId(): void
     {
-        $owner = new class() implements ResourceOwnerInterface {
+        $owner = new class implements ResourceOwnerInterface {
             public function getId(): ?string
             {
                 return null;

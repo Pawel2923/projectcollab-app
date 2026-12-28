@@ -9,7 +9,6 @@ use App\Entity\User;
 use App\Listener\IssueSyncListener;
 use App\Message\CleanupProjectCalendarMessage;
 use App\Message\SyncIssueCalendarMessage;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
@@ -17,7 +16,6 @@ use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -25,7 +23,7 @@ final class IssueSyncListenerTest extends TestCase
 {
     private function setId(object $entity, int $id): void
     {
-        (new ReflectionProperty($entity, 'id'))->setValue($entity, $id);
+        new \ReflectionProperty($entity, 'id')->setValue($entity, $id);
     }
 
     public function testDispatchesIssueSyncAndMemberCleanupStrictlyInPostFlush(): void
@@ -44,14 +42,14 @@ final class IssueSyncListenerTest extends TestCase
         $project = new Project();
         $this->setId($project, 7);
 
-        $issue = (new Issue())
+        $issue = new Issue()
             ->setProject($project)
-            ->setStartDate(new DateTimeImmutable('2026-12-10'));
+            ->setStartDate(new \DateTimeImmutable('2026-12-10'));
         $this->setId($issue, 55);
 
-        $user = (new User())->setEmail('removed@example.com');
+        $user = new User()->setEmail('removed@example.com');
         $this->setId($user, 9);
-        $member = (new ProjectMember())->setMember($user)->setProject($project);
+        $member = new ProjectMember()->setMember($user)->setProject($project);
 
         // Trigger postPersist + preUpdate (same issue -> deduplicated!) + preRemove (member)
         $listener->postPersist(new PostPersistEventArgs($issue, $em));

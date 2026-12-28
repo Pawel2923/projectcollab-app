@@ -7,8 +7,6 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use App\State\OrganizationInvitation\OrganizationInvitationPreviewProvider;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ApiResource(
@@ -26,7 +24,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 final readonly class OrganizationInvitationPreviewOutput
 {
     #[Groups(['organizationInvitation:preview'])]
-    public ?DateTimeImmutable $expiresAt;
+    public ?\DateTimeImmutable $expiresAt;
 
     public function __construct(
         #[ApiProperty(identifier: true)]
@@ -42,7 +40,7 @@ final readonly class OrganizationInvitationPreviewOutput
         public bool $alreadyMember,
         #[Groups(['organizationInvitation:preview'])]
         public bool $isBlocked,
-        ?DateTimeInterface $expiresAt = null,
+        ?\DateTimeInterface $expiresAt = null,
         #[Groups(['organizationInvitation:preview'])]
         public ?string $imageVersion = null,
         #[Groups(['organizationInvitation:preview'])]

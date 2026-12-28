@@ -12,26 +12,25 @@ use App\Entity\User;
 use App\Security\RoleHierarchy;
 use App\Service\Calendar\CalendarAccessChecker;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 
 final class CalendarAccessCheckerTest extends TestCase
 {
     private function setId(object $entity, int $id): void
     {
-        $prop = new ReflectionProperty($entity, 'id');
+        $prop = new \ReflectionProperty($entity, 'id');
         $prop->setValue($entity, $id);
     }
 
     public function testAllowsActiveProjectViewer(): void
     {
         $checker = new CalendarAccessChecker(new RoleHierarchy());
-        $user = (new User())->setEmail('viewer@example.com');
+        $user = new User()->setEmail('viewer@example.com');
         $this->setId($user, 10);
 
         $org = new Organization();
-        $project = (new Project())->setOrganization($org);
-        $role = (new ProjectRole())->setValue('VIEWER');
-        $member = (new ProjectMember())->setMember($user)->setRole($role)->setIsBlocked(false);
+        $project = new Project()->setOrganization($org);
+        $role = new ProjectRole()->setValue('VIEWER');
+        $member = new ProjectMember()->setMember($user)->setRole($role)->setIsBlocked(false);
         $project->addProjectMember($member);
 
         self::assertTrue($checker->canUserViewProject($user, $project));
@@ -40,13 +39,13 @@ final class CalendarAccessCheckerTest extends TestCase
     public function testDeniesBlockedProjectMember(): void
     {
         $checker = new CalendarAccessChecker(new RoleHierarchy());
-        $user = (new User())->setEmail('blocked@example.com');
+        $user = new User()->setEmail('blocked@example.com');
         $this->setId($user, 11);
 
         $org = new Organization();
-        $project = (new Project())->setOrganization($org);
-        $role = (new ProjectRole())->setValue('DEVELOPER');
-        $member = (new ProjectMember())->setMember($user)->setRole($role)->setIsBlocked(true);
+        $project = new Project()->setOrganization($org);
+        $role = new ProjectRole()->setValue('DEVELOPER');
+        $member = new ProjectMember()->setMember($user)->setRole($role)->setIsBlocked(true);
         $project->addProjectMember($member);
 
         self::assertFalse($checker->canUserViewProject($user, $project));
@@ -55,13 +54,13 @@ final class CalendarAccessCheckerTest extends TestCase
     public function testDeniesArchivedProjectEvenForMember(): void
     {
         $checker = new CalendarAccessChecker(new RoleHierarchy());
-        $user = (new User())->setEmail('member@example.com');
+        $user = new User()->setEmail('member@example.com');
         $this->setId($user, 12);
 
         $org = new Organization();
-        $project = (new Project())->setOrganization($org)->setIsArchived(true);
-        $role = (new ProjectRole())->setValue('ADMIN');
-        $member = (new ProjectMember())->setMember($user)->setRole($role)->setIsBlocked(false);
+        $project = new Project()->setOrganization($org)->setIsArchived(true);
+        $role = new ProjectRole()->setValue('ADMIN');
+        $member = new ProjectMember()->setMember($user)->setRole($role)->setIsBlocked(false);
         $project->addProjectMember($member);
 
         self::assertFalse($checker->canUserViewProject($user, $project));
@@ -70,15 +69,15 @@ final class CalendarAccessCheckerTest extends TestCase
     public function testAllowsNonBlockedOrganizationAdmin(): void
     {
         $checker = new CalendarAccessChecker(new RoleHierarchy());
-        $user = (new User())->setEmail('orgadmin@example.com');
+        $user = new User()->setEmail('orgadmin@example.com');
         $this->setId($user, 13);
 
         $org = new Organization();
-        $orgRole = (new OrganizationRole())->setValue('ADMIN');
-        $orgMember = (new OrganizationMember())->setMember($user)->setRole($orgRole)->setIsBlocked(false);
+        $orgRole = new OrganizationRole()->setValue('ADMIN');
+        $orgMember = new OrganizationMember()->setMember($user)->setRole($orgRole)->setIsBlocked(false);
         $org->addOrganizationMember($orgMember);
 
-        $project = (new Project())->setOrganization($org);
+        $project = new Project()->setOrganization($org);
 
         self::assertTrue($checker->canUserViewProject($user, $project));
     }
@@ -86,11 +85,11 @@ final class CalendarAccessCheckerTest extends TestCase
     public function testDeniesNonMember(): void
     {
         $checker = new CalendarAccessChecker(new RoleHierarchy());
-        $user = (new User())->setEmail('outsider@example.com');
+        $user = new User()->setEmail('outsider@example.com');
         $this->setId($user, 14);
 
         $org = new Organization();
-        $project = (new Project())->setOrganization($org);
+        $project = new Project()->setOrganization($org);
 
         self::assertFalse($checker->canUserViewProject($user, $project));
     }

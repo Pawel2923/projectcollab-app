@@ -23,11 +23,10 @@ final class ChatVoter extends Voter
 
     public function __construct(
         private readonly ChatAssociationChecker $chatAssociationChecker,
-        private readonly RoleHierarchy          $roleHierarchy,
-        private readonly LoggerInterface        $logger,
-        private readonly Security               $security
-    )
-    {
+        private readonly RoleHierarchy $roleHierarchy,
+        private readonly LoggerInterface $logger,
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -59,6 +58,7 @@ final class ChatVoter extends Voter
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('ChatVoter: Granted access via ROLE_ADMIN');
+
             return true;
         }
 
@@ -68,6 +68,7 @@ final class ChatVoter extends Voter
                 'chatId' => $chat->getId(),
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -78,6 +79,7 @@ final class ChatVoter extends Voter
                 'chatId' => $chat->getId(),
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -95,6 +97,7 @@ final class ChatVoter extends Voter
                 'userId' => $user->getId(),
                 'chatId' => $chat->getId(),
             ]);
+
             return false;
         }
 
@@ -121,7 +124,7 @@ final class ChatVoter extends Voter
         }
 
         $organizationMember = $organization->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
         return $organizationMember instanceof OrganizationMember && $organizationMember->isBlocked();

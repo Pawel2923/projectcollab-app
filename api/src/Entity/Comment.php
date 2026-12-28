@@ -12,8 +12,6 @@ use App\Repository\CommentRepository;
 use App\State\Comment\CommentCreateProcessor;
 use App\State\CommentUpdateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -40,7 +38,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             denormalizationContext: ['groups' => ['comment:update']],
             security: "is_granted('COMMENT_EDIT', object)",
             processor: CommentUpdateProcessor::class,
-        )
+        ),
     ]
 )]
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
@@ -60,11 +58,11 @@ class Comment
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['comment:read'])]
-    private ?DateTimeImmutable $createdAt = null;
+    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['comment:read'])]
-    private ?DateTimeImmutable $updatedAt = null;
+    private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column]
     #[Groups(['comment:read', 'comment:update'])]
@@ -97,7 +95,7 @@ class Comment
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
@@ -110,19 +108,19 @@ class Comment
         }
     }
 
-    public function setCreatedAtForFixtures(DateTimeInterface $createdAt): static
+    public function setCreatedAtForFixtures(\DateTimeInterface $createdAt): static
     {
         $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?DateTimeImmutable
+    public function getUpdatedAt(): ?\DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
+    public function setUpdatedAt(?\DateTimeInterface $updatedAt): static
     {
         $this->updatedAt = UtcDateTime::nullable($updatedAt);
 

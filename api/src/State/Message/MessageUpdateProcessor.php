@@ -9,7 +9,6 @@ use App\Entity\Message;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
 use App\Service\Mercure\MercureTopicPublisherInterface;
-use DateTimeImmutable;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -18,20 +17,16 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class MessageUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                       $security,
-        private PersistProcessor               $processor,
+        private Security $security,
+        private PersistProcessor $processor,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param Message|object $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return Message
+     *
      * @throws ExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Message
@@ -45,7 +40,7 @@ readonly class MessageUpdateProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You must be logged in to update a message.');
         }
 
-        $data->setUpdatedAt(new DateTimeImmutable());
+        $data->setUpdatedAt(new \DateTimeImmutable());
 
         $result = $this->processor->process($data, $operation, $uriVariables, $context);
 

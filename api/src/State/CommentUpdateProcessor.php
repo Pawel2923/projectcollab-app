@@ -22,19 +22,18 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class CommentUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private LoggerInterface                $logger,
+        private LoggerInterface $logger,
         #[Autowire(service: PersistProcessor::class)]
-        private ProcessorInterface             $persistProcessor,
+        private ProcessorInterface $persistProcessor,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-        private EntityManagerInterface         $entityManager,
-        private Security                       $security,
-    )
-    {
+        private SerializerInterface $serializer,
+        private EntityManagerInterface $entityManager,
+        private Security $security,
+    ) {
     }
 
     /** @throws ExceptionInterface
-     * @var Comment|object $data
+     * @var Comment|object
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Comment
     {
@@ -50,8 +49,8 @@ readonly class CommentUpdateProcessor implements ProcessorInterface
         }
 
         $originalData = $this->entityManager->getUnitOfWork()->getOriginalEntityData($data);
-        $wasArchived = (bool)($originalData['isArchived'] ?? false);
-        $isNowArchived = (bool)$data->isArchived();
+        $wasArchived = (bool) ($originalData['isArchived'] ?? false);
+        $isNowArchived = (bool) $data->isArchived();
 
         if ($wasArchived && $isNowArchived) {
             throw new UnprocessableEntityHttpException('Archived comments cannot be modified.');

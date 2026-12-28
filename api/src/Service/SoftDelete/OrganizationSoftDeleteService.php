@@ -17,17 +17,13 @@ use Doctrine\ORM\EntityManagerInterface;
 readonly class OrganizationSoftDeleteService implements SoftDeleteInterface
 {
     public function __construct(
-        private EntityManagerInterface           $entityManager,
+        private EntityManagerInterface $entityManager,
         private OrganizationInvitationRepository $invitationRepository,
-        private OrganizationImageStorage         $imageStorage,
-        private ProjectImageStorage              $projectImageStorage,
-    )
-    {
+        private OrganizationImageStorage $imageStorage,
+        private ProjectImageStorage $projectImageStorage,
+    ) {
     }
 
-    /**
-     * @inheritDoc
-     */
     public function softDelete(object $entity): void
     {
         assert($entity instanceof Organization);

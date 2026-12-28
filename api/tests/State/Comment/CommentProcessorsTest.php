@@ -19,7 +19,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -29,12 +28,12 @@ final class CommentProcessorsTest extends TestCase
 {
     public function testCommentCreateProcessorReturnsPersistedComment(): void
     {
-        $user = (new User())->setEmail('author@example.com');
-        $project = (new Project())->setName('Proj');
+        $user = new User()->setEmail('author@example.com');
+        $project = new Project()->setName('Proj');
         $this->setEntityId($project, 3);
-        $issue = (new Issue())->setTitle('Active issue')->setProject($project);
+        $issue = new Issue()->setTitle('Active issue')->setProject($project);
         $this->setEntityId($issue, 5);
-        $comment = (new Comment())->setContent('Hello world')->setIssue($issue);
+        $comment = new Comment()->setContent('Hello world')->setIssue($issue);
 
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('persist')->with($comment);
@@ -60,8 +59,8 @@ final class CommentProcessorsTest extends TestCase
 
     public function testCommentCreateProcessorRejectsArchivedIssue(): void
     {
-        $issue = (new Issue())->setTitle('Archived')->setIsArchived(true);
-        $comment = (new Comment())->setContent('Hello')->setIssue($issue);
+        $issue = new Issue()->setTitle('Archived')->setIsArchived(true);
+        $comment = new Comment()->setContent('Hello')->setIssue($issue);
 
         $processor = new CommentCreateProcessor(
             $this->createStub(EntityManagerInterface::class),
@@ -78,8 +77,8 @@ final class CommentProcessorsTest extends TestCase
 
     public function testCommentUpdateProcessorEnforcesCommentDeleteOnArchive(): void
     {
-        $issue = (new Issue())->setTitle('Active');
-        $comment = (new Comment())->setContent('Hi')->setIssue($issue)->setIsArchived(true);
+        $issue = new Issue()->setTitle('Active');
+        $comment = new Comment()->setContent('Hi')->setIssue($issue)->setIsArchived(true);
 
         $uow = $this->createStub(UnitOfWork::class);
         $uow->method('getOriginalEntityData')->willReturn(['isArchived' => false]);
@@ -108,7 +107,7 @@ final class CommentProcessorsTest extends TestCase
 
     private function setEntityId(object $entity, int $id): void
     {
-        $ref = new ReflectionProperty($entity, 'id');
+        $ref = new \ReflectionProperty($entity, 'id');
         $ref->setValue($entity, $id);
     }
 }

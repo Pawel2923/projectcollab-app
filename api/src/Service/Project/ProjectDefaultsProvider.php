@@ -63,6 +63,7 @@ final readonly class ProjectDefaultsProvider
 
     /**
      * @param list<string> $keys
+     *
      * @return list<string>
      */
     private function translateKeys(array $keys, ?string $locale): array

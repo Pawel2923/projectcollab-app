@@ -25,6 +25,7 @@ interface CalendarProviderClientInterface
      * Deletes a list of remote events for a single UserOAuth in provider-safe chunks.
      *
      * @param list<IssueCalendarEvent> $events
+     *
      * @return list<int> IDs of IssueCalendarEvent rows successfully deleted (or already absent remotely)
      */
     public function deleteEvents(

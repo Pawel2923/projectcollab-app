@@ -88,7 +88,7 @@ final class PurgeExpiredDataCommand extends Command
     }
 
     /**
-     * @param class-string $entityClass
+     * @param class-string         $entityClass
      * @param array<string, mixed> $params
      */
     private function purgeByDql(string $entityClass, string $where, array $params, bool $dryRun): int
@@ -101,6 +101,7 @@ final class PurgeExpiredDataCommand extends Command
             foreach ($params as $key => $value) {
                 $qb->setParameter($key, $value);
             }
+
             return (int) $qb->getQuery()->getSingleScalarResult();
         }
 
@@ -110,6 +111,7 @@ final class PurgeExpiredDataCommand extends Command
         foreach ($params as $key => $value) {
             $qb->setParameter($key, $value);
         }
+
         return (int) $qb->getQuery()->execute();
     }
 

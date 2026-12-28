@@ -17,13 +17,12 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class SprintUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private LoggerInterface                $logger,
-        private PersistProcessor               $processor,
+        private LoggerInterface $logger,
+        private PersistProcessor $processor,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-        private SprintSoftDeleteService        $softDeleteService
-    )
-    {
+        private SerializerInterface $serializer,
+        private SprintSoftDeleteService $softDeleteService
+    ) {
     }
 
     /** @param Sprint|object $data

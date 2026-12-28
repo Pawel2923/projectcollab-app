@@ -29,11 +29,11 @@ final readonly class OrganizationInvitationPreviewProvider implements ProviderIn
 {
     public function __construct(
         private OrganizationInvitationRepository $invitationRepository,
-        private OrganizationMemberRepository     $organizationMemberRepository,
-        private InvitationCodeGenerator          $codeGenerator,
-        private Security                         $security,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private InvitationCodeGenerator $codeGenerator,
+        private Security $security,
         #[Autowire(service: 'limiter.organization_invitation_lookup')]
-        private RateLimiterFactoryInterface      $invitationLookupLimiter,
+        private RateLimiterFactoryInterface $invitationLookupLimiter,
     ) {
     }
 
@@ -44,7 +44,7 @@ final readonly class OrganizationInvitationPreviewProvider implements ProviderIn
             throw new AccessDeniedHttpException('Authentication required.');
         }
 
-        $limiter = $this->invitationLookupLimiter->create('org_invite_lookup_' . $user->getId());
+        $limiter = $this->invitationLookupLimiter->create('org_invite_lookup_'.$user->getId());
         if (!$limiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many invitation lookup attempts. Please try again later.');
         }

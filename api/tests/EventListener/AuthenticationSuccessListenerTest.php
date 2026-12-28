@@ -8,7 +8,6 @@ use App\Entity\User;
 use App\EventListener\AuthenticationSuccessListener;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,8 +19,8 @@ final class AuthenticationSuccessListenerTest extends TestCase
 {
     public function testIssuesPerUserUrlPatternMercureGrantInsteadOfWildcard(): void
     {
-        $user = (new User())->setEmail('alice@example.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 42);
+        $user = new User()->setEmail('alice@example.com');
+        new \ReflectionProperty($user, 'id')->setValue($user, 42);
 
         $capturedSubscribe = null;
         $capturedClaims = null;
@@ -32,10 +31,12 @@ final class AuthenticationSuccessListenerTest extends TestCase
             ->with(
                 self::callback(static function (?array $subscribe) use (&$capturedSubscribe): bool {
                     $capturedSubscribe = $subscribe;
+
                     return true;
                 }),
                 self::callback(static function (array $claims) use (&$capturedClaims): bool {
                     $capturedClaims = $claims;
+
                     return true;
                 }),
             )
@@ -70,7 +71,7 @@ final class AuthenticationSuccessListenerTest extends TestCase
 
     public function testSkipsMercureCookieWhenUserHasNoId(): void
     {
-        $user = (new User())->setEmail('new@example.com');
+        $user = new User()->setEmail('new@example.com');
 
         $tokenFactory = $this->createMock(TokenFactoryInterface::class);
         $tokenFactory->expects(self::never())->method('create');

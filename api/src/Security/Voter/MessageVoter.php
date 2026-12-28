@@ -20,8 +20,7 @@ class MessageVoter extends Voter
         private readonly OrganizationMemberRepository $organizationMemberRepository,
         private readonly Security $security,
         private readonly RoleHierarchy $roleHierarchy,
-    )
-    {
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool

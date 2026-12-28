@@ -81,7 +81,7 @@ final class OAuthAuthenticatorTest extends TestCase
         $connectRequest = Request::create('/core-api/auth/oauth/google', 'GET', [], [], [], ['HTTPS' => 'on']);
         $issued = $stateManager->issueState($connectRequest, 'google', '/organizations/7', 'signin');
 
-        $owner = new class() implements ResourceOwnerInterface {
+        $owner = new class implements ResourceOwnerInterface {
             public function getId(): string
             {
                 return 'google-999';

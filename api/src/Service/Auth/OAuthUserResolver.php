@@ -12,7 +12,6 @@ use App\Repository\UserRepository;
 use App\Security\OAuth\OAuthExchangedIdentity;
 use App\Security\OAuth\OAuthTokenEncryptor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -145,7 +144,7 @@ final readonly class OAuthUserResolver
         UserOAuth $userOAuth,
         string $accessToken,
         ?string $refreshToken,
-        ?DateTimeImmutable $expiresAt,
+        ?\DateTimeImmutable $expiresAt,
     ): void {
         $encryptedAccess = $this->tokenEncryptor !== null
             ? $this->tokenEncryptor->encrypt($accessToken)

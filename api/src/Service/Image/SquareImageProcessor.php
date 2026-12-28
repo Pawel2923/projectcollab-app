@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\Image;
 
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Throwable;
 
 final readonly class SquareImageProcessor
 {
@@ -32,7 +31,7 @@ final readonly class SquareImageProcessor
     public const string CODE_PROCESSING_FAILED = 'IMAGE_PROCESSING_FAILED';
 
     /**
-     * @param callable(string, string, int): Throwable $exceptionFactory
+     * @param callable(string, string, int): \Throwable $exceptionFactory
      */
     public function processUploadedFile(
         UploadedFile $uploadedFile,
@@ -62,7 +61,7 @@ final readonly class SquareImageProcessor
     }
 
     /**
-     * @param callable(string, string, int): Throwable $exceptionFactory
+     * @param callable(string, string, int): \Throwable $exceptionFactory
      */
     public function processBytes(
         string $contents,
@@ -108,11 +107,7 @@ final readonly class SquareImageProcessor
         }
 
         if ($width > self::MAX_DIMENSION_PX || $height > self::MAX_DIMENSION_PX) {
-            throw $exceptionFactory(
-                sprintf('Image dimensions must not exceed %dx%d px.', self::MAX_DIMENSION_PX, self::MAX_DIMENSION_PX),
-                self::CODE_DIMENSIONS_TOO_LARGE,
-                422,
-            );
+            throw $exceptionFactory(sprintf('Image dimensions must not exceed %dx%d px.', self::MAX_DIMENSION_PX, self::MAX_DIMENSION_PX), self::CODE_DIMENSIONS_TOO_LARGE, 422);
         }
 
         if ($width !== $height) {

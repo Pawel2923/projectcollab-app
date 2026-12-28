@@ -8,7 +8,6 @@ use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\PathItem;
 use ApiPlatform\OpenApi\OpenApi;
-use ArrayObject;
 
 final readonly class DateTimeExamples
 {
@@ -88,7 +87,7 @@ final readonly class DateTimeExamples
 
     private function applyExamplesRecursively(mixed $node): mixed
     {
-        if (!($node instanceof ArrayObject) && !\is_array($node)) {
+        if (!($node instanceof \ArrayObject) && !\is_array($node)) {
             return null;
         }
 
@@ -99,7 +98,7 @@ final readonly class DateTimeExamples
             $modified = true;
         }
 
-        if (isset($node['properties']) && ($node['properties'] instanceof ArrayObject || \is_array($node['properties']))) {
+        if (isset($node['properties']) && ($node['properties'] instanceof \ArrayObject || \is_array($node['properties']))) {
             $properties = $node['properties'];
             $propsModified = false;
 
@@ -118,7 +117,7 @@ final readonly class DateTimeExamples
         }
 
         foreach (['allOf', 'anyOf', 'oneOf'] as $compositeKey) {
-            if (!isset($node[$compositeKey]) || (!($node[$compositeKey] instanceof ArrayObject) && !\is_array($node[$compositeKey]))) {
+            if (!isset($node[$compositeKey]) || (!($node[$compositeKey] instanceof \ArrayObject) && !\is_array($node[$compositeKey]))) {
                 continue;
             }
 

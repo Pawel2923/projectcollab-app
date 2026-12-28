@@ -8,7 +8,6 @@ use KnpU\OAuth2ClientBundle\Client\OAuth2ClientInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TheNetworg\OAuth2\Client\Provider\Azure;
-use Throwable;
 
 readonly class ProviderService
 {
@@ -27,7 +26,7 @@ readonly class ProviderService
     {
         try {
             $client = $this->clientRegistry->getClient($provider);
-        } catch (Throwable $th) {
+        } catch (\Throwable $th) {
             $this->logger?->warning('OAuth client lookup failed', [
                 'provider' => $provider,
                 'error' => $th->getMessage(),

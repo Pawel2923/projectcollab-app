@@ -19,15 +19,14 @@ use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationInvitationRepository;
 use App\Repository\OrganizationMemberRepository;
 use App\Repository\OrganizationRoleRepository;
+use App\Repository\ProjectMemberRepository;
 use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Organization\InvitationCodeGenerator;
 use App\Service\RoleCacheService;
-use App\Repository\ProjectMemberRepository;
 use App\State\OrganizationInvitation\OrganizationInvitationAcceptProcessor;
 use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimit;
@@ -43,16 +42,16 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
         $invitee = $this->createUserWithId(2);
         $organization = $this->createOrganizationWithId(9, 'Core Platform');
 
-        $invitation = (new OrganizationInvitation())
+        $invitation = new OrganizationInvitation()
             ->setOrganization($organization)
             ->setCode('K7M4P9Q2R8W3')
             ->setCreatedBy($inviter)
             ->setMaxUses(5)
             ->setUsesCount(2);
 
-        $orgRole = (new OrganizationRole())->setValue('MEMBER');
-        $generalChat = (new Chat())->setName('Ogólny')->setType(Chat::TYPE_GENERAL)->setOrganization($organization);
-        $chatRole = (new ChatRole())->setValue('MEMBER');
+        $orgRole = new OrganizationRole()->setValue('MEMBER');
+        $generalChat = new Chat()->setName('Ogólny')->setType(Chat::TYPE_GENERAL)->setOrganization($organization);
+        $chatRole = new ChatRole()->setValue('MEMBER');
 
         $persisted = [];
         $em = $this->createMock(EntityManagerInterface::class);
@@ -136,7 +135,7 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
         $invitee = $this->createUserWithId(2);
         $organization = $this->createOrganizationWithId(9, 'Core Platform');
 
-        $invitation = (new OrganizationInvitation())
+        $invitation = new OrganizationInvitation()
             ->setOrganization($organization)
             ->setCode('K7M4P9Q2R8W3')
             ->setMaxUses(1)
@@ -201,8 +200,8 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
 
     private function createUserWithId(int $id): User
     {
-        $user = (new User())->setEmail("user{$id}@example.com");
-        $prop = (new ReflectionClass(User::class))->getProperty('id');
+        $user = new User()->setEmail("user{$id}@example.com");
+        $prop = new \ReflectionClass(User::class)->getProperty('id');
         $prop->setValue($user, $id);
 
         return $user;
@@ -210,8 +209,8 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
 
     private function createOrganizationWithId(int $id, string $name): Organization
     {
-        $org = (new Organization())->setName($name);
-        $prop = (new ReflectionClass(Organization::class))->getProperty('id');
+        $org = new Organization()->setName($name);
+        $prop = new \ReflectionClass(Organization::class)->getProperty('id');
         $prop->setValue($org, $id);
 
         return $org;

@@ -14,8 +14,8 @@ final class ReportStorageTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempProjectDir = sys_get_temp_dir() . '/report-storage-test-' . bin2hex(random_bytes(6));
-        mkdir($this->tempProjectDir, 0750, true);
+        $this->tempProjectDir = sys_get_temp_dir().'/report-storage-test-'.bin2hex(random_bytes(6));
+        mkdir($this->tempProjectDir, 0o750, true);
     }
 
     protected function tearDown(): void
@@ -30,10 +30,10 @@ final class ReportStorageTest extends TestCase
         $path = $storage->prepareFilePath('../../activity_1_20261212.pdf');
 
         self::assertSame(
-            $this->tempProjectDir . '/var/storage/reports/activity_1_20261212.pdf',
+            $this->tempProjectDir.'/var/storage/reports/activity_1_20261212.pdf',
             $path
         );
-        self::assertDirectoryExists($this->tempProjectDir . '/var/storage/reports');
+        self::assertDirectoryExists($this->tempProjectDir.'/var/storage/reports');
     }
 
     public function testResolveAbsolutePathPrefersPrivateStorage(): void
@@ -51,9 +51,9 @@ final class ReportStorageTest extends TestCase
 
     public function testResolveAbsolutePathFallsBackToLegacyPublicReports(): void
     {
-        $legacyDir = $this->tempProjectDir . '/public/reports';
-        mkdir($legacyDir, 0750, true);
-        $legacyFile = $legacyDir . '/legacy_report.csv';
+        $legacyDir = $this->tempProjectDir.'/public/reports';
+        mkdir($legacyDir, 0o750, true);
+        $legacyFile = $legacyDir.'/legacy_report.csv';
         file_put_contents($legacyFile, 'csv-content');
 
         $storage = new ReportStorage($this->tempProjectDir);
@@ -100,7 +100,7 @@ final class ReportStorageTest extends TestCase
             if ($item === '.' || $item === '..') {
                 continue;
             }
-            $full = $dir . '/' . $item;
+            $full = $dir.'/'.$item;
             if (is_dir($full)) {
                 $this->removeDirectory($full);
             } else {

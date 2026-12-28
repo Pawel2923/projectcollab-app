@@ -14,12 +14,11 @@ use Psr\Log\LoggerInterface;
 readonly class OrganizationAssociationChecker implements AssociationCheckerInterface
 {
     public function __construct(
-        private OrganizationRepository     $organizationRepository,
+        private OrganizationRepository $organizationRepository,
         private OrganizationRoleRepository $organizationRoleRepository,
-        private RoleCacheService           $roleCacheService,
-        private LoggerInterface            $logger,
-    )
-    {
+        private RoleCacheService $roleCacheService,
+        private LoggerInterface $logger,
+    ) {
     }
 
     /**
@@ -36,6 +35,7 @@ readonly class OrganizationAssociationChecker implements AssociationCheckerInter
         $memberships = $this->roleCacheService->getUserMemberships($user->getId());
         if (isset($memberships['organizations'][$organization->getId()])) {
             $membership = $memberships['organizations'][$organization->getId()];
+
             return !($membership['isBlocked'] ?? false);
         }
 
@@ -61,6 +61,7 @@ readonly class OrganizationAssociationChecker implements AssociationCheckerInter
             $this->logger->warning('OrganizationAssociationChecker: Organization not found', [
                 'userId' => $user->getId(),
             ]);
+
             return false;
         }
 
@@ -73,6 +74,7 @@ readonly class OrganizationAssociationChecker implements AssociationCheckerInter
         $creatorRole = $creatorRoles[0] ?? null;
         if (!$creatorRole) {
             $this->logger->error('OrganizationAssociationChecker: CREATOR role not found in database');
+
             return false;
         }
 
@@ -108,6 +110,7 @@ readonly class OrganizationAssociationChecker implements AssociationCheckerInter
                         'userId' => $user->getId(),
                         'organizationId' => $organization->getId(),
                     ]);
+
                     return false;
                 }
 
@@ -117,6 +120,7 @@ readonly class OrganizationAssociationChecker implements AssociationCheckerInter
                     'organizationId' => $organization->getId(),
                     'hasCreatorRole' => $hasRole,
                 ]);
+
                 return $hasRole;
             }
         }
@@ -153,6 +157,7 @@ readonly class OrganizationAssociationChecker implements AssociationCheckerInter
         }
 
         $member = $this->getMemberFromEntity($userId, $organization);
+
         return $member?->getRole() ?? null;
     }
 

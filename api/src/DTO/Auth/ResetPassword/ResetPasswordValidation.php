@@ -30,7 +30,7 @@ use App\State\Auth\ResetPassword\ResetPasswordValidationProvider;
                     required: false,
                 ),
             ]
-        )
+        ),
     ]
 )]
 class ResetPasswordValidation
@@ -41,10 +41,9 @@ class ResetPasswordValidation
 
     public function __construct(
         ?string $code = null,
-        ?bool   $isValid = null,
+        ?bool $isValid = null,
         ?string $token = null
-    )
-    {
+    ) {
         $this->code = $code;
         $this->isValid = $isValid;
         $this->token = $token;

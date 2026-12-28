@@ -2,7 +2,6 @@
 
 namespace App\Security\OAuth;
 
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class OAuthTokenEncryptor
@@ -23,7 +22,7 @@ final readonly class OAuthTokenEncryptor
             : $appSecret;
 
         if ($material === '') {
-            throw new RuntimeException('OAuth token encryption key material cannot be empty.');
+            throw new \RuntimeException('OAuth token encryption key material cannot be empty.');
         }
 
         $this->key = hash_hkdf('sha256', $material, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, self::HKDF_INFO);
@@ -47,7 +46,7 @@ final readonly class OAuthTokenEncryptor
             $this->key,
         );
 
-        return self::PREFIX . base64_encode($nonce . $ciphertext);
+        return self::PREFIX.base64_encode($nonce.$ciphertext);
     }
 
     public function decrypt(?string $stored): ?string
@@ -66,7 +65,7 @@ final readonly class OAuthTokenEncryptor
 
         $nonceLength = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
         if ($decoded === false || strlen($decoded) <= $nonceLength) {
-            throw new RuntimeException('Stored OAuth token payload is corrupted.');
+            throw new \RuntimeException('Stored OAuth token payload is corrupted.');
         }
 
         $nonce = substr($decoded, 0, $nonceLength);
@@ -80,7 +79,7 @@ final readonly class OAuthTokenEncryptor
         );
 
         if ($plaintext === false) {
-            throw new RuntimeException('Failed to decrypt stored OAuth token.');
+            throw new \RuntimeException('Failed to decrypt stored OAuth token.');
         }
 
         return $plaintext;

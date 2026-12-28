@@ -4,8 +4,6 @@ namespace App\Entity;
 
 use App\Repository\UserOAuthRepository;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -44,11 +42,11 @@ class UserOAuth
     private ?string $refreshToken = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?DateTimeImmutable $expiresAt = null;
+    private ?\DateTimeImmutable $expiresAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['user:read'])]
-    private ?DateTimeImmutable $lastSyncedAt = null;
+    private ?\DateTimeImmutable $lastSyncedAt = null;
 
     #[ORM\Column(options: ['default' => false])]
     private bool $needsReauth = false;
@@ -151,24 +149,24 @@ class UserOAuth
         return $this;
     }
 
-    public function getExpiresAt(): ?DateTimeImmutable
+    public function getExpiresAt(): ?\DateTimeImmutable
     {
         return $this->expiresAt;
     }
 
-    public function setExpiresAt(?DateTimeInterface $expiresAt): static
+    public function setExpiresAt(?\DateTimeInterface $expiresAt): static
     {
         $this->expiresAt = UtcDateTime::nullable($expiresAt);
 
         return $this;
     }
 
-    public function getLastSyncedAt(): ?DateTimeImmutable
+    public function getLastSyncedAt(): ?\DateTimeImmutable
     {
         return $this->lastSyncedAt;
     }
 
-    public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): static
+    public function setLastSyncedAt(?\DateTimeInterface $lastSyncedAt): static
     {
         $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
 

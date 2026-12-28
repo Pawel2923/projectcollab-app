@@ -9,7 +9,6 @@ use App\Service\Calendar\CalendarSyncOperation;
 use App\Service\Calendar\CalendarUpsertSuccess;
 use App\Service\Calendar\GoogleCalendarService;
 use App\Service\Calendar\GoogleClientFactory;
-use Exception;
 use Google\Client;
 use Google\Service\Calendar\Event;
 use PHPUnit\Framework\TestCase;
@@ -78,11 +77,11 @@ final class GoogleCalendarServiceTest extends TestCase
                 $out = [];
                 foreach ($chunk as $op) {
                     if ($op->payload->issueId === 1) {
-                        $out['response-issue_1'] = new Exception('Not found', 404);
+                        $out['response-issue_1'] = new \Exception('Not found', 404);
                     } else {
-                        $out['response-issue_' . $op->payload->issueId] = new Event([
-                            'id' => 'g-evt-' . $op->payload->issueId,
-                            'htmlLink' => 'https://calendar.google.com/event/' . $op->payload->issueId,
+                        $out['response-issue_'.$op->payload->issueId] = new Event([
+                            'id' => 'g-evt-'.$op->payload->issueId,
+                            'htmlLink' => 'https://calendar.google.com/event/'.$op->payload->issueId,
                         ]);
                     }
                 }
@@ -96,7 +95,7 @@ final class GoogleCalendarServiceTest extends TestCase
 
                 return new CalendarUpsertSuccess(
                     issueId: $payload->issueId,
-                    externalEventId: 'recreated-' . $payload->issueId,
+                    externalEventId: 'recreated-'.$payload->issueId,
                     externalHtmlLink: 'https://calendar.google.com/recreated',
                     payloadHash: $payload->payloadHash,
                     externalTransactionId: $payload->externalTransactionId,
@@ -110,14 +109,14 @@ final class GoogleCalendarServiceTest extends TestCase
         }
 
         // Auto-sync (recreateMissing=false): 404 marks issue for local mapping removal rather than resurrecting
-        $autoResult = $service->upsertEvents((new UserOAuth())->setProvider('google'), 'tok', $operations, recreateMissing: false);
+        $autoResult = $service->upsertEvents(new UserOAuth()->setProvider('google'), 'tok', $operations, recreateMissing: false);
         self::assertSame([50, 2], $chunkSizes);
         self::assertSame([1], $autoResult->removedMissingIssueIds);
         self::assertSame([], $recreatedIssues);
 
         // Manual sync (recreateMissing=true): 404 re-creates the missing event
         $manualResult = $service->upsertEvents(
-            (new UserOAuth())->setProvider('google'),
+            new UserOAuth()->setProvider('google'),
             'tok',
             [new CalendarSyncOperation(new Issue(), $this->makePayload(1))],
             recreateMissing: true,

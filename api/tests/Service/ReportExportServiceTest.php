@@ -22,20 +22,20 @@ final class ReportExportServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/report-export-test-' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/report-export-test-'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
 
         $translator = new Translator('pl');
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', dirname(__DIR__, 2) . '/translations/reports.en.yaml', 'en', 'reports');
-        $translator->addResource('yaml', dirname(__DIR__, 2) . '/translations/reports.pl.yaml', 'pl', 'reports');
+        $translator->addResource('yaml', dirname(__DIR__, 2).'/translations/reports.en.yaml', 'en', 'reports');
+        $translator->addResource('yaml', dirname(__DIR__, 2).'/translations/reports.pl.yaml', 'pl', 'reports');
 
         $this->service = new ReportExportService($translator, new LocaleResolver());
     }
 
     protected function tearDown(): void
     {
-        foreach (glob($this->tempDir . '/*') ?: [] as $file) {
+        foreach (glob($this->tempDir.'/*') ?: [] as $file) {
             if (is_file($file)) {
                 unlink($file);
             }
@@ -49,7 +49,7 @@ final class ReportExportServiceTest extends TestCase
     {
         $project = new Project();
         $project->setName('Apollo');
-        $filePath = $this->tempDir . '/activity_en.csv';
+        $filePath = $this->tempDir.'/activity_en.csv';
 
         $this->service->generateCsv($filePath, $project, 'activity', [], 'en');
 
@@ -61,7 +61,7 @@ final class ReportExportServiceTest extends TestCase
     {
         $project = new Project();
         $project->setName('Apollo');
-        $filePath = $this->tempDir . '/time_pl.csv';
+        $filePath = $this->tempDir.'/time_pl.csv';
 
         $this->service->generateCsv($filePath, $project, 'time', [], null);
 
@@ -74,7 +74,7 @@ final class ReportExportServiceTest extends TestCase
     {
         $project = new Project();
         $project->setName('Apollo <One>');
-        $filePath = $this->tempDir . '/progress_en.pdf';
+        $filePath = $this->tempDir.'/progress_en.pdf';
 
         $this->service->generatePdf($filePath, $project, 'progress', [], null, null, 'en');
 
@@ -88,12 +88,12 @@ final class ReportExportServiceTest extends TestCase
         $project = new Project();
         $project->setName('Apollo');
 
-        $status = (new IssueStatus())->setValue('@SUM(1+1)');
-        $issue1 = (new Issue())->setKey('=CMD|calc')->setTitle('+2+3')->setStatus($status);
-        $issue2 = (new Issue())->setKey('-1+1')->setTitle("\t=HYPERLINK(\"http://evil\")");
-        $issue3 = (new Issue())->setKey("\r=1+1")->setTitle('Normal Title');
+        $status = new IssueStatus()->setValue('@SUM(1+1)');
+        $issue1 = new Issue()->setKey('=CMD|calc')->setTitle('+2+3')->setStatus($status);
+        $issue2 = new Issue()->setKey('-1+1')->setTitle("\t=HYPERLINK(\"http://evil\")");
+        $issue3 = new Issue()->setKey("\r=1+1")->setTitle('Normal Title');
 
-        $filePath = $this->tempDir . '/activity_formula.csv';
+        $filePath = $this->tempDir.'/activity_formula.csv';
         $this->service->generateCsv($filePath, $project, 'activity', [$issue1, $issue2, $issue3], 'en');
 
         $content = (string) file_get_contents($filePath);
@@ -111,9 +111,9 @@ final class ReportExportServiceTest extends TestCase
         $project = new Project();
         $project->setName('Apollo');
 
-        $issue = (new Issue())->setKey('=1+1')->setTitle('+cmd|calc')->setStatus((new IssueStatus())->setValue('-2+2'));
+        $issue = new Issue()->setKey('=1+1')->setTitle('+cmd|calc')->setStatus(new IssueStatus()->setValue('-2+2'));
 
-        $filePath = $this->tempDir . '/activity_formula.xlsx';
+        $filePath = $this->tempDir.'/activity_formula.xlsx';
         $this->service->generateXlsx($filePath, $project, 'activity', [$issue], 'en');
 
         $spreadsheet = IOFactory::load($filePath);

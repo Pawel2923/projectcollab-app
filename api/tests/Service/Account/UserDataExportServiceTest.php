@@ -32,6 +32,7 @@ final class UserDataExportServiceTest extends TestCase
         $em->method('getRepository')->willReturnCallback(function (string $class) use ($oauth) {
             $repo = $this->createStub(EntityRepository::class);
             $repo->method('findBy')->willReturn($class === UserOAuth::class ? [$oauth] : []);
+
             return $repo;
         });
 

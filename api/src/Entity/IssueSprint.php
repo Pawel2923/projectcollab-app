@@ -10,7 +10,6 @@ use ApiPlatform\Metadata\Post;
 use App\Repository\IssueSprintRepository;
 use App\State\Sprint\IssueSprintProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -31,7 +30,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Delete(
             security: "is_granted('SPRINT_EDIT', object.getSprint())",
             processor: IssueSprintProcessor::class
-        )
+        ),
     ]
 )]
 class IssueSprint
@@ -53,7 +52,7 @@ class IssueSprint
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['issue:read:item', 'issue_sprint:read'])]
-    private ?DateTimeImmutable $addedAt = null;
+    private ?\DateTimeImmutable $addedAt = null;
 
     #[ORM\Column(options: ['default' => false])]
     #[Groups(['issue:read:item', 'issue_sprint:read'])]
@@ -92,7 +91,7 @@ class IssueSprint
         return $this;
     }
 
-    public function getAddedAt(): ?DateTimeImmutable
+    public function getAddedAt(): ?\DateTimeImmutable
     {
         return $this->addedAt;
     }

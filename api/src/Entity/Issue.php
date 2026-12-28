@@ -13,15 +13,13 @@ use App\Repository\IssueRepository;
 use App\State\Issue\IssueCreateProcessor;
 use App\State\Issue\IssueUpdateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\MaxDepth;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: IssueRepository::class)]
@@ -60,7 +58,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             denormalizationContext: ['groups' => ['issue:update']],
             security: "is_granted('ISSUE_EDIT', object)",
             processor: IssueUpdateProcessor::class
-        )
+        ),
     ]
 )]
 class Issue
@@ -101,11 +99,11 @@ class Issue
             new Assert\GreaterThanOrEqual(propertyPath: 'startDate', message: 'End date must be after start date'),
         ],
     )]
-    private ?DateTimeImmutable $endDate = null;
+    private ?\DateTimeImmutable $endDate = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
-    private ?DateTimeImmutable $startDate = null;
+    private ?\DateTimeImmutable $startDate = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['issue:read', 'issue:create', 'issue:update'])]
@@ -113,11 +111,11 @@ class Issue
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['issue:read'])]
-    private ?DateTimeImmutable $createdAt = null;
+    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['issue:read'])]
-    private ?DateTimeImmutable $updatedAt = null;
+    private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(type: 'integer', enumType: PriorityEnum::class)]
     #[Assert\NotNull(message: 'Priority is required and must be a valid value.')]
@@ -187,7 +185,7 @@ class Issue
     #[Groups(['issue:read:item'])]
     private Collection $relatedByIssues;
 
-    #[ORM\OneToMany(targetEntity: Issue::class, mappedBy: "parentIssue")]
+    #[ORM\OneToMany(targetEntity: Issue::class, mappedBy: 'parentIssue')]
     #[Groups(['issue:read:item'])]
     private Collection $children;
 
@@ -282,24 +280,24 @@ class Issue
         return $this;
     }
 
-    public function getEndDate(): ?DateTimeImmutable
+    public function getEndDate(): ?\DateTimeImmutable
     {
         return $this->endDate;
     }
 
-    public function setEndDate(?DateTimeInterface $endDate): static
+    public function setEndDate(?\DateTimeInterface $endDate): static
     {
         $this->endDate = UtcDateTime::nullable($endDate);
 
         return $this;
     }
 
-    public function getStartDate(): ?DateTimeImmutable
+    public function getStartDate(): ?\DateTimeImmutable
     {
         return $this->startDate;
     }
 
-    public function setStartDate(?DateTimeInterface $startDate): static
+    public function setStartDate(?\DateTimeInterface $startDate): static
     {
         $this->startDate = UtcDateTime::nullable($startDate);
 
@@ -318,7 +316,7 @@ class Issue
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
@@ -331,19 +329,19 @@ class Issue
         }
     }
 
-    public function setCreatedAtForFixtures(DateTimeInterface $createdAt): static
+    public function setCreatedAtForFixtures(\DateTimeInterface $createdAt): static
     {
         $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?DateTimeImmutable
+    public function getUpdatedAt(): ?\DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
+    public function setUpdatedAt(?\DateTimeInterface $updatedAt): static
     {
         $this->updatedAt = UtcDateTime::nullable($updatedAt);
 

@@ -6,8 +6,8 @@ final readonly class CalendarBatchResult
 {
     /**
      * @param list<CalendarUpsertSuccess> $succeeded
-     * @param list<int> $removedMissingIssueIds Issue IDs whose remote event was deleted/cancelled during auto-sync
-     * @param list<int> $failedIssueIds
+     * @param list<int>                   $removedMissingIssueIds Issue IDs whose remote event was deleted/cancelled during auto-sync
+     * @param list<int>                   $failedIssueIds
      */
     public function __construct(
         public array $succeeded = [],

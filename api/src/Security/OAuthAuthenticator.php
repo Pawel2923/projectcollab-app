@@ -25,7 +25,6 @@ use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
-use Throwable;
 
 class OAuthAuthenticator extends AbstractAuthenticator
 {
@@ -132,7 +131,7 @@ class OAuthAuthenticator extends AbstractAuthenticator
                 if ($staleToken !== null) {
                     $this->refreshTokenManager->delete($staleToken);
                 }
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $this->logger->warning('Failed to revoke stale refresh token during OAuth sign-in', [
                     'error' => $exception->getMessage(),
                 ]);
@@ -207,7 +206,7 @@ class OAuthAuthenticator extends AbstractAuthenticator
 
         try {
             $claims = $this->jwtManager->parse($jwtCookie);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw OAuthException::accessDenied('Invalid authentication session during calendar linking', $exception);
         }
 
@@ -244,7 +243,7 @@ class OAuthAuthenticator extends AbstractAuthenticator
                 json_encode(['status' => 'updated', 'provider' => $provider], JSON_THROW_ON_ERROR),
                 true,
             ));
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('Failed to publish Mercure update after calendar OAuth link', [
                 'userId' => $user->getId(),
                 'provider' => $provider,

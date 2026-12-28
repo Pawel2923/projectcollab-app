@@ -12,13 +12,9 @@ readonly class IssueSoftDeleteService implements SoftDeleteInterface
 {
     public function __construct(
         private EntityManagerInterface $entityManager
-    )
-    {
+    ) {
     }
 
-    /**
-     * @inheritDoc
-     */
     public function softDelete(object $entity): void
     {
         assert($entity instanceof Issue);

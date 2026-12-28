@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Service\Account;
 
 use App\Service\Account\ProfileImageStorage;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -15,14 +14,14 @@ final class ProfileImageStorageTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/profile_image_storage_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/profile_image_storage_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            $files = glob($this->tempDir . '/*') ?: [];
+            $files = glob($this->tempDir.'/*') ?: [];
             foreach ($files as $file) {
                 @unlink($file);
             }
@@ -51,7 +50,7 @@ final class ProfileImageStorageTest extends TestCase
         $logger = $this->createStub(LoggerInterface::class);
         $storage = new ProfileImageStorage($this->tempDir, $logger);
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $storage->store(0, 'fake-webp-bytes');
     }
 
@@ -96,8 +95,8 @@ final class ProfileImageStorageTest extends TestCase
         $storage = new ProfileImageStorage($this->tempDir, $logger);
 
         $filename = $storage->store(7, 'managed');
-        file_put_contents($this->tempDir . '/ignored.txt', 'ignore me');
-        file_put_contents($this->tempDir . '/11111111-1111-4111-8111-111111111111.webp', 'wrong pattern');
+        file_put_contents($this->tempDir.'/ignored.txt', 'ignore me');
+        file_put_contents($this->tempDir.'/11111111-1111-4111-8111-111111111111.webp', 'wrong pattern');
 
         $listed = $storage->listStoredFiles();
 

@@ -32,7 +32,7 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
     {
         if ($this->verifyEmailSendIpLimiter !== null) {
             $clientIp = $this->requestStack?->getCurrentRequest()?->getClientIp() ?? 'unknown';
-            $ipLimit = $this->verifyEmailSendIpLimiter->create('verify_email_send_ip:' . $clientIp)->consume(1);
+            $ipLimit = $this->verifyEmailSendIpLimiter->create('verify_email_send_ip:'.$clientIp)->consume(1);
             if (!$ipLimit->isAccepted()) {
                 $retryAfter = max(1, $ipLimit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many verification email requests. Please wait before trying again.');
@@ -45,7 +45,7 @@ final readonly class VerificationEmailProcessor implements ProcessorInterface
 
         if ($this->emailVerificationLimiter !== null) {
             $hashedEmail = hash('sha256', $normalizedEmail);
-            $key = 'verify_email:' . $hashedEmail;
+            $key = 'verify_email:'.$hashedEmail;
             $limit = $this->emailVerificationLimiter->create($key)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());

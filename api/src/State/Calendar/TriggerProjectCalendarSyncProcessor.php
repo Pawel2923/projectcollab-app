@@ -88,7 +88,7 @@ final readonly class TriggerProjectCalendarSyncProcessor implements ProcessorInt
 
         $syncConfig = $this->projectCalendarSyncRepository->findOneForUserProjectProvider($user, $project, $provider);
         if (!$syncConfig instanceof ProjectCalendarSync) {
-            $syncConfig = (new ProjectCalendarSync())
+            $syncConfig = new ProjectCalendarSync()
                 ->setUser($user)
                 ->setProject($project)
                 ->setUserOAuth($userOAuth)

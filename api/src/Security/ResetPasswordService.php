@@ -7,26 +7,26 @@ use App\Service\Locale\EmailLocaleResolver;
 use App\Util\UrlManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Address;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mime\Address;
 
 readonly class ResetPasswordService
 {
     public function __construct(
-        private ResetPasswordHelperInterface           $resetPasswordHelper,
-        private MailerInterface                        $mailer,
-        private UrlManagerInterface                    $urlManager,
-        private TranslatorInterface                    $translator,
-        private EmailLocaleResolver                    $localeResolver,
-        #[Autowire(env: 'SERVER_NAME')] private string $serverName,
-        private LoggerInterface                        $logger
-    )
-    {
+        private ResetPasswordHelperInterface $resetPasswordHelper,
+        private MailerInterface $mailer,
+        private UrlManagerInterface $urlManager,
+        private TranslatorInterface $translator,
+        private EmailLocaleResolver $localeResolver,
+        #[Autowire(env: 'SERVER_NAME')]
+        private string $serverName,
+        private LoggerInterface $logger
+    ) {
     }
 
     /**

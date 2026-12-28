@@ -12,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
-use Throwable;
 
 final readonly class CalendarTokenManager
 {
@@ -50,7 +49,7 @@ final readonly class CalendarTokenManager
             return $storedAccess;
         }
 
-        $lock = $this->lockFactory->createLock('calendar_token_refresh:' . ($userOAuth->getId() ?? 'new'), 30.0);
+        $lock = $this->lockFactory->createLock('calendar_token_refresh:'.($userOAuth->getId() ?? 'new'), 30.0);
         $lock->acquire(true);
 
         try {
@@ -129,7 +128,7 @@ final readonly class CalendarTokenManager
             }
 
             throw new CalendarTransientException($provider, 'Temporary OAuth token refresh failure.', 503, $exception);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->error('CalendarTokenManager: Unexpected token refresh error', [
                 'user_oauth_id' => $userOAuth->getId(),
                 'provider' => $provider,

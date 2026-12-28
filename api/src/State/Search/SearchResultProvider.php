@@ -41,7 +41,7 @@ readonly class SearchResultProvider implements ProviderInterface
         }
 
         if ($this->searchUserLimiter !== null) {
-            $limit = $this->searchUserLimiter->create('search_user:' . $user->getId())->consume(1);
+            $limit = $this->searchUserLimiter->create('search_user:'.$user->getId())->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many search requests. Please wait before trying again.');

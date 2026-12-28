@@ -10,7 +10,6 @@ use App\Repository\ChatMemberRepository;
 use App\State\ChatMember\ChatMemberInviteProcessor;
 use App\State\ChatMember\ChatMemberRemoveProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -32,7 +31,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             requirements: ['id' => '\\d+'],
             security: "is_granted('CHAT_REMOVE_MEMBER', object.getChat())",
             processor: ChatMemberRemoveProcessor::class
-        )
+        ),
     ],
     denormalizationContext: ['groups' => ['chatMember:create']]
 )]
@@ -59,7 +58,7 @@ class ChatMember
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['chat:read'])]
-    private ?DateTimeImmutable $joinedAt = null;
+    private ?\DateTimeImmutable $joinedAt = null;
 
     public function getId(): ?int
     {
@@ -102,7 +101,7 @@ class ChatMember
         return $this;
     }
 
-    public function getJoinedAt(): ?DateTimeImmutable
+    public function getJoinedAt(): ?\DateTimeImmutable
     {
         return $this->joinedAt;
     }

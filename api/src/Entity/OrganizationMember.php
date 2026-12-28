@@ -13,7 +13,6 @@ use App\Repository\OrganizationMemberRepository;
 use App\State\OrganizationMember\OrganizationMemberDeleteProcessor;
 use App\State\OrganizationMember\OrganizationMemberUpdateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -31,13 +30,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Get(
             security: "is_granted('ORGANIZATION_VIEW', object.getOrganization())",
             parameters: [
-                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization')
+                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization'),
             ]
         ),
         new GetCollection(
             security: "is_granted('ROLE_USER')",
             parameters: [
-                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization')
+                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization'),
             ]
         ),
         new Patch(
@@ -48,7 +47,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Delete(
             security: "is_granted('ORGANIZATION_ADMIN', object.getOrganization())",
             processor: OrganizationMemberDeleteProcessor::class
-        )
+        ),
     ],
     normalizationContext: ['groups' => 'organizationMember:read'],
 )]
@@ -83,7 +82,7 @@ class OrganizationMember
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['organizationMember:read'])]
-    private ?DateTimeImmutable $joinedAt = null;
+    private ?\DateTimeImmutable $joinedAt = null;
 
     public function getId(): ?int
     {
@@ -150,7 +149,7 @@ class OrganizationMember
         return $this;
     }
 
-    public function getJoinedAt(): ?DateTimeImmutable
+    public function getJoinedAt(): ?\DateTimeImmutable
     {
         return $this->joinedAt;
     }

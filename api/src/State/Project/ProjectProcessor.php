@@ -22,7 +22,6 @@ use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -30,33 +29,29 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class ProjectProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface         $entityManager,
-        private Security                       $security,
-        private ProjectRoleRepository          $projectRoleRepository,
-        private LoggerInterface                $logger,
-        private PersistProcessor               $processor,
-        private RoleCacheService               $roleCacheService,
+        private EntityManagerInterface $entityManager,
+        private Security $security,
+        private ProjectRoleRepository $projectRoleRepository,
+        private LoggerInterface $logger,
+        private PersistProcessor $processor,
+        private RoleCacheService $roleCacheService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-        private ProjectDefaultsProvider        $projectDefaultsProvider,
-    )
-    {
+        private SerializerInterface $serializer,
+        private ProjectDefaultsProvider $projectDefaultsProvider,
+    ) {
     }
 
     /**
      * @param Project $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return mixed
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
         if (
-            !$data instanceof Project ||
-            !$data->getOrganization() instanceof Organization
+            !$data instanceof Project
+            || !$data->getOrganization() instanceof Organization
         ) {
             return $data;
         }
@@ -64,11 +59,11 @@ readonly class ProjectProcessor implements ProcessorInterface
         /** @var User|null $user */
         $user = $this->security->getUser();
 
-        $role = $this->projectRoleRepository->findOneBy(['value' => "PRODUCT_OWNER"]);
+        $role = $this->projectRoleRepository->findOneBy(['value' => 'PRODUCT_OWNER']);
 
         if (
-            !$user instanceof User ||
-            !$role instanceof ProjectRole
+            !$user instanceof User
+            || !$role instanceof ProjectRole
         ) {
             return $data;
         }
@@ -84,7 +79,7 @@ readonly class ProjectProcessor implements ProcessorInterface
             ]);
 
             if (empty($abbreviation)) {
-                throw new RuntimeException('Project abbreviation could not be generated.');
+                throw new \RuntimeException('Project abbreviation could not be generated.');
             }
 
             $data->setNameAbbreviation($abbreviation);
@@ -159,6 +154,7 @@ readonly class ProjectProcessor implements ProcessorInterface
         }
 
         $this->entityManager->persist($sequence);
+
         return $sequence;
     }
 

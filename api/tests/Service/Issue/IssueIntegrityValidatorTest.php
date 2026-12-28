@@ -16,7 +16,6 @@ use App\Entity\User;
 use App\Security\RoleHierarchy;
 use App\Service\Issue\IssueIntegrityValidator;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 final class IssueIntegrityValidatorTest extends TestCase
@@ -33,15 +32,15 @@ final class IssueIntegrityValidatorTest extends TestCase
         $project = $this->createProject(1);
         $memberUser = $this->createUser(10);
         $project->addProjectMember(
-            (new ProjectMember())->setMember($memberUser)->setProject($project)->setRole((new ProjectRole())->setValue('DEVELOPER'))->setIsBlocked(false)
+            new ProjectMember()->setMember($memberUser)->setProject($project)->setRole(new ProjectRole()->setValue('DEVELOPER'))->setIsBlocked(false)
         );
 
         $parent = $this->createIssue(1, $project);
         $related = $this->createIssue(2, $project);
         $issue = $this->createIssue(3, $project)
-            ->setStatus((new IssueStatus())->setValue('Todo')->setProject($project))
-            ->setType((new IssueType())->setValue('Task')->setProject($project))
-            ->setResolution((new Resolution())->setValue('Done')->setProject($project))
+            ->setStatus(new IssueStatus()->setValue('Todo')->setProject($project))
+            ->setType(new IssueType()->setValue('Task')->setProject($project))
+            ->setResolution(new Resolution()->setValue('Done')->setProject($project))
             ->setParentIssue($parent)
             ->addRelatedIssue($related)
             ->addAssignee($memberUser);
@@ -56,7 +55,7 @@ final class IssueIntegrityValidatorTest extends TestCase
         $projectB = $this->createProject(2);
 
         $issue = $this->createIssue(1, $projectA)
-            ->setStatus((new IssueStatus())->setValue('Todo')->setProject($projectB));
+            ->setStatus(new IssueStatus()->setValue('Todo')->setProject($projectB));
 
         $this->expectException(UnprocessableEntityHttpException::class);
         $this->expectExceptionMessage('Issue status must belong to the same project.');
@@ -98,30 +97,33 @@ final class IssueIntegrityValidatorTest extends TestCase
 
     private function createProject(int $id): Project
     {
-        $org = (new Organization())->setName('Org');
+        $org = new Organization()->setName('Org');
         $this->setEntityId($org, $id);
-        $project = (new Project())->setName('Proj ' . $id)->setOrganization($org);
+        $project = new Project()->setName('Proj '.$id)->setOrganization($org);
         $this->setEntityId($project, $id);
+
         return $project;
     }
 
     private function createIssue(int $id, Project $project): Issue
     {
-        $issue = (new Issue())->setTitle('Issue ' . $id)->setProject($project);
+        $issue = new Issue()->setTitle('Issue '.$id)->setProject($project);
         $this->setEntityId($issue, $id);
+
         return $issue;
     }
 
     private function createUser(int $id): User
     {
-        $user = (new User())->setEmail("user{$id}@example.com");
+        $user = new User()->setEmail("user{$id}@example.com");
         $this->setEntityId($user, $id);
+
         return $user;
     }
 
     private function setEntityId(object $entity, int $id): void
     {
-        $ref = new ReflectionProperty($entity, 'id');
+        $ref = new \ReflectionProperty($entity, 'id');
         $ref->setValue($entity, $id);
     }
 }

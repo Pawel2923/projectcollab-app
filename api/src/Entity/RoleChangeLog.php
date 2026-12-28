@@ -6,7 +6,6 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
 use App\Repository\RoleChangeLogRepository;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -17,7 +16,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new GetCollection(
             normalizationContext: ['groups' => ['roleChangeLog:read']],
             security: "is_granted('ROLE_ADMIN')"
-        )
+        ),
     ]
 )]
 #[ORM\HasLifecycleCallbacks]
@@ -57,7 +56,7 @@ class RoleChangeLog
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['roleChangeLog:read'])]
-    private ?DateTimeImmutable $changedAt = null;
+    private ?\DateTimeImmutable $changedAt = null;
 
     public function getId(): ?int
     {
@@ -136,7 +135,7 @@ class RoleChangeLog
         return $this;
     }
 
-    public function getChangedAt(): ?DateTimeImmutable
+    public function getChangedAt(): ?\DateTimeImmutable
     {
         return $this->changedAt;
     }

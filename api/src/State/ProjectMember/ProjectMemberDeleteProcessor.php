@@ -17,11 +17,10 @@ readonly class ProjectMemberDeleteProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
-        private RemoveProcessor                $removeProcessor,
-        private Security                       $security,
+        private RemoveProcessor $removeProcessor,
+        private Security $security,
         private MercureTopicPublisherInterface $mercurePublisher,
-    )
-    {
+    ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): void

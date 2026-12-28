@@ -7,7 +7,6 @@ namespace App\Service\Health;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Throwable;
 
 final readonly class RedisHealthChecker implements RedisHealthCheckerInterface
 {
@@ -42,7 +41,7 @@ final readonly class RedisHealthChecker implements RedisHealthCheckerInterface
             }
 
             return false;
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->error('Healthcheck Redis probe failed.', [
                 'exception' => $e::class,
                 'message' => $e->getMessage(),

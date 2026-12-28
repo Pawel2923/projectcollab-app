@@ -16,7 +16,6 @@ use App\State\Message\MessageCreateProcessor;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -26,15 +25,15 @@ final class MessageCreateProcessorTest extends TestCase
     public function testRejectsParentMessageFromDifferentChat(): void
     {
         $chatA = new Chat();
-        (new ReflectionProperty($chatA, 'id'))->setValue($chatA, 10);
+        new \ReflectionProperty($chatA, 'id')->setValue($chatA, 10);
         $chatB = new Chat();
-        (new ReflectionProperty($chatB, 'id'))->setValue($chatB, 20);
+        new \ReflectionProperty($chatB, 'id')->setValue($chatB, 20);
 
-        $user = (new User())->setEmail('alice@example.com');
-        $chatMember = (new ChatMember())->setChat($chatA)->setMember($user);
+        $user = new User()->setEmail('alice@example.com');
+        $chatMember = new ChatMember()->setChat($chatA)->setMember($user);
 
-        $foreignParent = (new Message())->setChat($chatB)->setContent('Secret from chat B');
-        $message = (new Message())->setChat($chatA)->setParent($foreignParent)->setContent('Reply');
+        $foreignParent = new Message()->setChat($chatB)->setContent('Secret from chat B');
+        $message = new Message()->setChat($chatA)->setParent($foreignParent)->setContent('Reply');
 
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
@@ -64,13 +63,13 @@ final class MessageCreateProcessorTest extends TestCase
     public function testAllowsSameChatParentAndPublishesPrivateChatUpdate(): void
     {
         $chat = new Chat();
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, 10);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, 10);
 
-        $user = (new User())->setEmail('alice@example.com');
-        $chatMember = (new ChatMember())->setChat($chat)->setMember($user);
+        $user = new User()->setEmail('alice@example.com');
+        $chatMember = new ChatMember()->setChat($chat)->setMember($user);
 
-        $sameChatParent = (new Message())->setChat($chat)->setContent('Hello');
-        $message = (new Message())->setChat($chat)->setParent($sameChatParent)->setContent('Reply');
+        $sameChatParent = new Message()->setChat($chat)->setContent('Hello');
+        $message = new Message()->setChat($chat)->setParent($sameChatParent)->setContent('Reply');
 
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);

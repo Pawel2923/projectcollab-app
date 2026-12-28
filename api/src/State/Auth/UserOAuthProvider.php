@@ -25,7 +25,7 @@ readonly class UserOAuthProvider implements ProviderInterface
     {
         $user = $this->security->getUser();
 
-        if (!($user instanceof User)) {
+        if (!$user instanceof User) {
             $this->logger->warning('GetCurrentUser: User not authenticated');
             throw new UserNotAuthenticatedException();
         }

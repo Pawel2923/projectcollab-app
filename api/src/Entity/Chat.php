@@ -1,4 +1,6 @@
-<?php /** @noinspection ALL */
+<?php
+
+/** @noinspection ALL */
 /** @noinspection ALL */
 
 /** @noinspection ALL */
@@ -45,7 +47,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
             'projectId' => new QueryParameter(filter: new ExactFilter(), property: 'project'),
             'issueId' => new QueryParameter(filter: new ExactFilter(), property: 'issue'),
             'sprintId' => new QueryParameter(filter: new ExactFilter(), property: 'sprint'),
-            'chatMembers' => new QueryParameter(filter: new ExactFilter(), property: 'chatMembers')
+            'chatMembers' => new QueryParameter(filter: new ExactFilter(), property: 'chatMembers'),
         ]
     ),
     new Post(
@@ -59,7 +61,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
     ),
     new Delete(
         security: "is_granted('CHAT_DELETE', object)"
-    )
+    ),
 ])]
 class Chat
 {

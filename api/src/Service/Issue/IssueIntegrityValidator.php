@@ -14,8 +14,7 @@ readonly class IssueIntegrityValidator
 {
     public function __construct(
         private RoleHierarchy $roleHierarchy,
-    )
-    {
+    ) {
     }
 
     public function validate(Issue $issue): void
@@ -70,7 +69,7 @@ readonly class IssueIntegrityValidator
         $visited = [];
         $current = $parent;
         $maxDepth = 50;
-        for ($i = 0; $i < $maxDepth && $current !== null; $i++) {
+        for ($i = 0; $i < $maxDepth && $current !== null; ++$i) {
             $currentId = $current->getId();
             if ($currentId !== null) {
                 if (isset($visited[$currentId])) {

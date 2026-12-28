@@ -61,6 +61,7 @@ class ProjectCalendarSyncRepository extends ServiceEntityRepository
 
     /**
      * @param list<Project> $projects
+     *
      * @return list<ProjectCalendarSync>
      */
     public function findForUserAndProjects(User $user, array $projects): array

@@ -11,7 +11,6 @@ use App\Service\Calendar\CalendarSyncOperation;
 use App\Service\Calendar\MicrosoftCalendarService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -63,7 +62,7 @@ final class MicrosoftCalendarServiceTest extends TestCase
                     $responses[] = [
                         'id' => (string) $id,
                         'status' => 201,
-                        'body' => ['id' => 'ms-evt-' . $id, 'webLink' => 'https://outlook.example/' . $id],
+                        'body' => ['id' => 'ms-evt-'.$id, 'webLink' => 'https://outlook.example/'.$id],
                     ];
                 }
             }
@@ -72,7 +71,7 @@ final class MicrosoftCalendarServiceTest extends TestCase
         }, 'https://graph.microsoft.com/v1.0/');
 
         $service = new MicrosoftCalendarService($mockClient, $this->createStub(LoggerInterface::class));
-        $userOAuth = (new UserOAuth())->setProvider('microsoft-entra-id');
+        $userOAuth = new UserOAuth()->setProvider('microsoft-entra-id');
 
         $operations = [];
         for ($i = 1; $i <= 21; ++$i) {
@@ -105,7 +104,7 @@ final class MicrosoftCalendarServiceTest extends TestCase
             );
 
         $service = new MicrosoftCalendarService($mockClient, $logger);
-        $userOAuth = (new UserOAuth())->setProvider('microsoft-entra-id');
+        $userOAuth = new UserOAuth()->setProvider('microsoft-entra-id');
 
         $this->expectException(CalendarReauthRequiredException::class);
         $service->upsertEvents(
@@ -128,12 +127,12 @@ final class MicrosoftCalendarServiceTest extends TestCase
         ], 'https://graph.microsoft.com/v1.0/');
 
         $service = new MicrosoftCalendarService($mockClient, $this->createStub(LoggerInterface::class));
-        $userOAuth = (new UserOAuth())->setProvider('microsoft-entra-id');
+        $userOAuth = new UserOAuth()->setProvider('microsoft-entra-id');
 
-        $evt1 = (new IssueCalendarEvent())->setExternalEventId('ext-1');
-        (new ReflectionProperty($evt1, 'id'))->setValue($evt1, 100);
-        $evt2 = (new IssueCalendarEvent())->setExternalEventId('ext-2');
-        (new ReflectionProperty($evt2, 'id'))->setValue($evt2, 101);
+        $evt1 = new IssueCalendarEvent()->setExternalEventId('ext-1');
+        new \ReflectionProperty($evt1, 'id')->setValue($evt1, 100);
+        $evt2 = new IssueCalendarEvent()->setExternalEventId('ext-2');
+        new \ReflectionProperty($evt2, 'id')->setValue($evt2, 101);
 
         $deleted = $service->deleteEvents($userOAuth, 'access-token', [$evt1, $evt2]);
 

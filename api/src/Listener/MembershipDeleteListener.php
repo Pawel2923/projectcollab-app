@@ -18,8 +18,7 @@ readonly class MembershipDeleteListener
 {
     public function __construct(
         private RoleCacheService $roleCacheService,
-    )
-    {
+    ) {
     }
 
     /**

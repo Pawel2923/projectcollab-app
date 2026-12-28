@@ -18,20 +18,20 @@ final class ReportRemoveListenerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempProjectDir = sys_get_temp_dir() . '/report-remove-listener-test-' . bin2hex(random_bytes(6));
-        mkdir($this->tempProjectDir, 0750, true);
+        $this->tempProjectDir = sys_get_temp_dir().'/report-remove-listener-test-'.bin2hex(random_bytes(6));
+        mkdir($this->tempProjectDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
-        $privateDir = $this->tempProjectDir . '/var/storage/reports';
+        $privateDir = $this->tempProjectDir.'/var/storage/reports';
         if (is_dir($privateDir)) {
-            foreach (glob($privateDir . '/*') ?: [] as $file) {
+            foreach (glob($privateDir.'/*') ?: [] as $file) {
                 unlink($file);
             }
             rmdir($privateDir);
-            rmdir($this->tempProjectDir . '/var/storage');
-            rmdir($this->tempProjectDir . '/var');
+            rmdir($this->tempProjectDir.'/var/storage');
+            rmdir($this->tempProjectDir.'/var');
         }
         if (is_dir($this->tempProjectDir)) {
             rmdir($this->tempProjectDir);
@@ -44,7 +44,7 @@ final class ReportRemoveListenerTest extends TestCase
         $filePath = $storage->prepareFilePath('remove_me.pdf');
         file_put_contents($filePath, 'pdf');
 
-        $report = (new Report())->setName('remove_me.pdf')->setFileUrl('remove_me.pdf');
+        $report = new Report()->setName('remove_me.pdf')->setFileUrl('remove_me.pdf');
 
         $listener = new ReportRemoveListener($storage);
         $listener->postRemove(new PostRemoveEventArgs($report, $this->createStub(EntityManagerInterface::class)));

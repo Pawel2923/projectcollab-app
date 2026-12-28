@@ -22,14 +22,13 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class IssueSprintProcessor implements ProcessorInterface
 {
     public function __construct(
-        private PersistProcessor               $persistProcessor,
-        private RemoveProcessor                $removeProcessor,
+        private PersistProcessor $persistProcessor,
+        private RemoveProcessor $removeProcessor,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-        private LoggerInterface                $logger,
-        private Security                       $security
-    )
-    {
+        private SerializerInterface $serializer,
+        private LoggerInterface $logger,
+        private Security $security
+    ) {
     }
 
     /** @param IssueSprint|object $data

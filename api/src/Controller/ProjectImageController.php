@@ -28,7 +28,6 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Serializer\SerializerInterface;
-use Throwable;
 
 #[AsController]
 readonly class ProjectImageController
@@ -102,7 +101,7 @@ readonly class ProjectImageController
 
         try {
             $this->entityManager->flush();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->imageStorage->deleteNonBlocking($newRelativePath, $project->getId());
             throw $e;
         }
@@ -195,12 +194,12 @@ readonly class ProjectImageController
 
     private function enforceRateLimits(User $user, Project $project): void
     {
-        $userLimiter = $this->userRateLimiter->create('project_image_user_' . $user->getId());
+        $userLimiter = $this->userRateLimiter->create('project_image_user_'.$user->getId());
         if (!$userLimiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many project image requests. Please try again later.');
         }
 
-        $projectLimiter = $this->projectRateLimiter->create('project_image_project_' . $project->getId());
+        $projectLimiter = $this->projectRateLimiter->create('project_image_project_'.$project->getId());
         if (!$projectLimiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many image updates for this project. Please try again later.');
         }
@@ -228,7 +227,7 @@ readonly class ProjectImageController
                     $json,
                 );
             }
-        } catch (Throwable) {
+        } catch (\Throwable) {
             // Mercure failure should not roll back a committed image mutation.
         }
     }

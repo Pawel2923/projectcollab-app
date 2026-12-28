@@ -26,21 +26,21 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class ChatMemberInviteProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                       $security,
-        private EntityManagerInterface         $entityManager,
-        private ChatMemberRepository           $chatMemberRepository,
-        private ChatRoleRepository             $chatRoleRepository,
-        private OrganizationMemberRepository   $organizationMemberRepository,
-        private PersistProcessor               $processor,
-        private RoleCacheService               $roleCacheService,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
+        private ChatMemberRepository $chatMemberRepository,
+        private ChatRoleRepository $chatRoleRepository,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private PersistProcessor $processor,
+        private RoleCacheService $roleCacheService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param ChatMember|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      * @throws InvalidArgumentException
@@ -103,7 +103,7 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
         $organization = $chat->getOrganization();
         $isOrgMembers = $this->organizationMemberRepository->findBy([
             'organization' => $organization,
-            'member' => $invitedUser
+            'member' => $invitedUser,
         ], null, 1);
         $isOrgMember = $isOrgMembers[0] ?? null;
 

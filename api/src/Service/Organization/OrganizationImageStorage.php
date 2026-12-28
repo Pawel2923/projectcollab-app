@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\Organization;
 
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 
@@ -24,23 +23,23 @@ readonly class OrganizationImageStorage
     {
         $directory = $this->ensureStorageDirectory();
         $filename = sprintf('%s.%s', Uuid::v4()->toRfc4122(), OrganizationImageProcessor::OUTPUT_EXTENSION);
-        $targetPath = $directory . DIRECTORY_SEPARATOR . $filename;
-        $tempPath = $directory . DIRECTORY_SEPARATOR . '.' . $filename . '.tmp';
+        $targetPath = $directory.DIRECTORY_SEPARATOR.$filename;
+        $tempPath = $directory.DIRECTORY_SEPARATOR.'.'.$filename.'.tmp';
 
         $written = file_put_contents($tempPath, $webpBytes, LOCK_EX);
         if ($written === false || $written !== strlen($webpBytes)) {
             if (is_file($tempPath)) {
                 @unlink($tempPath);
             }
-            throw new RuntimeException('Failed to write organization image to storage.');
+            throw new \RuntimeException('Failed to write organization image to storage.');
         }
 
         if (!rename($tempPath, $targetPath)) {
             @unlink($tempPath);
-            throw new RuntimeException('Failed to finalize organization image in storage.');
+            throw new \RuntimeException('Failed to finalize organization image in storage.');
         }
 
-        @chmod($targetPath, 0640);
+        @chmod($targetPath, 0o640);
 
         return $filename;
     }
@@ -56,6 +55,7 @@ readonly class OrganizationImageStorage
             $this->logger->warning('Rejected invalid organization image filename during path resolution.', [
                 'filename' => $storedFilename,
             ]);
+
             return null;
         }
 
@@ -64,17 +64,18 @@ readonly class OrganizationImageStorage
             return null;
         }
 
-        $candidate = $realRoot . DIRECTORY_SEPARATOR . $filename;
+        $candidate = $realRoot.DIRECTORY_SEPARATOR.$filename;
         $realPath = realpath($candidate);
         if ($realPath === false || !is_file($realPath)) {
             return null;
         }
 
-        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         if (!str_starts_with($realPath, $expectedPrefix)) {
             $this->logger->warning('Rejected organization image path escaping storage root.', [
                 'filename' => $storedFilename,
             ]);
+
             return null;
         }
 
@@ -96,6 +97,7 @@ readonly class OrganizationImageStorage
                 'organizationId' => $organizationId,
                 'filename' => $storedFilename,
             ]);
+
             return;
         }
 
@@ -124,7 +126,7 @@ readonly class OrganizationImageStorage
             return [];
         }
 
-        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         $files = [];
 
         foreach ($entries as $entry) {
@@ -136,7 +138,7 @@ readonly class OrganizationImageStorage
                 continue;
             }
 
-            $realPath = realpath($realRoot . DIRECTORY_SEPARATOR . $entry);
+            $realPath = realpath($realRoot.DIRECTORY_SEPARATOR.$entry);
             if ($realPath === false || !is_file($realPath) || !str_starts_with($realPath, $expectedPrefix)) {
                 continue;
             }
@@ -154,13 +156,13 @@ readonly class OrganizationImageStorage
 
     private function ensureStorageDirectory(): string
     {
-        if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0750, true) && !is_dir($this->storageDirectory)) {
-            throw new RuntimeException(sprintf('Organization image storage directory "%s" could not be created.', $this->storageDirectory));
+        if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0o750, true) && !is_dir($this->storageDirectory)) {
+            throw new \RuntimeException(sprintf('Organization image storage directory "%s" could not be created.', $this->storageDirectory));
         }
 
         $realRoot = realpath($this->storageDirectory);
         if ($realRoot === false) {
-            throw new RuntimeException('Organization image storage directory could not be resolved.');
+            throw new \RuntimeException('Organization image storage directory could not be resolved.');
         }
 
         return $realRoot;

@@ -11,7 +11,6 @@ use App\Repository\UserRepository;
 use App\Service\Account\ProfileImageStorage;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,14 +23,14 @@ final class GetProfileImageControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/profile_image_get_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/profile_image_get_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            $files = glob($this->tempDir . '/*') ?: [];
+            $files = glob($this->tempDir.'/*') ?: [];
             foreach ($files as $file) {
                 @unlink($file);
             }
@@ -173,8 +172,9 @@ final class GetProfileImageControllerTest extends TestCase
         $user = new User();
         $user->setImagePath($imagePath);
         $user->setImageVersion($imageVersion);
-        $ref = new ReflectionProperty(User::class, 'id');
+        $ref = new \ReflectionProperty(User::class, 'id');
         $ref->setValue($user, $id);
+
         return $user;
     }
 }

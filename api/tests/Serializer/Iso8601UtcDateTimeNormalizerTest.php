@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Serializer;
 
 use App\Serializer\Iso8601UtcDateTimeNormalizer;
-use DateTimeImmutable;
-use DateTimeInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
@@ -22,7 +20,7 @@ final class Iso8601UtcDateTimeNormalizerTest extends TestCase
 
     public function testNormalizeAlwaysFormatsAsStrictUtcIsoWithTrailingZ(): void
     {
-        $withOffset = new DateTimeImmutable('2026-11-30T14:00:00+01:00');
+        $withOffset = new \DateTimeImmutable('2026-11-30T14:00:00+01:00');
 
         $normalized = $this->normalizer->normalize($withOffset);
 
@@ -31,12 +29,12 @@ final class Iso8601UtcDateTimeNormalizerTest extends TestCase
 
     public function testDenormalizeConvertsPositiveAndNegativeOffsetsToUtcImmutable(): void
     {
-        $fromPlusOne = $this->normalizer->denormalize('2026-11-30T14:00:00+01:00', DateTimeInterface::class);
-        $fromMinusFive = $this->normalizer->denormalize('2026-11-30T08:00:00-05:00', DateTimeImmutable::class);
-        $fromJsMillis = $this->normalizer->denormalize('2026-11-30T13:00:00.000Z', DateTimeImmutable::class);
+        $fromPlusOne = $this->normalizer->denormalize('2026-11-30T14:00:00+01:00', \DateTimeInterface::class);
+        $fromMinusFive = $this->normalizer->denormalize('2026-11-30T08:00:00-05:00', \DateTimeImmutable::class);
+        $fromJsMillis = $this->normalizer->denormalize('2026-11-30T13:00:00.000Z', \DateTimeImmutable::class);
 
         foreach ([$fromPlusOne, $fromMinusFive, $fromJsMillis] as $parsed) {
-            self::assertInstanceOf(DateTimeImmutable::class, $parsed);
+            self::assertInstanceOf(\DateTimeImmutable::class, $parsed);
             self::assertSame('UTC', $parsed->getTimezone()->getName());
             self::assertSame('2026-11-30T13:00:00Z', $parsed->format('Y-m-d\TH:i:s\Z'));
         }
@@ -46,23 +44,23 @@ final class Iso8601UtcDateTimeNormalizerTest extends TestCase
     {
         $parsed = $this->normalizer->denormalize(
             '2026-11-30',
-            DateTimeImmutable::class,
+            \DateTimeImmutable::class,
             null,
             [Iso8601UtcDateTimeNormalizer::ALLOW_DATE_ONLY_KEY => true],
         );
 
-        self::assertInstanceOf(DateTimeImmutable::class, $parsed);
+        self::assertInstanceOf(\DateTimeImmutable::class, $parsed);
         self::assertSame('2026-11-30T00:00:00Z', $parsed->format('Y-m-d\TH:i:s\Z'));
 
         $this->expectException(NotNormalizableValueException::class);
-        $this->normalizer->denormalize('2026-11-30', DateTimeImmutable::class);
+        $this->normalizer->denormalize('2026-11-30', \DateTimeImmutable::class);
     }
 
     #[DataProvider('invalidDatetimeProvider')]
     public function testDenormalizeRejectsRelativeMalformedAndInvalidCalendarDates(mixed $invalidInput): void
     {
         $this->expectException(NotNormalizableValueException::class);
-        $this->normalizer->denormalize($invalidInput, DateTimeImmutable::class);
+        $this->normalizer->denormalize($invalidInput, \DateTimeImmutable::class);
     }
 
     /**

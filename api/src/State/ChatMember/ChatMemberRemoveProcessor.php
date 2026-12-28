@@ -25,20 +25,20 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class ChatMemberRemoveProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                       $security,
-        private EntityManagerInterface         $entityManager,
-        private ChatMemberRepository           $chatMemberRepository,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
+        private ChatMemberRepository $chatMemberRepository,
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
-        private RemoveProcessor                $removeProcessor,
-        private RoleCacheService               $roleCacheService,
+        private RemoveProcessor $removeProcessor,
+        private RoleCacheService $roleCacheService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-    )
-    {
+        private SerializerInterface $serializer,
+    ) {
     }
 
     /**
      * @param ChatMember|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      */

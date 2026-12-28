@@ -10,7 +10,6 @@ use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
 use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -19,13 +18,12 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class SprintProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface         $entityManager,
-        private Security                       $security,
-        private LoggerInterface                $logger,
+        private EntityManagerInterface $entityManager,
+        private Security $security,
+        private LoggerInterface $logger,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /** @param Sprint|object $data
@@ -52,7 +50,7 @@ readonly class SprintProcessor implements ProcessorInterface
             $this->logger->error('SprintProcessor: project is not set', [
                 'sprint_name' => $data->getName(),
             ]);
-            throw new InvalidArgumentException('Project must be set for sprint creation');
+            throw new \InvalidArgumentException('Project must be set for sprint creation');
         }
 
         if (!$data->getStatus()) {

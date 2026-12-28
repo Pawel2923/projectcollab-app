@@ -21,6 +21,7 @@ class IssueCalendarEventRepository extends ServiceEntityRepository
 
     /**
      * @param list<Issue> $issues
+     *
      * @return array<int, IssueCalendarEvent> Map keyed by issue ID
      */
     public function findByUserOAuthAndIssues(UserOAuth $userOAuth, array $issues): array

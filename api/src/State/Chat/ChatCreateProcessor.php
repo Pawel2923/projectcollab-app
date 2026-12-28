@@ -25,20 +25,20 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class ChatCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                       $security,
-        private EntityManagerInterface         $entityManager,
-        private ChatRoleRepository             $chatRoleRepository,
-        private OrganizationMemberRepository   $organizationMemberRepository,
-        private PersistProcessor               $persistProcessor,
-        private RoleCacheService               $roleCacheService,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
+        private ChatRoleRepository $chatRoleRepository,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private PersistProcessor $persistProcessor,
+        private RoleCacheService $roleCacheService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param Chat|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      * @throws InvalidArgumentException
@@ -62,7 +62,7 @@ readonly class ChatCreateProcessor implements ProcessorInterface
 
         $orgMember = $this->organizationMemberRepository->findOneBy([
             'organization' => $organization,
-            'member' => $user
+            'member' => $user,
         ]);
 
         if (!$orgMember || $orgMember->isBlocked()) {
@@ -103,7 +103,6 @@ readonly class ChatCreateProcessor implements ProcessorInterface
         return $result;
     }
 
-
     private function handleInitialMembers(Chat $chat, User $user): void
     {
         $memberRole = $this->chatRoleRepository->findOneBy(['value' => 'MEMBER']);
@@ -122,7 +121,7 @@ readonly class ChatCreateProcessor implements ProcessorInterface
 
             $isOrgMember = $this->organizationMemberRepository->findOneBy([
                 'organization' => $chat->getOrganization(),
-                'member' => $memberUser
+                'member' => $memberUser,
             ]);
 
             if ($isOrgMember && !$isOrgMember->isBlocked()) {

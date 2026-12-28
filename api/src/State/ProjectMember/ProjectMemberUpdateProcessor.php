@@ -21,19 +21,19 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
-        private ProcessorInterface             $persistProcessor,
-        private Security                       $security,
+        private ProcessorInterface $persistProcessor,
+        private Security $security,
         private OrganizationAssociationChecker $organizationAssociationChecker,
-        private EntityManagerInterface         $entityManager,
-        private LoggerInterface                $logger,
+        private EntityManagerInterface $entityManager,
+        private LoggerInterface $logger,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-    )
-    {
+        private SerializerInterface $serializer,
+    ) {
     }
 
     /**
      * @param ProjectMember $data
+     *
      * @throws ExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): ProjectMember

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Project;
 
-use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 
@@ -26,28 +24,28 @@ readonly class ProjectImageStorage
     public function store(int $organizationId, string $webpBytes): string
     {
         if ($organizationId <= 0) {
-            throw new InvalidArgumentException('Organization ID must be a positive integer.');
+            throw new \InvalidArgumentException('Organization ID must be a positive integer.');
         }
 
         $orgDirectory = $this->ensureOrganizationDirectory($organizationId);
         $filename = sprintf('%s.%s', Uuid::v4()->toRfc4122(), ProjectImageProcessor::OUTPUT_EXTENSION);
-        $targetPath = $orgDirectory . DIRECTORY_SEPARATOR . $filename;
-        $tempPath = $orgDirectory . DIRECTORY_SEPARATOR . '.' . $filename . '.tmp';
+        $targetPath = $orgDirectory.DIRECTORY_SEPARATOR.$filename;
+        $tempPath = $orgDirectory.DIRECTORY_SEPARATOR.'.'.$filename.'.tmp';
 
         $written = file_put_contents($tempPath, $webpBytes, LOCK_EX);
         if ($written === false || $written !== strlen($webpBytes)) {
             if (is_file($tempPath)) {
                 @unlink($tempPath);
             }
-            throw new RuntimeException('Failed to write project image to storage.');
+            throw new \RuntimeException('Failed to write project image to storage.');
         }
 
         if (!rename($tempPath, $targetPath)) {
             @unlink($tempPath);
-            throw new RuntimeException('Failed to finalize project image in storage.');
+            throw new \RuntimeException('Failed to finalize project image in storage.');
         }
 
-        @chmod($targetPath, 0640);
+        @chmod($targetPath, 0o640);
 
         return sprintf('%d/%s', $organizationId, $filename);
     }
@@ -63,6 +61,7 @@ readonly class ProjectImageStorage
             $this->logger->warning('Rejected invalid project image path during resolution.', [
                 'path' => $storedPath,
             ]);
+
             return null;
         }
 
@@ -74,6 +73,7 @@ readonly class ProjectImageStorage
                 'path' => $storedPath,
                 'expectedOrganizationId' => $expectedOrganizationId,
             ]);
+
             return null;
         }
 
@@ -82,31 +82,33 @@ readonly class ProjectImageStorage
             return null;
         }
 
-        $orgDir = $realRoot . DIRECTORY_SEPARATOR . $orgId;
+        $orgDir = $realRoot.DIRECTORY_SEPARATOR.$orgId;
         $realOrgDir = realpath($orgDir);
         if ($realOrgDir === false || !is_dir($realOrgDir)) {
             return null;
         }
 
-        $expectedRootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedRootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         if (!str_starts_with($realOrgDir, $expectedRootPrefix)) {
             $this->logger->warning('Rejected project image organization directory escaping storage root.', [
                 'path' => $storedPath,
             ]);
+
             return null;
         }
 
-        $candidate = $realOrgDir . DIRECTORY_SEPARATOR . $filename;
+        $candidate = $realOrgDir.DIRECTORY_SEPARATOR.$filename;
         $realPath = realpath($candidate);
         if ($realPath === false || !is_file($realPath)) {
             return null;
         }
 
-        $expectedOrgPrefix = rtrim($realOrgDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedOrgPrefix = rtrim($realOrgDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         if (!str_starts_with($realPath, $expectedOrgPrefix)) {
             $this->logger->warning('Rejected project image path escaping organization storage directory.', [
                 'path' => $storedPath,
             ]);
+
             return null;
         }
 
@@ -128,6 +130,7 @@ readonly class ProjectImageStorage
                 'projectId' => $projectId,
                 'path' => $storedPath,
             ]);
+
             return;
         }
 
@@ -156,7 +159,7 @@ readonly class ProjectImageStorage
             return [];
         }
 
-        $expectedRootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedRootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         $files = [];
 
         foreach ($orgEntries as $orgEntry) {
@@ -164,7 +167,7 @@ readonly class ProjectImageStorage
                 continue;
             }
 
-            $realOrgDir = realpath($realRoot . DIRECTORY_SEPARATOR . $orgEntry);
+            $realOrgDir = realpath($realRoot.DIRECTORY_SEPARATOR.$orgEntry);
             if ($realOrgDir === false || !is_dir($realOrgDir) || !str_starts_with($realOrgDir, $expectedRootPrefix)) {
                 continue;
             }
@@ -174,13 +177,13 @@ readonly class ProjectImageStorage
                 continue;
             }
 
-            $expectedOrgPrefix = rtrim($realOrgDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            $expectedOrgPrefix = rtrim($realOrgDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
             foreach ($entries as $entry) {
                 if ($entry === '.' || $entry === '..' || preg_match(self::STORED_FILENAME_PATTERN, $entry) !== 1) {
                     continue;
                 }
 
-                $realPath = realpath($realOrgDir . DIRECTORY_SEPARATOR . $entry);
+                $realPath = realpath($realOrgDir.DIRECTORY_SEPARATOR.$entry);
                 if ($realPath === false || !is_file($realPath) || !str_starts_with($realPath, $expectedOrgPrefix)) {
                     continue;
                 }
@@ -199,20 +202,20 @@ readonly class ProjectImageStorage
 
     private function ensureOrganizationDirectory(int $organizationId): string
     {
-        $orgDirectory = rtrim($this->storageDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $organizationId;
-        if (!is_dir($orgDirectory) && !mkdir($orgDirectory, 0750, true) && !is_dir($orgDirectory)) {
-            throw new RuntimeException(sprintf('Project image storage directory "%s" could not be created.', $orgDirectory));
+        $orgDirectory = rtrim($this->storageDirectory, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$organizationId;
+        if (!is_dir($orgDirectory) && !mkdir($orgDirectory, 0o750, true) && !is_dir($orgDirectory)) {
+            throw new \RuntimeException(sprintf('Project image storage directory "%s" could not be created.', $orgDirectory));
         }
 
         $realRoot = realpath($this->storageDirectory);
         $realOrgDir = realpath($orgDirectory);
         if ($realRoot === false || $realOrgDir === false) {
-            throw new RuntimeException('Project image storage directory could not be resolved.');
+            throw new \RuntimeException('Project image storage directory could not be resolved.');
         }
 
-        $expectedRootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $expectedRootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
         if (!str_starts_with($realOrgDir, $expectedRootPrefix)) {
-            throw new RuntimeException('Project image storage directory escapes storage root.');
+            throw new \RuntimeException('Project image storage directory escapes storage root.');
         }
 
         return $realOrgDir;

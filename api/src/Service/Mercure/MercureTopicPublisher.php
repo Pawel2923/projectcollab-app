@@ -20,7 +20,7 @@ final readonly class MercureTopicPublisher implements MercureTopicPublisherInter
 
     public function publishToUsers(array $userIds, string $topicSuffix, string $payload): void
     {
-        $normalizedSuffix = '/' . ltrim($topicSuffix, '/');
+        $normalizedSuffix = '/'.ltrim($topicSuffix, '/');
         $topics = [];
         $seen = [];
 

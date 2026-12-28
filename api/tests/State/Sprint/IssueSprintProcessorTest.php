@@ -18,7 +18,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -28,8 +27,8 @@ final class IssueSprintProcessorTest extends TestCase
 {
     public function testCreateRejectsUserWithoutSprintEditPermission(): void
     {
-        $sprint = (new Sprint())->setName('Sprint 1');
-        $issueSprint = (new IssueSprint())->setSprint($sprint);
+        $sprint = new Sprint()->setName('Sprint 1');
+        $issueSprint = new IssueSprint()->setSprint($sprint);
 
         $security = $this->createMock(Security::class);
         $security->expects(self::once())
@@ -45,8 +44,8 @@ final class IssueSprintProcessorTest extends TestCase
 
     public function testDeleteRejectsUserWithoutSprintEditPermission(): void
     {
-        $sprint = (new Sprint())->setName('Sprint 1');
-        $issueSprint = (new IssueSprint())->setSprint($sprint);
+        $sprint = new Sprint()->setName('Sprint 1');
+        $issueSprint = new IssueSprint()->setSprint($sprint);
 
         $security = $this->createMock(Security::class);
         $security->expects(self::once())
@@ -63,13 +62,13 @@ final class IssueSprintProcessorTest extends TestCase
     public function testCreateRejectsCrossProjectIssueAssignment(): void
     {
         $projectA = new Project();
-        (new ReflectionProperty($projectA, 'id'))->setValue($projectA, 7);
+        new \ReflectionProperty($projectA, 'id')->setValue($projectA, 7);
         $projectB = new Project();
-        (new ReflectionProperty($projectB, 'id'))->setValue($projectB, 8);
+        new \ReflectionProperty($projectB, 'id')->setValue($projectB, 8);
 
-        $sprint = (new Sprint())->setName('Sprint 1')->setProject($projectA);
-        $issue = (new Issue())->setTitle('Foreign Issue')->setProject($projectB);
-        $issueSprint = (new IssueSprint())->setSprint($sprint)->setIssue($issue);
+        $sprint = new Sprint()->setName('Sprint 1')->setProject($projectA);
+        $issue = new Issue()->setTitle('Foreign Issue')->setProject($projectB);
+        $issueSprint = new IssueSprint()->setSprint($sprint)->setIssue($issue);
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(true);
@@ -83,14 +82,14 @@ final class IssueSprintProcessorTest extends TestCase
     public function testCreateRejectsUserWithoutIssueEditPermission(): void
     {
         $project = new Project();
-        (new ReflectionProperty($project, 'id'))->setValue($project, 7);
-        $sprint = (new Sprint())->setName('Sprint 1')->setProject($project);
-        $issue = (new Issue())->setTitle('Issue 1')->setProject($project);
-        $issueSprint = (new IssueSprint())->setSprint($sprint)->setIssue($issue);
+        new \ReflectionProperty($project, 'id')->setValue($project, 7);
+        $sprint = new Sprint()->setName('Sprint 1')->setProject($project);
+        $issue = new Issue()->setTitle('Issue 1')->setProject($project);
+        $issueSprint = new IssueSprint()->setSprint($sprint)->setIssue($issue);
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(
-            static fn(string $attribute): bool => $attribute === 'SPRINT_EDIT'
+            static fn (string $attribute): bool => $attribute === 'SPRINT_EDIT'
         );
 
         $processor = $this->createProcessor($security);
@@ -102,10 +101,10 @@ final class IssueSprintProcessorTest extends TestCase
     public function testCreateAllowsUserWithSprintAndIssueEditPermissions(): void
     {
         $project = new Project();
-        (new ReflectionProperty($project, 'id'))->setValue($project, 7);
-        $sprint = (new Sprint())->setName('Sprint 1')->setProject($project);
-        $issue = (new Issue())->setTitle('Issue 1')->setProject($project);
-        $issueSprint = (new IssueSprint())->setSprint($sprint)->setIssue($issue);
+        new \ReflectionProperty($project, 'id')->setValue($project, 7);
+        $sprint = new Sprint()->setName('Sprint 1')->setProject($project);
+        $issue = new Issue()->setTitle('Issue 1')->setProject($project);
+        $issueSprint = new IssueSprint()->setSprint($sprint)->setIssue($issue);
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(true);

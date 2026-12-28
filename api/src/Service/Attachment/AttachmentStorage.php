@@ -34,7 +34,7 @@ readonly class AttachmentStorage
         $newFilename = sprintf('%s-%s.%s', $safeFilename, uniqid('', true), $safeExtension);
 
         $directory = $this->getPrivateDirectory();
-        if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
+        if (!is_dir($directory) && !mkdir($directory, 0o750, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Attachment storage directory "%s" could not be created.', $directory));
         }
 
@@ -55,13 +55,13 @@ readonly class AttachmentStorage
             return null;
         }
 
-        $privatePath = $this->getPrivateDirectory() . '/' . $filename;
+        $privatePath = $this->getPrivateDirectory().'/'.$filename;
         if (is_file($privatePath)) {
             return $privatePath;
         }
 
         if (str_starts_with($storedPath, '/media/')) {
-            $legacyPath = $this->projectDir . self::LEGACY_PUBLIC_SUBDIR . '/' . $filename;
+            $legacyPath = $this->projectDir.self::LEGACY_PUBLIC_SUBDIR.'/'.$filename;
             if (is_file($legacyPath)) {
                 return $legacyPath;
             }
@@ -80,6 +80,6 @@ readonly class AttachmentStorage
 
     private function getPrivateDirectory(): string
     {
-        return $this->projectDir . self::PRIVATE_SUBDIR;
+        return $this->projectDir.self::PRIVATE_SUBDIR;
     }
 }

@@ -31,12 +31,10 @@ use App\Service\Calendar\CalendarUpsertSuccess;
 use App\Service\Calendar\GoogleCalendarService;
 use App\Service\Calendar\MicrosoftCalendarService;
 use App\Util\UrlManagerInterface;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Mercure\HubInterface;
@@ -45,28 +43,28 @@ final class CalendarSyncOrchestratorTest extends TestCase
 {
     private function setId(object $entity, int $id): void
     {
-        (new ReflectionProperty($entity, 'id'))->setValue($entity, $id);
+        new \ReflectionProperty($entity, 'id')->setValue($entity, $id);
     }
 
     public function testSyncProjectSkipsUnchangedPayloadHashOnAutoSyncAndDeletesIneligibleEvents(): void
     {
-        $user = (new User())->setEmail('dev@example.com');
+        $user = new User()->setEmail('dev@example.com');
         $this->setId($user, 10);
 
         $org = new Organization();
         $this->setId($org, 1);
-        $project = (new Project())->setOrganization($org);
+        $project = new Project()->setOrganization($org);
         $this->setId($project, 5);
         $project->addProjectMember(
-            (new ProjectMember())->setMember($user)->setRole((new ProjectRole())->setValue('DEVELOPER')),
+            new ProjectMember()->setMember($user)->setRole(new ProjectRole()->setValue('DEVELOPER')),
         );
 
         $encryptor = new OAuthTokenEncryptor('test-secret');
-        $userOAuth = (new UserOAuth())
+        $userOAuth = new UserOAuth()
             ->setUser($user)
             ->setProvider('google')
             ->setAccessToken($encryptor->encrypt('valid-access-token'))
-            ->setExpiresAt(new DateTimeImmutable('+1 hour'));
+            ->setExpiresAt(new \DateTimeImmutable('+1 hour'));
         $this->setId($userOAuth, 30);
 
         $urlManager = $this->createStub(UrlManagerInterface::class);
@@ -74,17 +72,17 @@ final class CalendarSyncOrchestratorTest extends TestCase
         $eligibility = new CalendarIssueEligibilityService($urlManager);
 
         // Issue 1: unchanged -> should be skipped on auto-sync
-        $issue1 = (new Issue())
+        $issue1 = new Issue()
             ->setKey('PRJ-1')
             ->setTitle('Unchanged')
-            ->setStartDate(new DateTimeImmutable('2026-12-10'))
-            ->setEndDate(new DateTimeImmutable('2026-12-12'))
+            ->setStartDate(new \DateTimeImmutable('2026-12-10'))
+            ->setEndDate(new \DateTimeImmutable('2026-12-12'))
             ->setProject($project);
         $this->setId($issue1, 101);
         $payload1 = $eligibility->buildPayload($issue1, $user, 'google');
         self::assertNotNull($payload1);
 
-        $existing1 = (new IssueCalendarEvent())
+        $existing1 = new IssueCalendarEvent()
             ->setIssue($issue1)
             ->setUserOAuth($userOAuth)
             ->setProvider('google')
@@ -93,16 +91,16 @@ final class CalendarSyncOrchestratorTest extends TestCase
         $this->setId($existing1, 501);
 
         // Issue 2: archived -> existing event should be deleted
-        $issue2 = (new Issue())
+        $issue2 = new Issue()
             ->setKey('PRJ-2')
             ->setTitle('Archived')
-            ->setStartDate(new DateTimeImmutable('2026-12-10'))
-            ->setEndDate(new DateTimeImmutable('2026-12-12'))
+            ->setStartDate(new \DateTimeImmutable('2026-12-10'))
+            ->setEndDate(new \DateTimeImmutable('2026-12-12'))
             ->setIsArchived(true)
             ->setProject($project);
         $this->setId($issue2, 102);
 
-        $existing2 = (new IssueCalendarEvent())
+        $existing2 = new IssueCalendarEvent()
             ->setIssue($issue2)
             ->setUserOAuth($userOAuth)
             ->setProvider('google')
@@ -110,15 +108,15 @@ final class CalendarSyncOrchestratorTest extends TestCase
         $this->setId($existing2, 502);
 
         // Issue 3: newly scheduled -> should be created
-        $issue3 = (new Issue())
+        $issue3 = new Issue()
             ->setKey('PRJ-3')
             ->setTitle('New issue')
-            ->setStartDate(new DateTimeImmutable('2026-12-15'))
-            ->setEndDate(new DateTimeImmutable('2026-12-16'))
+            ->setStartDate(new \DateTimeImmutable('2026-12-15'))
+            ->setEndDate(new \DateTimeImmutable('2026-12-16'))
             ->setProject($project);
         $this->setId($issue3, 103);
 
-        $syncConfig = (new ProjectCalendarSync())
+        $syncConfig = new ProjectCalendarSync()
             ->setUser($user)
             ->setProject($project)
             ->setUserOAuth($userOAuth)

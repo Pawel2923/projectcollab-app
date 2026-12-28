@@ -4,7 +4,6 @@ namespace App\Tests\Security\OAuth;
 
 use App\Security\OAuth\OAuthTokenEncryptor;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class OAuthTokenEncryptorTest extends TestCase
 {
@@ -38,9 +37,9 @@ final class OAuthTokenEncryptorTest extends TestCase
     {
         $encryptor = new OAuthTokenEncryptor('app-secret-123');
         $cipher = (string) $encryptor->encrypt('sensitive-refresh-token');
-        $tampered = substr($cipher, 0, -4) . 'AAAA';
+        $tampered = substr($cipher, 0, -4).'AAAA';
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $encryptor->decrypt($tampered);
     }
 
@@ -50,7 +49,7 @@ final class OAuthTokenEncryptorTest extends TestCase
         $encryptorB = new OAuthTokenEncryptor('secret-B');
         $cipher = (string) $encryptorA->encrypt('sensitive-refresh-token');
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $encryptorB->decrypt($cipher);
     }
 }

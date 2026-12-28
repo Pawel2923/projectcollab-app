@@ -28,13 +28,11 @@ use App\Service\RoleCacheService;
 use App\State\ProjectMember\ProjectMemberCreateProcessor;
 use App\State\ProjectMember\ProjectMemberDeleteProcessor;
 use App\State\ProjectMember\ProjectMemberUpdateProcessor;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -283,7 +281,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($currentUser);
         $security->method('isGranted')->willReturnCallback(
-            static fn(string $attribute): bool => $attribute === 'ORGANIZATION_ADMIN' ? $isOrgAdmin : true
+            static fn (string $attribute): bool => $attribute === 'ORGANIZATION_ADMIN' ? $isOrgAdmin : true
         );
 
         $unitOfWork = $this->createStub(UnitOfWork::class);
@@ -341,7 +339,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
     private function createOrganization(int $id): Organization
     {
         $org = new Organization();
-        (new ReflectionProperty($org, 'id'))->setValue($org, $id);
+        new \ReflectionProperty($org, 'id')->setValue($org, $id);
         $org->setName('Acme Engineering');
 
         return $org;
@@ -350,7 +348,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
     private function createProject(int $id, Organization $org): Project
     {
         $project = new Project();
-        (new ReflectionProperty($project, 'id'))->setValue($project, $id);
+        new \ReflectionProperty($project, 'id')->setValue($project, $id);
         $project->setName('Web Platform');
         $project->setOrganization($org);
 
@@ -360,7 +358,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
     private function createUser(int $id, string $email, string $username): User
     {
         $user = new User();
-        (new ReflectionProperty($user, 'id'))->setValue($user, $id);
+        new \ReflectionProperty($user, 'id')->setValue($user, $id);
         $user->setEmail($email);
         $user->setUsername($username);
 
@@ -370,7 +368,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
     private function createRole(string $value): ProjectRole
     {
         $role = new ProjectRole();
-        (new ReflectionProperty($role, 'id'))->setValue($role, match ($value) {
+        new \ReflectionProperty($role, 'id')->setValue($role, match ($value) {
             'CREATOR' => 1,
             'ADMIN' => 2,
             'PRODUCT_OWNER' => 3,
@@ -386,11 +384,11 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
     private function createProjectMember(int $id, Project $project, User $user, ProjectRole $role): ProjectMember
     {
         $membership = new ProjectMember();
-        (new ReflectionProperty($membership, 'id'))->setValue($membership, $id);
+        new \ReflectionProperty($membership, 'id')->setValue($membership, $id);
         $membership->setProject($project);
         $membership->setMember($user);
         $membership->setRole($role);
-        (new ReflectionProperty($membership, 'joinedAt'))->setValue($membership, new DateTimeImmutable('2026-10-01T10:00:00Z'));
+        new \ReflectionProperty($membership, 'joinedAt')->setValue($membership, new \DateTimeImmutable('2026-10-01T10:00:00Z'));
 
         return $membership;
     }

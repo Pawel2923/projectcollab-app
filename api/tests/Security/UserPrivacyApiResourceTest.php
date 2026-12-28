@@ -9,13 +9,12 @@ use ApiPlatform\Metadata\Post;
 use App\Entity\OrganizationMember;
 use App\Entity\User;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 
 final class UserPrivacyApiResourceTest extends TestCase
 {
     public function testUserEntityDoesNotExposeGlobalGetCollectionOperation(): void
     {
-        $reflection = new ReflectionClass(User::class);
+        $reflection = new \ReflectionClass(User::class);
         $attributes = $reflection->getAttributes(ApiResource::class);
         $this->assertCount(1, $attributes);
 
@@ -41,7 +40,7 @@ final class UserPrivacyApiResourceTest extends TestCase
 
     public function testOrganizationMemberEntityDoesNotExposeDirectPostOperation(): void
     {
-        $reflection = new ReflectionClass(OrganizationMember::class);
+        $reflection = new \ReflectionClass(OrganizationMember::class);
         $attributes = $reflection->getAttributes(ApiResource::class);
         $this->assertCount(1, $attributes);
 

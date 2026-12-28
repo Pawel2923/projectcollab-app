@@ -10,15 +10,13 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Throwable;
 
 final readonly class UserCreatedSubscriber implements EventSubscriberInterface
 {
     public function __construct(
-        private EmailVerifier   $emailVerifier,
+        private EmailVerifier $emailVerifier,
         private LoggerInterface $logger
-    )
-    {
+    ) {
     }
 
     public static function getSubscribedEvents(): array
@@ -33,8 +31,9 @@ final readonly class UserCreatedSubscriber implements EventSubscriberInterface
         $user = $event->getControllerResult();
         $method = $event->getRequest()->getMethod();
 
-        if (!$user instanceof User || Request::METHOD_POST !== $method) {
+        if (!$user instanceof User || $method !== Request::METHOD_POST) {
             $this->logger->info('UserCreatedSubscriber::onUserCreated(): The created resource is not a User entity or method is not valid. Skipping email verification.');
+
             return;
         }
 
@@ -42,7 +41,7 @@ final readonly class UserCreatedSubscriber implements EventSubscriberInterface
             $this->logger->info('Sending verification email to new user.');
             $this->emailVerifier->send($user, $user->getLocale());
             $this->logger->info('Verification email sent successfully.');
-        } catch (Throwable $ex) {
+        } catch (\Throwable $ex) {
             $this->logger->error('There was an error sending the verification email.');
             $this->logger->error($ex->getMessage());
         }

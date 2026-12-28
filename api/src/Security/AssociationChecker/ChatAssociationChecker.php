@@ -13,10 +13,9 @@ readonly class ChatAssociationChecker implements AssociationCheckerInterface
 {
     public function __construct(
         private ChatRoleRepository $chatRoleRepository,
-        private RoleCacheService   $roleCacheService,
-        private LoggerInterface    $logger,
-    )
-    {
+        private RoleCacheService $roleCacheService,
+        private LoggerInterface $logger,
+    ) {
     }
 
     /**
@@ -56,6 +55,7 @@ readonly class ChatAssociationChecker implements AssociationCheckerInterface
         $creatorRole = $creatorRoles[0] ?? null;
         if (!$creatorRole) {
             $this->logger->warning('ChatAssociationChecker: CREATOR role not found in database');
+
             return false;
         }
 
@@ -102,7 +102,7 @@ readonly class ChatAssociationChecker implements AssociationCheckerInterface
     }
 
     /**
-     * Extract Chat entity from various reference types
+     * Extract Chat entity from various reference types.
      */
     private function getChat(mixed $associationReference): ?Chat
     {

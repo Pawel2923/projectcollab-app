@@ -6,7 +6,6 @@ use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Throwable;
 
 /**
  * Strips and revokes any pre-existing refresh_token cookie on password login
@@ -39,7 +38,7 @@ final readonly class StaleRefreshTokenCleanupListener
             if ($staleToken !== null) {
                 $this->refreshTokenManager->delete($staleToken);
             }
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('Failed to revoke stale refresh token during password sign-in', [
                 'error' => $exception->getMessage(),
             ]);

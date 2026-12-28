@@ -15,12 +15,11 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class OrganizationUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private PersistProcessor               $processor,
-        private OrganizationSoftDeleteService  $softDeleteService,
+        private PersistProcessor $processor,
+        private OrganizationSoftDeleteService $softDeleteService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**

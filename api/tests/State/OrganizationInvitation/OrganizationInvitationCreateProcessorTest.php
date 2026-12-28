@@ -12,7 +12,6 @@ use App\Service\Organization\InvitationCodeGenerator;
 use App\State\OrganizationInvitation\OrganizationInvitationCreateProcessor;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -124,8 +123,8 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
 
     private function createUserWithId(int $id): User
     {
-        $user = (new User())->setEmail("user{$id}@example.com");
-        $prop = (new ReflectionClass(User::class))->getProperty('id');
+        $user = new User()->setEmail("user{$id}@example.com");
+        $prop = new \ReflectionClass(User::class)->getProperty('id');
         $prop->setValue($user, $id);
 
         return $user;
@@ -133,8 +132,8 @@ final class OrganizationInvitationCreateProcessorTest extends TestCase
 
     private function createOrganizationWithId(int $id, string $name): Organization
     {
-        $org = (new Organization())->setName($name);
-        $prop = (new ReflectionClass(Organization::class))->getProperty('id');
+        $org = new Organization()->setName($name);
+        $prop = new \ReflectionClass(Organization::class)->getProperty('id');
         $prop->setValue($org, $id);
 
         return $org;

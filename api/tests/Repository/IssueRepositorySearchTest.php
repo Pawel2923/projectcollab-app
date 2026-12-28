@@ -28,6 +28,7 @@ class IssueRepositorySearchTest extends TestCase
         $qb->method('where')->willReturnSelf();
         $qb->method('andWhere')->willReturnCallback(function (string $condition) use (&$capturedAndWheres, $qb) {
             $capturedAndWheres[] = $condition;
+
             return $qb;
         });
         $qb->method('setParameter')->willReturnSelf();
@@ -41,7 +42,7 @@ class IssueRepositorySearchTest extends TestCase
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($em);
 
-        $repository = new class ($registry, $qb) extends IssueRepository {
+        $repository = new class($registry, $qb) extends IssueRepository {
             public function __construct(ManagerRegistry $registry, private readonly QueryBuilder $mockQb)
             {
                 parent::__construct($registry);

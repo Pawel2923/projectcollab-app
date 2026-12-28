@@ -10,7 +10,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 final readonly class HealthController
 {
@@ -41,7 +40,7 @@ final readonly class HealthController
             $this->connection->executeQuery('SELECT 1')->fetchOne();
 
             return true;
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->error('Healthcheck database probe failed.', [
                 'exception' => $e::class,
                 'message' => $e->getMessage(),

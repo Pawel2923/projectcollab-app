@@ -13,7 +13,6 @@ use App\Service\Attachment\AttachmentStorage;
 use App\State\Attachment\AttachmentCreateProcessor;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,8 +31,8 @@ final class AttachmentCreateProcessorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempProjectDir = sys_get_temp_dir() . '/projectcollab-attachment-create-' . uniqid('', true);
-        mkdir($this->tempProjectDir, 0750, true);
+        $this->tempProjectDir = sys_get_temp_dir().'/projectcollab-attachment-create-'.uniqid('', true);
+        mkdir($this->tempProjectDir, 0o750, true);
     }
 
     protected function tearDown(): void
@@ -115,7 +114,7 @@ final class AttachmentCreateProcessorTest extends TestCase
 
     public function testRejectsUploadForArchivedIssue(): void
     {
-        $issue = (new Issue())->setIsArchived(true);
+        $issue = new Issue()->setIsArchived(true);
         $issueRepository = $this->createIssueRepositoryReturning(10, $issue);
 
         $security = $this->createStub(Security::class);
@@ -212,8 +211,8 @@ final class AttachmentCreateProcessorTest extends TestCase
         self::assertSame('text/plain', $attachment->getType());
         self::assertNotNull($attachment->getPath());
         self::assertStringNotContainsString('/media/', $attachment->getPath());
-        self::assertFileExists($this->tempProjectDir . '/var/storage/attachments/' . $attachment->getPath());
-        self::assertDirectoryDoesNotExist($this->tempProjectDir . '/public/media');
+        self::assertFileExists($this->tempProjectDir.'/var/storage/attachments/'.$attachment->getPath());
+        self::assertDirectoryDoesNotExist($this->tempProjectDir.'/public/media');
     }
 
     public function testDeletesStoredFileWhenPersistenceFails(): void
@@ -226,7 +225,7 @@ final class AttachmentCreateProcessorTest extends TestCase
 
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('persist')->with(self::isInstanceOf(Attachment::class));
-        $em->expects(self::once())->method('flush')->willThrowException(new RuntimeException('Database error'));
+        $em->expects(self::once())->method('flush')->willThrowException(new \RuntimeException('Database error'));
 
         $storage = new AttachmentStorage($this->tempProjectDir, new AsciiSlugger());
         $processor = new AttachmentCreateProcessor($em, $issueRepository, $storage, $security);
@@ -237,11 +236,11 @@ final class AttachmentCreateProcessorTest extends TestCase
         try {
             $processor->process(null, new Post(), [], ['request' => $request]);
             self::fail('Expected RuntimeException to be rethrown.');
-        } catch (RuntimeException $e) {
+        } catch (\RuntimeException $e) {
             self::assertSame('Database error', $e->getMessage());
         }
 
-        $storageDir = $this->tempProjectDir . '/var/storage/attachments';
+        $storageDir = $this->tempProjectDir.'/var/storage/attachments';
         $files = is_dir($storageDir) ? array_diff(scandir($storageDir) ?: [], ['.', '..']) : [];
         self::assertSame([], $files);
     }
@@ -269,7 +268,7 @@ final class AttachmentCreateProcessorTest extends TestCase
         ];
 
         foreach ($dangerousPayloads as [$filename, $content]) {
-            $tmpPath = $this->tempProjectDir . '/' . uniqid('danger-', true) . '.tmp';
+            $tmpPath = $this->tempProjectDir.'/'.uniqid('danger-', true).'.tmp';
             file_put_contents($tmpPath, $content);
             // Spoof client MIME as image/png to verify server-side MIME inspection
             $uploadedFile = new UploadedFile($tmpPath, $filename, 'image/png', null, true);
@@ -318,7 +317,7 @@ final class AttachmentCreateProcessorTest extends TestCase
 
     private function createUploadedFile(string $originalName, string $content): UploadedFile
     {
-        $tmpPath = $this->tempProjectDir . '/' . uniqid('upload-', true) . '.tmp';
+        $tmpPath = $this->tempProjectDir.'/'.uniqid('upload-', true).'.tmp';
         file_put_contents($tmpPath, $content);
 
         return new UploadedFile($tmpPath, $originalName, 'text/plain', null, true);
@@ -339,7 +338,7 @@ final class AttachmentCreateProcessorTest extends TestCase
             if ($item === '.' || $item === '..') {
                 continue;
             }
-            $path = $dir . '/' . $item;
+            $path = $dir.'/'.$item;
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {

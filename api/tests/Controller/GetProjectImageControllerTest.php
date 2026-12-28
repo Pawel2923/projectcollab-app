@@ -13,7 +13,6 @@ use App\Security\Voter\ProjectVoter;
 use App\Service\Project\ProjectImageStorage;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,8 +25,8 @@ final class GetProjectImageControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/project_image_get_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/project_image_get_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
@@ -129,7 +128,7 @@ final class GetProjectImageControllerTest extends TestCase
     {
         $org = new Organization();
         $org->setName('Acme');
-        $orgRef = new ReflectionProperty(Organization::class, 'id');
+        $orgRef = new \ReflectionProperty(Organization::class, 'id');
         $orgRef->setValue($org, $orgId);
 
         $project = new Project();
@@ -137,8 +136,9 @@ final class GetProjectImageControllerTest extends TestCase
         $project->setOrganization($org);
         $project->setImagePath($imagePath);
         $project->setImageVersion($imageVersion);
-        $projectRef = new ReflectionProperty(Project::class, 'id');
+        $projectRef = new \ReflectionProperty(Project::class, 'id');
         $projectRef->setValue($project, $projectId);
+
         return $project;
     }
 
@@ -152,7 +152,7 @@ final class GetProjectImageControllerTest extends TestCase
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
-            $path = $dir . '/' . $entry;
+            $path = $dir.'/'.$entry;
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {

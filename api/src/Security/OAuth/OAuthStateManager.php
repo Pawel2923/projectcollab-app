@@ -3,7 +3,6 @@
 namespace App\Security\OAuth;
 
 use App\Exception\OAuthException;
-use JsonException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,7 +55,7 @@ final readonly class OAuthStateManager
 
         $encodedPayload = $this->base64UrlEncode(json_encode($payload, JSON_THROW_ON_ERROR));
         $signature = $this->sign($encodedPayload);
-        $stateToken = $encodedPayload . '.' . $signature;
+        $stateToken = $encodedPayload.'.'.$signature;
 
         $cookie = Cookie::create(
             name: self::COOKIE_NAME,
@@ -157,7 +156,7 @@ final readonly class OAuthStateManager
 
         try {
             $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
+        } catch (\JsonException) {
             return null;
         }
 

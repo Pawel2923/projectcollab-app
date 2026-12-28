@@ -14,7 +14,6 @@ use App\Repository\OrganizationMemberRepository;
 use App\Security\RoleHierarchy;
 use App\Security\Voter\MessageVoter;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
@@ -64,7 +63,7 @@ final class MessageVoterTest extends TestCase
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(
-            static fn(string $attribute): bool => $attribute === 'CHAT_VIEW'
+            static fn (string $attribute): bool => $attribute === 'CHAT_VIEW'
         );
 
         return new MessageVoter($repo, $security, new RoleHierarchy());
@@ -76,18 +75,18 @@ final class MessageVoterTest extends TestCase
     private function createScenario(string $orgRoleValue, bool $isBlocked): array
     {
         $org = new Organization();
-        (new ReflectionProperty($org, 'id'))->setValue($org, 1);
+        new \ReflectionProperty($org, 'id')->setValue($org, 1);
 
         $chat = new Chat();
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, 10);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, 10);
         $chat->setOrganization($org);
 
         $message = new Message();
-        (new ReflectionProperty($message, 'id'))->setValue($message, 100);
+        new \ReflectionProperty($message, 'id')->setValue($message, 100);
         $message->setChat($chat);
 
         $user = new User();
-        (new ReflectionProperty($user, 'id'))->setValue($user, 42);
+        new \ReflectionProperty($user, 'id')->setValue($user, 42);
         $user->setEmail('user@example.com');
 
         $role = new OrganizationRole();

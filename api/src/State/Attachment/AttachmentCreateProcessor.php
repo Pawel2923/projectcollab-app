@@ -13,7 +13,6 @@ use App\Repository\IssueRepository;
 use App\Security\Voter\IssueVoter;
 use App\Service\Attachment\AttachmentStorage;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -23,7 +22,6 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Throwable;
 
 /**
  * @implements ProcessorInterface<mixed, Attachment>
@@ -84,8 +82,8 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
         if ($this->attachmentUploadUserLimiter !== null) {
             $user = $this->security->getUser();
             $key = $user instanceof User && $user->getId() !== null
-                ? 'attachment_upload_user:' . $user->getId()
-                : 'attachment_upload_ip:' . ($request->getClientIp() ?? 'unknown');
+                ? 'attachment_upload_user:'.$user->getId()
+                : 'attachment_upload_ip:'.($request->getClientIp() ?? 'unknown');
             $limit = $this->attachmentUploadUserLimiter->create($key)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
@@ -138,8 +136,8 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
 
         try {
             $storedPath = $this->attachmentStorage->store($uploadedFile);
-        } catch (Exception $e) {
-            throw new BadRequestHttpException('Failed to upload file: ' . $e->getMessage());
+        } catch (\Exception $e) {
+            throw new BadRequestHttpException('Failed to upload file: '.$e->getMessage());
         }
 
         $attachment = new Attachment();
@@ -150,7 +148,7 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
         try {
             $this->entityManager->persist($attachment);
             $this->entityManager->flush();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->attachmentStorage->delete($attachment);
             throw $e;
         }
@@ -162,7 +160,7 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
     {
         try {
             $mimeType = $uploadedFile->getMimeType();
-        } catch (Throwable) {
+        } catch (\Throwable) {
             return null;
         }
 

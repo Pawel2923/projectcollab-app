@@ -24,11 +24,10 @@ final class ProjectVoter extends Voter
 
     public function __construct(
         private readonly OrganizationAssociationChecker $associationChecker,
-        private readonly RoleHierarchy                  $roleHierarchy,
-        private readonly LoggerInterface                $logger,
-        private readonly Security                       $security
-    )
-    {
+        private readonly RoleHierarchy $roleHierarchy,
+        private readonly LoggerInterface $logger,
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -38,6 +37,7 @@ final class ProjectVoter extends Voter
                 'attribute' => $attribute,
                 'organizationId' => $subject->getId(),
             ]);
+
             return true;
         }
 
@@ -62,6 +62,7 @@ final class ProjectVoter extends Voter
             $this->logger->warning('ProjectVoter: No authenticated user found', [
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -73,6 +74,7 @@ final class ProjectVoter extends Voter
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('ProjectVoter: Granted access via ROLE_ADMIN');
+
             return true;
         }
 
@@ -92,7 +94,7 @@ final class ProjectVoter extends Voter
     }
 
     /**
-     * Check if user is a member of the project with a non-blocked status
+     * Check if user is a member of the project with a non-blocked status.
      */
     private function isMemberPermitted(Project $subject, User $user, string $attribute): bool
     {
@@ -104,7 +106,7 @@ final class ProjectVoter extends Voter
 
         $organization = $subject->getOrganization();
         $organizationMember = $organization?->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
         if ($organizationMember instanceof OrganizationMember) {
@@ -114,6 +116,7 @@ final class ProjectVoter extends Voter
                     'organizationId' => $organization->getId(),
                     'projectId' => $subject->getId(),
                 ]);
+
                 return false;
             }
 
@@ -129,6 +132,7 @@ final class ProjectVoter extends Voter
                     'userId' => $user->getId(),
                     'projectId' => $subject->getId(),
                 ]);
+
                 return true;
             }
         } else {
@@ -139,7 +143,7 @@ final class ProjectVoter extends Voter
         }
 
         $member = $subject->getProjectMembers()
-            ->filter(fn(ProjectMember $member) => $member->getMember()->getId() === $user->getId())
+            ->filter(fn (ProjectMember $member) => $member->getMember()->getId() === $user->getId())
             ->first();
 
         if (!$member instanceof ProjectMember || $member->isBlocked()) {
@@ -149,6 +153,7 @@ final class ProjectVoter extends Voter
                 'isMember' => $member instanceof ProjectMember,
                 'isBlocked' => $member instanceof ProjectMember ? $member->isBlocked() : null,
             ]);
+
             return false;
         }
 
@@ -164,6 +169,7 @@ final class ProjectVoter extends Voter
                 'userId' => $user->getId(),
                 'projectId' => $subject->getId(),
             ]);
+
             return false;
         }
 
@@ -187,12 +193,12 @@ final class ProjectVoter extends Voter
     }
 
     /**
-     * Check if user is a non-blocked organization CREATOR or ADMIN
+     * Check if user is a non-blocked organization CREATOR or ADMIN.
      */
     private function canCreateProject(Organization $organization, User $user): bool
     {
         $organizationMember = $organization->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
         if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {

@@ -20,7 +20,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 #[AsController]
 readonly class ProfileImageController
@@ -71,7 +70,7 @@ readonly class ProfileImageController
 
         try {
             $this->entityManager->flush();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->imageStorage->deleteNonBlocking($newFilename, $user->getId());
             throw $e;
         }
@@ -126,7 +125,7 @@ readonly class ProfileImageController
 
     private function enforceRateLimit(User $user): void
     {
-        $userLimiter = $this->userRateLimiter->create('profile_image_user_' . $user->getId());
+        $userLimiter = $this->userRateLimiter->create('profile_image_user_'.$user->getId());
         if (!$userLimiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many profile image requests. Please try again later.');
         }

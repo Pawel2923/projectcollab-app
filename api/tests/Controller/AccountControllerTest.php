@@ -28,7 +28,7 @@ final class AccountControllerTest extends TestCase
 {
     private function createUser(int $id, string $email, string $username, bool $isVerified = true, bool $hasPassword = true): User
     {
-        $user = (new User())
+        $user = new User()
             ->setEmail($email)
             ->setUsername($username)
             ->setRoles(['ROLE_USER'])

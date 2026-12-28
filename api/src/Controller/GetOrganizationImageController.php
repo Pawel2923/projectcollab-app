@@ -81,7 +81,7 @@ readonly class GetOrganizationImageController
         }
 
         if ($this->invitationLookupLimiter !== null) {
-            $limit = $this->invitationLookupLimiter->create('org_invite_lookup_' . $user->getId())->consume(1);
+            $limit = $this->invitationLookupLimiter->create('org_invite_lookup_'.$user->getId())->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many invitation lookup attempts. Please try again later.');

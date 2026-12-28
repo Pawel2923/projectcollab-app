@@ -7,7 +7,6 @@ use App\Security\EmailVerifier;
 use App\Security\ResetPasswordService;
 use App\Service\Locale\EmailLocaleResolver;
 use App\Util\UrlManagerInterface;
-use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -29,8 +28,8 @@ class EmailTranslationServicesTest extends TestCase
         $this->translator = new Translator('pl');
         $this->translator->setFallbackLocales(['pl']);
         $this->translator->addLoader('yaml', new YamlFileLoader());
-        $this->translator->addResource('yaml', __DIR__ . '/../../translations/emails.pl.yaml', 'pl', 'emails');
-        $this->translator->addResource('yaml', __DIR__ . '/../../translations/emails.en.yaml', 'en', 'emails');
+        $this->translator->addResource('yaml', __DIR__.'/../../translations/emails.pl.yaml', 'pl', 'emails');
+        $this->translator->addResource('yaml', __DIR__.'/../../translations/emails.en.yaml', 'en', 'emails');
         $this->localeResolver = new EmailLocaleResolver();
     }
 
@@ -41,7 +40,7 @@ class EmailTranslationServicesTest extends TestCase
         $verifyHelper = $this->createStub(VerifyEmailHelperInterface::class);
         $verifyHelper->method('generateSignature')->willReturn(
             new VerifyEmailSignatureComponents(
-                new DateTimeImmutable('+1 hour'),
+                new \DateTimeImmutable('+1 hour'),
                 'https://api.example.com/core-api/verify-email?id=42&token=abc',
                 time()
             )
@@ -88,7 +87,7 @@ class EmailTranslationServicesTest extends TestCase
 
         $resetHelper = $this->createStub(ResetPasswordHelperInterface::class);
         $resetHelper->method('generateResetToken')->willReturn(
-            new ResetPasswordToken('reset-token', new DateTimeImmutable('+1 hour'), time())
+            new ResetPasswordToken('reset-token', new \DateTimeImmutable('+1 hour'), time())
         );
 
         $urlManager = $this->createMock(UrlManagerInterface::class);
@@ -98,7 +97,8 @@ class EmailTranslationServicesTest extends TestCase
             ->method('addSearchParamsToUrl')
             ->willReturnCallback(static function (string $url, array $params) use (&$requestedUrls): string {
                 $requestedUrls[] = $url;
-                return $url . '?' . http_build_query($params);
+
+                return $url.'?'.http_build_query($params);
             });
 
         $sentEmails = [];

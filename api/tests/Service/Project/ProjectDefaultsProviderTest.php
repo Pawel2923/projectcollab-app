@@ -18,8 +18,8 @@ final class ProjectDefaultsProviderTest extends TestCase
     {
         $translator = new Translator('pl');
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', dirname(__DIR__, 3) . '/translations/project_defaults.pl.yaml', 'pl', 'project_defaults');
-        $translator->addResource('yaml', dirname(__DIR__, 3) . '/translations/project_defaults.en.yaml', 'en', 'project_defaults');
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/project_defaults.pl.yaml', 'pl', 'project_defaults');
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/project_defaults.en.yaml', 'en', 'project_defaults');
         $translator->setFallbackLocales(['pl', 'en']);
 
         $this->provider = new ProjectDefaultsProvider($translator, new LocaleResolver());

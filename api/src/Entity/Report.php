@@ -10,8 +10,6 @@ use ApiPlatform\Metadata\Link;
 use App\Repository\ReportRepository;
 use App\State\Report\ReportCollectionProvider;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -34,7 +32,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         ),
         new Delete(
             security: "is_granted('PROJECT_EDIT', object.getProject())"
-        )
+        ),
     ]
 )]
 class Report
@@ -63,7 +61,7 @@ class Report
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['report:read'])]
-    private ?DateTimeImmutable $createdAt;
+    private ?\DateTimeImmutable $createdAt;
 
     #[ORM\ManyToOne(inversedBy: 'reports')]
     #[ORM\JoinColumn(nullable: false)]
@@ -131,12 +129,12 @@ class Report
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(DateTimeInterface $createdAt): static
+    public function setCreatedAt(\DateTimeInterface $createdAt): static
     {
         $this->createdAt = UtcDateTime::immutable($createdAt);
 

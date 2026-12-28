@@ -22,7 +22,6 @@ use App\Security\Voter\ProjectVoter;
 use App\Service\RoleCacheService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -243,7 +242,7 @@ final class ProjectVoterTest extends TestCase
 
     private function setEntityId(object $entity, int $id): void
     {
-        $reflection = new ReflectionProperty($entity, 'id');
+        $reflection = new \ReflectionProperty($entity, 'id');
         $reflection->setValue($entity, $id);
     }
 }

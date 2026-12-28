@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exception;
 
-use RuntimeException;
-
-final class InvalidProjectImageException extends RuntimeException
+final class InvalidProjectImageException extends \RuntimeException
 {
     public const string CODE_EMPTY_FILE = 'IMAGE_EMPTY_FILE';
     public const string CODE_FILE_TOO_LARGE = 'IMAGE_FILE_TOO_LARGE';
