@@ -102,14 +102,24 @@ final class ProjectVoter extends Voter
             'attribute' => $attribute,
         ]);
 
-        $organizationMember = $subject->getOrganization()->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()->getId() === $user->getId())
+        $organization = $subject->getOrganization();
+        $organizationMember = $organization?->getOrganizationMembers()
+            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
-        if ($organizationMember instanceof OrganizationMember && !$organizationMember->isBlocked()) {
+        if ($organizationMember instanceof OrganizationMember) {
+            if ($organizationMember->isBlocked()) {
+                $this->logger->info('ProjectVoter: Denied access because user is blocked in organization', [
+                    'userId' => $user->getId(),
+                    'organizationId' => $organization->getId(),
+                    'projectId' => $subject->getId(),
+                ]);
+                return false;
+            }
+
             $orgRole = $organizationMember->getRole()?->getValue();
             $this->logger->debug('ProjectVoter: Found organization membership', [
-                'organizationId' => $subject->getOrganization()->getId(),
+                'organizationId' => $organization->getId(),
                 'orgRole' => $orgRole,
                 'isBlocked' => $organizationMember->isBlocked(),
             ]);
@@ -122,9 +132,9 @@ final class ProjectVoter extends Voter
                 return true;
             }
         } else {
-            $this->logger->debug('ProjectVoter: User is not an organization member or is blocked', [
+            $this->logger->debug('ProjectVoter: User is not an organization member', [
                 'userId' => $user->getId(),
-                'organizationId' => $subject->getOrganization()->getId(),
+                'organizationId' => $organization?->getId(),
             ]);
         }
 

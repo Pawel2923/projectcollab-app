@@ -19,6 +19,7 @@ use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationInvitationRepository;
 use App\Repository\OrganizationMemberRepository;
 use App\Repository\OrganizationRoleRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Organization\InvitationCodeGenerator;
 use App\Service\RoleCacheService;
 use App\Repository\ProjectMemberRepository;
@@ -28,7 +29,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -95,8 +95,8 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($invitee);
 
-        $hub = $this->createMock(HubInterface::class);
-        $hub->expects($this->exactly(2))->method('publish');
+        $publisher = $this->createMock(MercureTopicPublisherInterface::class);
+        $publisher->expects($this->exactly(2))->method('publishToOrganizationMembers');
 
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
@@ -112,7 +112,7 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
             new InvitationCodeGenerator(),
             $roleCache,
             $security,
-            $hub,
+            $publisher,
             $serializer,
             $this->createAcceptedRateLimiter(),
         );
@@ -170,7 +170,7 @@ final class OrganizationInvitationAcceptProcessorTest extends TestCase
                 $this->createStub(ChatMemberRepository::class),
             ),
             $security,
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class),
             $this->createAcceptedRateLimiter(),
         );

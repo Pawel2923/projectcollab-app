@@ -7,14 +7,13 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\ProjectMember;
 use App\Entity\User;
 use App\Security\AssociationChecker\OrganizationAssociationChecker;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -27,7 +26,7 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
         private OrganizationAssociationChecker $organizationAssociationChecker,
         private EntityManagerInterface         $entityManager,
         private LoggerInterface                $logger,
-        private HubInterface                   $hub,
+        private MercureTopicPublisherInterface $mercurePublisher,
         private SerializerInterface            $serializer,
     )
     {
@@ -119,20 +118,18 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(ProjectMember $member): void
     {
-        if (!$member->getProject()) {
+        $project = $member->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
             return;
         }
 
-        $projectId = $member->getProject()->getId();
-        $topic = "/project_members?projectId=$projectId";
         $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['projectMember:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/members', $projectId),
             $json,
-            false
         );
-
-        $this->hub->publish($update);
     }
 }

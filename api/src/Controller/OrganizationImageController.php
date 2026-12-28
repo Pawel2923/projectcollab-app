@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Exception\InvalidOrganizationImageException;
 use App\Repository\OrganizationRepository;
 use App\Security\Voter\OrganizationVoter;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Organization\OrganizationImageProcessor;
 use App\Service\Organization\OrganizationImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,8 +24,6 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -39,7 +38,7 @@ readonly class OrganizationImageController
         private OrganizationImageProcessor $imageProcessor,
         private OrganizationImageStorage $imageStorage,
         private Security $security,
-        private HubInterface $hub,
+        private MercureTopicPublisherInterface $mercurePublisher,
         private SerializerInterface $serializer,
         #[Autowire(service: 'limiter.organization_image_mutation_user')]
         private RateLimiterFactoryInterface $userRateLimiter,
@@ -192,7 +191,7 @@ readonly class OrganizationImageController
     {
         try {
             $json = $this->serializer->serialize($organization, 'jsonld', ['groups' => ['organization:read']]);
-            $this->hub->publish(new Update('/organizations', $json, false));
+            $this->mercurePublisher->publishToOrganizationMembers($organization, '/organizations', $json);
         } catch (Throwable) {
             // Mercure failure should not roll back a committed image mutation.
         }

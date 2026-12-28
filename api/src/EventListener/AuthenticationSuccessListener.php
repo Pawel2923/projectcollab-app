@@ -41,15 +41,20 @@ readonly class AuthenticationSuccessListener
             return;
         }
 
-        $expiresAt = $now->modify('+1 hour');
-        $claims = ['exp' => $expiresAt];
         $user = $event->getUser();
-        if ($user instanceof User && $user->getId() !== null) {
-            $claims['sub'] = 'user:' . $user->getId();
+        if (!$user instanceof User || $user->getId() === null) {
+            return;
         }
 
+        $userId = $user->getId();
+        $expiresAt = $now->modify('+1 hour');
+        $claims = [
+            'exp' => $expiresAt,
+            'sub' => 'user:' . $userId,
+        ];
+
         $mercureToken = $tokenFactory->create(
-            [new Grant([Grant::ACTION_SUBSCRIBE], ['*'])],
+            [new Grant([Grant::ACTION_SUBSCRIBE], ['urlpattern' => [sprintf('/users/%d/*', $userId)]])],
             $claims,
         );
 

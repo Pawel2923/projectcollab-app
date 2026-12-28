@@ -5,8 +5,14 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
+import { useUserContext } from "@/features/authentication"
 import { projectKeys } from "@/features/projects"
-import { useMercureSubscription } from "@/shared/api"
+import {
+  buildUserIssueCommentsTopic,
+  buildUserProjectIssuesTopic,
+  buildUserProjectSprintsTopic,
+  useMercureSubscription,
+} from "@/shared/api"
 import type { Result } from "@/shared/result"
 import { issueKeys } from "../../application/issue-keys"
 import { archiveIssueUseCase } from "../../application/use-cases/archive-issue.use-case"
@@ -244,10 +250,15 @@ export function useIssueDetailRealtimeSync(
   issueId: number
 ): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe =
+    userId !== null && userId > 0 && projectId > 0 && issueId > 0
 
   useMercureSubscription({
-    topics: [`/projects/${projectId}/issues`],
-    enabled: projectId > 0 && issueId > 0,
+    topics: canSubscribe
+      ? [buildUserProjectIssuesTopic(userId, projectId)]
+      : [],
+    enabled: canSubscribe,
     onMessage: (payload) => {
       const record = payload as { "@id"?: string; id?: number } | null
       if (
@@ -263,8 +274,10 @@ export function useIssueDetailRealtimeSync(
   })
 
   useMercureSubscription({
-    topics: [`/comments?issueId=${issueId}`],
-    enabled: issueId > 0,
+    topics: canSubscribe
+      ? [buildUserIssueCommentsTopic(userId, projectId, issueId)]
+      : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: issueKeys.comments(issueId),
@@ -273,8 +286,10 @@ export function useIssueDetailRealtimeSync(
   })
 
   useMercureSubscription({
-    topics: [`/sprints?project=${projectId}`],
-    enabled: projectId > 0 && issueId > 0,
+    topics: canSubscribe
+      ? [buildUserProjectSprintsTopic(userId, projectId)]
+      : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: issueKeys.sprints(projectId),

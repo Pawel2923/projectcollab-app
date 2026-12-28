@@ -24,10 +24,13 @@ use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
             security: "is_granted('PROJECT_VIEW', object.getProject())",
         ),
         new Post(
+            denormalizationContext: ['groups' => ['issueType:create']],
             securityPostDenormalize: "object.getProject() !== null && is_granted('PROJECT_ADMIN', object.getProject())",
         ),
         new Patch(
+            denormalizationContext: ['groups' => ['issueType:update']],
             security: "is_granted('PROJECT_ADMIN', object.getProject())",
+            securityPostDenormalize: "object.getProject() !== null && is_granted('PROJECT_ADMIN', object.getProject())",
         ),
         new Delete(
             security: "is_granted('PROJECT_ADMIN', object.getProject())",
@@ -40,15 +43,16 @@ class IssueType
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[Groups(['issue:read:item', 'issueType:create', 'issueType:update'])]
     private ?string $value = null;
 
     #[ORM\ManyToOne(targetEntity: Project::class)]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['issueType:create'])]
     private ?Project $project = null;
 
     public function getProject(): ?Project

@@ -12,6 +12,7 @@ use App\Entity\Organization;
 use App\Entity\OrganizationMember;
 use App\Entity\OrganizationRole;
 use App\Entity\User;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\State\OrganizationMember\OrganizationMemberDeleteProcessor;
 use App\State\OrganizationMember\OrganizationMemberUpdateProcessor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,7 +23,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 final class OrganizationMemberProcessorsTest extends TestCase
@@ -134,8 +134,7 @@ final class OrganizationMemberProcessorsTest extends TestCase
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getUnitOfWork')->willReturn($unitOfWork);
 
-        $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')->willReturn('urn:uuid:org-member-update');
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
@@ -144,7 +143,7 @@ final class OrganizationMemberProcessorsTest extends TestCase
             $persistProcessor,
             $security,
             $entityManager,
-            $hub,
+            $publisher,
             $serializer
         );
     }
@@ -157,13 +156,12 @@ final class OrganizationMemberProcessorsTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($currentUser);
 
-        $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')->willReturn('urn:uuid:org-member-delete');
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         return new OrganizationMemberDeleteProcessor(
             new RemoveProcessor($managerRegistry),
             $security,
-            $hub
+            $publisher
         );
     }
 

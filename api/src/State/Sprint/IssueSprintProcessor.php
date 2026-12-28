@@ -11,23 +11,23 @@ use App\Entity\Issue;
 use App\Entity\IssueSprint;
 use App\Entity\Sprint;
 use App\Exception\IncorrectProcessorDataException;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class IssueSprintProcessor implements ProcessorInterface
 {
     public function __construct(
-        private PersistProcessor    $persistProcessor,
-        private RemoveProcessor     $removeProcessor,
-        private HubInterface        $hub,
-        private SerializerInterface $serializer,
-        private LoggerInterface     $logger,
-        private Security            $security
+        private PersistProcessor               $persistProcessor,
+        private RemoveProcessor                $removeProcessor,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
+        private LoggerInterface                $logger,
+        private Security                       $security
     )
     {
     }
@@ -50,21 +50,31 @@ readonly class IssueSprintProcessor implements ProcessorInterface
         }
 
         $issue = $data->getIssue();
+        if (!$issue instanceof Issue) {
+            throw new UnprocessableEntityHttpException('Issue is required for sprint assignment.');
+        }
+
+        $sprintProjectId = $sprint->getProject()?->getId();
+        $issueProjectId = $issue->getProject()?->getId();
+        if ($sprintProjectId === null || $issueProjectId === null || $sprintProjectId !== $issueProjectId) {
+            throw new UnprocessableEntityHttpException('Issue must belong to the same project as the sprint.');
+        }
+
+        if (!$this->security->isGranted('ISSUE_EDIT', $issue)) {
+            throw new AccessDeniedHttpException('You do not have permission to edit this issue.');
+        }
 
         if ($operation instanceof Delete) {
             $this->removeProcessor->process($data, $operation, $uriVariables, $context);
-            if ($issue) {
-                $this->publishMercureUpdateForIssue($issue);
-            }
+            $this->publishMercureUpdateForIssue($issue);
 
             return null;
         }
 
-        if ($issue) {
-            $this->publishMercureUpdateForIssue($issue);
-        }
+        $result = $this->persistProcessor->process($data, $operation, $uriVariables, $context);
+        $this->publishMercureUpdateForIssue($issue);
 
-        return $this->persistProcessor->process($data, $operation, $uriVariables, $context);
+        return $result;
     }
 
     /**
@@ -72,17 +82,18 @@ readonly class IssueSprintProcessor implements ProcessorInterface
      */
     private function publishMercureUpdateForIssue(Issue $issue): void
     {
-        $projectId = $issue->getProject()->getId();
-        $topic = "/projects/$projectId/issues";
+        $project = $issue->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
+            return;
+        }
 
         $json = $this->serializer->serialize($issue, 'jsonld', ['groups' => ['issue:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/issues', $projectId),
             $json,
-            false
         );
-
-        $this->hub->publish($update);
     }
 }

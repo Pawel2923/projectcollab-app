@@ -6,7 +6,11 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
-import { useMercureSubscription } from "@/shared/api"
+import { useUserContext } from "@/features/authentication"
+import {
+  buildUserChatMessagesTopic,
+  useMercureSubscription,
+} from "@/shared/api"
 import type { Result } from "@/shared/result"
 import { chatKeys } from "../../application/chat-keys"
 import { deleteChatMessageUseCase } from "../../application/use-cases/delete-chat-message.use-case"
@@ -145,14 +149,19 @@ export function useChatMessagesController(
     [updateBatchCache]
   )
 
+  const userId = useUserContext()?.user?.id ?? null
+
   const mercureTopics = React.useMemo(
-    () => (chatId !== null ? [`/chats/${chatId}`] : []),
-    [chatId]
+    () =>
+      chatId !== null && userId !== null && userId > 0
+        ? [buildUserChatMessagesTopic(userId, chatId)]
+        : [],
+    [chatId, userId]
   )
 
   useMercureSubscription<unknown>({
     topics: mercureTopics,
-    enabled: chatId !== null,
+    enabled: chatId !== null && userId !== null && userId > 0,
     onMessage: (payload) => {
       const mapped = ChatMapper.tryMapRealtimeMessage(payload)
       if (!mapped) {

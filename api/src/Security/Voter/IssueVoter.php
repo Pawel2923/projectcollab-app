@@ -64,6 +64,15 @@ final class IssueVoter extends Voter
             return false;
         }
 
+        if ($this->isBlockedInOrganization($user, $project)) {
+            $this->logger->info('IssueVoter: Denied access because user is blocked in organization', [
+                'userId' => $user->getId(),
+                'projectId' => $project->getId(),
+                'attribute' => $attribute,
+            ]);
+            return false;
+        }
+
         if ($this->isOrganizationAdmin($user, $project)) {
             $this->logger->info('IssueVoter: Granted access via organization ADMIN/CREATOR role', [
                 'userId' => $user->getId(),
@@ -109,6 +118,20 @@ final class IssueVoter extends Voter
             self::CREATE => $this->canCreate($userRole),
             default => false,
         };
+    }
+
+    private function isBlockedInOrganization(User $user, Project $project): bool
+    {
+        $organization = $project->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        return $organizationMember instanceof OrganizationMember && $organizationMember->isBlocked();
     }
 
     private function isOrganizationAdmin(User $user, Project $project): bool

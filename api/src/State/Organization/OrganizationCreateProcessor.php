@@ -13,26 +13,25 @@ use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
 use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationRoleRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class OrganizationCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface     $entityManager,
-        private Security                   $security,
-        private OrganizationRoleRepository $organizationRoleRepository,
-        private ChatRoleRepository         $chatRoleRepository,
-        private RoleCacheService           $roleCacheService,
-        private HubInterface               $hub,
-        private SerializerInterface        $serializer
+        private EntityManagerInterface         $entityManager,
+        private Security                       $security,
+        private OrganizationRoleRepository     $organizationRoleRepository,
+        private ChatRoleRepository             $chatRoleRepository,
+        private RoleCacheService               $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer
     )
     {
     }
@@ -100,15 +99,8 @@ readonly class OrganizationCreateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Organization $organization): void
     {
-        $topic = '/organizations';
         $json = $this->serializer->serialize($organization, 'jsonld', ['groups' => ['organization:read']]);
 
-        $update = new Update(
-            $topic,
-            $json,
-            false
-        );
-
-        $this->hub->publish($update);
+        $this->mercurePublisher->publishToOrganizationMembers($organization, '/organizations', $json);
     }
 }

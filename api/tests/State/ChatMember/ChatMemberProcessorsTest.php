@@ -19,13 +19,13 @@ use App\Repository\ChatMemberRepository;
 use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationMemberRepository;
 use App\Repository\ProjectMemberRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use App\State\ChatMember\ChatMemberInviteProcessor;
 use App\State\ChatMember\ChatMemberRemoveProcessor;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
-use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use ReflectionProperty;
@@ -34,8 +34,6 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\SerializerInterface;
 
 final class ChatMemberProcessorsTest extends KernelTestCase
@@ -110,14 +108,14 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             ->willReturn(true);
         $roleCache = $this->createRoleCacheService($cache);
 
-        $publishedTopics = [];
-        $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')->willReturnCallback(
-            static function (Update $update) use (&$publishedTopics): string {
-                foreach ($update->getTopics() as $topic) {
-                    $publishedTopics[] = $topic;
-                }
-                return 'urn:uuid:invite';
+        $publishedCalls = [];
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
+        $publisher->method('publishToChatMembers')->willReturnCallback(
+            static function (Chat $publishedChat, string $topicSuffix, string $payload, array $extraUserIds = []) use (&$publishedCalls): void {
+                $publishedCalls[] = [
+                    'topicSuffix' => $topicSuffix,
+                    'extraUserIds' => $extraUserIds,
+                ];
             }
         );
 
@@ -129,7 +127,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $orgMemberRepo,
             $persistProcessor,
             $roleCache,
-            $hub,
+            $publisher,
             $serializer
         );
 
@@ -137,9 +135,11 @@ final class ChatMemberProcessorsTest extends KernelTestCase
 
         self::assertSame($memberRole, $result->getRole());
         self::assertTrue($chat->getChatMembers()->contains($newChatMember));
-        self::assertContains('/users/42/chats', $publishedTopics);
-        self::assertContains('/users/8/chats', $publishedTopics);
-        self::assertContains('/chats/22', $publishedTopics);
+        self::assertCount(2, $publishedCalls);
+        self::assertSame('/chats/22', $publishedCalls[0]['topicSuffix']);
+        self::assertSame('/chats', $publishedCalls[1]['topicSuffix']);
+        self::assertContains(42, $publishedCalls[1]['extraUserIds']);
+        self::assertContains(8, $publishedCalls[1]['extraUserIds']);
         self::assertCount(1, $persistedEntities);
         self::assertInstanceOf(Message::class, $persistedEntities[0]);
         self::assertSame($inviter, $persistedEntities[0]->getSenderUser());
@@ -178,7 +178,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $this->createStub(OrganizationMemberRepository::class),
             new PersistProcessor($managerRegistry),
             $this->createRoleCacheService(),
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class)
         );
 
@@ -249,12 +249,14 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             ->willReturn(true);
         $roleCache = $this->createRoleCacheService($cache);
 
-        $publishedUpdates = [];
-        $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')->willReturnCallback(
-            static function (Update $update) use (&$publishedUpdates): string {
-                $publishedUpdates[] = $update;
-                return 'urn:uuid:remove';
+        $publishedCalls = [];
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
+        $publisher->method('publishToChatMembers')->willReturnCallback(
+            static function (Chat $publishedChat, string $topicSuffix, string $payload, array $extraUserIds = []) use (&$publishedCalls): void {
+                $publishedCalls[] = [
+                    'topicSuffix' => $topicSuffix,
+                    'extraUserIds' => $extraUserIds,
+                ];
             }
         );
 
@@ -264,7 +266,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $chatMemberRepo,
             $removeProcessor,
             $roleCache,
-            $hub,
+            $publisher,
             $serializer
         );
 
@@ -282,10 +284,11 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             'email' => 'bob@example.com',
         ], $persistedMessages[0]->getSystemPayload());
 
-        $topics = array_merge(...array_map(static fn (Update $u) => $u->getTopics(), $publishedUpdates));
-        self::assertContains('/users/42/chats', $topics);
-        self::assertContains('/users/7/chats', $topics);
-        self::assertContains('/chats/22', $topics);
+        self::assertCount(2, $publishedCalls);
+        self::assertSame('/chats/22', $publishedCalls[0]['topicSuffix']);
+        self::assertSame('/chats', $publishedCalls[1]['topicSuffix']);
+        self::assertContains(42, $publishedCalls[1]['extraUserIds']);
+        self::assertContains(7, $publishedCalls[1]['extraUserIds']);
     }
 
     public function testRemoveProcessorForbidsNonCreatorAndCreatorSelfRemoval(): void
@@ -321,7 +324,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $adminRepo,
             $removeProcessor,
             $this->createRoleCacheService(),
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class)
         );
 
@@ -346,7 +349,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $creatorRepo,
             $removeProcessor,
             $this->createRoleCacheService(),
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class)
         );
 
@@ -466,8 +469,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $security->method('getUser')->willReturn($creator);
             $security->method('isGranted')->willReturn(false);
 
-            $hub = $this->createStub(HubInterface::class);
-            $hub->method('publish')->willReturn('urn:uuid:tx');
+            $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
             $processor = new ChatMemberRemoveProcessor(
                 $security,
@@ -475,7 +477,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
                 $chatMemberRepo,
                 new RemoveProcessor($managerRegistry),
                 $this->createRoleCacheService(),
-                $hub,
+                $publisher,
                 $serializer
             );
 
