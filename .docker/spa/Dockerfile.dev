@@ -11,7 +11,7 @@ RUN npm install -g corepack@latest && \
 	corepack prepare --activate pnpm@10.25.0 && \
 	pnpm config -g set store-dir /.pnpm-store
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 
 RUN DEBIAN_FRONTEND=noninteractive pnpm exec playwright install --with-deps chromium firefox && \

@@ -15,7 +15,7 @@ RUN npm install -g corepack@latest && \
 	corepack prepare --activate pnpm@10.25.0 && \
 	pnpm config -g set store-dir /.pnpm-store
 
-COPY --from=spa package.json pnpm-lock.yaml ./
+COPY --from=spa package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 
 COPY --from=spa . ./

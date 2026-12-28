@@ -3,3 +3,6 @@ packages: []
 allowBuilds:
   esbuild: true
   msw: false
+
+overrides:
+  cross-spawn: '>=7.1.1'
