@@ -13,6 +13,10 @@ security:
     dev:
       pattern: ^/(_(profiler|wdt)|css|images|js)/
       security: false
+    health:
+      pattern: ^/core-api/health$
+      methods: [GET]
+      security: false
     login:
       pattern: ^/core-api/auth/login$
       stateless: true
@@ -64,6 +68,7 @@ security:
 when@prod:
   security:
     access_control:
+      - { path: ^/core-api/health$, roles: PUBLIC_ACCESS, method: [GET] }
       - { path: ^/core-api/auth/login$, roles: PUBLIC_ACCESS }
       - { path: ^/core-api/auth/refresh$, roles: PUBLIC_ACCESS }
       - { path: ^/core-api/auth/logout$, roles: PUBLIC_ACCESS }
@@ -80,6 +85,7 @@ when@dev:
       - { path: ^/$, roles: PUBLIC_ACCESS }
       - { path: ^/docs, roles: PUBLIC_ACCESS }
       - { path: ^/contexts, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/health$, roles: PUBLIC_ACCESS, method: [GET] }
       - { path: ^/core-api/auth/login$, roles: PUBLIC_ACCESS }
       - { path: ^/core-api/auth/refresh$, roles: PUBLIC_ACCESS }
       - { path: ^/core-api/auth/logout$, roles: PUBLIC_ACCESS }
@@ -96,6 +102,7 @@ when@test:
       - { path: ^/$, roles: PUBLIC_ACCESS }
       - { path: ^/docs, roles: PUBLIC_ACCESS }
       - { path: ^/contexts, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/health$, roles: PUBLIC_ACCESS, method: [GET] }
       - { path: ^/core-api/auth/login$, roles: PUBLIC_ACCESS }
       - { path: ^/core-api/auth/refresh$, roles: PUBLIC_ACCESS }
       - { path: ^/core-api/auth/logout$, roles: PUBLIC_ACCESS }
