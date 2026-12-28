@@ -1,5 +1,6 @@
 import { BackButton } from "@/shared/ui"
 import { m } from "@/paraglide/messages"
+import { sanitizePolicyReferer } from "../../domain/services/policy-navigation"
 
 export interface TermsPolicyViewProps {
   referer?: string
@@ -9,7 +10,7 @@ export function TermsPolicyView({ referer }: TermsPolicyViewProps) {
   return (
     <>
       <BackButton
-        href={referer || "/"}
+        href={sanitizePolicyReferer(referer)}
         label={m.common_back()}
         position="fixed"
       />

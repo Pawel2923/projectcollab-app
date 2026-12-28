@@ -45,6 +45,9 @@ interface HttpAccountGatewayDependencies {
 
 function toAccountError(error: unknown): AccountError {
   if (isApiError(error)) {
+    if (error.status >= 500) {
+      return { kind: "server", message: "" }
+    }
     const detail =
       typeof error.data === "object" &&
       error.data !== null &&
@@ -57,9 +60,12 @@ function toAccountError(error: unknown): AccountError {
     }
     return { kind: "unexpected", message: detail }
   }
+  if (error instanceof TypeError) {
+    return { kind: "network", message: "" }
+  }
   return {
     kind: "unexpected",
-    message: error instanceof Error ? error.message : "Unexpected error",
+    message: "",
   }
 }
 

@@ -13,6 +13,23 @@ export interface BackButtonProps {
   className?: string
 }
 
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/
+
+function resolveSafeInternalHref(href: string): string {
+  const trimmed = href.trim()
+  if (
+    trimmed.length === 0 ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    CONTROL_CHAR_PATTERN.test(trimmed)
+  ) {
+    return "/"
+  }
+  return trimmed
+}
+
 export function BackButton({
   href,
   label,
@@ -21,7 +38,7 @@ export function BackButton({
   className,
 }: BackButtonProps) {
   const displayLabel = label ?? m.common_back()
-  const isExternal = href.startsWith("http://") || href.startsWith("https://")
+  const safeHref = resolveSafeInternalHref(href)
 
   return (
     <Tooltip>
@@ -36,9 +53,7 @@ export function BackButton({
               className
             )}
             aria-label={ariaLabel ?? displayLabel}
-            render={
-              isExternal ? <a href={href} /> : <Link to={href as string} />
-            }
+            render={<Link to={safeHref} />}
           >
             <ChevronLeftIcon aria-hidden="true" />
           </Button>

@@ -1,5 +1,6 @@
 import { BackButton } from "@/shared/ui"
 import { m } from "@/paraglide/messages"
+import { sanitizePolicyReferer } from "../../domain/services/policy-navigation"
 
 export interface CookiePolicyViewProps {
   referer?: string
@@ -9,52 +10,52 @@ export function CookiePolicyView({ referer }: CookiePolicyViewProps) {
   const rows = [
     {
       name: "token",
-      storage: "HttpOnly Cookie (Secure, SameSite=Lax)",
+      storage: m.policy_cookies_storage_http_only(),
       purpose: m.policy_cookies_item_token(),
-      duration: "1 hour",
+      duration: m.policy_cookies_duration_15_minutes(),
     },
     {
       name: "refresh_token",
-      storage: "HttpOnly Cookie (Secure, SameSite=Lax)",
+      storage: m.policy_cookies_storage_http_only(),
       purpose: m.policy_cookies_item_refresh(),
-      duration: "30 days",
+      duration: m.policy_cookies_duration_14_days(),
     },
     {
-      name: "mercureAuthorization",
-      storage: "HttpOnly Cookie (Secure, SameSite=Lax)",
+      name: "__Secure-mercure_access_token",
+      storage: m.policy_cookies_storage_http_only(),
       purpose: m.policy_cookies_item_mercure(),
-      duration: "1 hour",
+      duration: m.policy_cookies_duration_15_minutes(),
     },
     {
       name: "oauth_state",
-      storage: "HttpOnly Cookie (Secure, SameSite=Lax)",
+      storage: m.policy_cookies_storage_http_only(),
       purpose: m.policy_cookies_item_oauth_state(),
-      duration: "10 minutes",
+      duration: m.policy_cookies_duration_10_minutes(),
     },
     {
       name: "PARAGLIDE_LOCALE",
-      storage: "localStorage",
+      storage: m.policy_cookies_storage_local(),
       purpose: m.policy_cookies_item_locale(),
-      duration: "Until cleared",
+      duration: m.policy_cookies_duration_until_cleared(),
     },
     {
       name: "theme, pc_*",
-      storage: "localStorage",
+      storage: m.policy_cookies_storage_local(),
       purpose: m.policy_cookies_item_ui_prefs(),
-      duration: "Until cleared",
+      duration: m.policy_cookies_duration_until_cleared(),
     },
     {
       name: "auth_created_identity",
-      storage: "sessionStorage",
+      storage: m.policy_cookies_storage_session(),
       purpose: m.policy_cookies_item_created_identity(),
-      duration: "Tab session / cleared on completion",
+      duration: m.policy_cookies_duration_tab_session(),
     },
   ]
 
   return (
     <>
       <BackButton
-        href={referer || "/"}
+        href={sanitizePolicyReferer(referer)}
         label={m.common_back()}
         position="fixed"
       />

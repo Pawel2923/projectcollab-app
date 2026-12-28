@@ -31,6 +31,8 @@ export interface PersonalDataExport {
 
 export type AccountError =
   | { readonly kind: "validation"; readonly message: string }
+  | { readonly kind: "network"; readonly message: string }
+  | { readonly kind: "server"; readonly message: string }
   | { readonly kind: "unexpected"; readonly message: string }
 
 export type AccountResult<T> =

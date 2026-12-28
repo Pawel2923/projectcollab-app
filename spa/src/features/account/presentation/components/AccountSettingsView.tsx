@@ -53,11 +53,27 @@ import {
   createUpdateProfileSchema,
   type UpdateProfileFormValues,
 } from "../../application/validation/update-profile.schema"
+import type { AccountError } from "../../domain/models/account"
 import { httpAccountGateway } from "../../infrastructure/adapters/http-account-gateway"
 import {
   ProfileImageField,
   resolveProfileImageErrorMessage,
 } from "./ProfileImageField"
+
+function resolveAccountErrorMessage(
+  error: AccountError,
+  fallback: string
+): string {
+  switch (error.kind) {
+    case "network":
+      return m.account_error_network()
+    case "server":
+      return m.account_error_server()
+    case "validation":
+    case "unexpected":
+      return error.message || fallback
+  }
+}
 
 const updateProfileUseCase = createUpdateProfileUseCase(httpAccountGateway)
 const uploadProfileImageUseCase =
@@ -181,7 +197,9 @@ export function AccountSettingsView() {
     queryFn: async () => {
       const result = await listOAuthConnectionsUseCase.execute()
       if (!result.ok) {
-        throw new Error(result.error.message)
+        throw new Error(
+          resolveAccountErrorMessage(result.error, m.account_oauth_error())
+        )
       }
       return result.value
     },
@@ -191,7 +209,9 @@ export function AccountSettingsView() {
     mutationFn: () => exportPersonalDataUseCase.execute(),
     onSuccess: (result) => {
       if (!result.ok) {
-        setExportError(result.error.message || m.account_export_error())
+        setExportError(
+          resolveAccountErrorMessage(result.error, m.account_export_error())
+        )
         return
       }
       setExportError(null)
@@ -214,13 +234,18 @@ export function AccountSettingsView() {
       deleteAccountUseCase.execute(
         currentPassword ? { currentPassword } : undefined
       ),
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       if (!result.ok) {
-        setDeleteError(result.error.message || m.account_delete_error())
+        setDeleteError(
+          resolveAccountErrorMessage(result.error, m.account_delete_error())
+        )
         return
       }
       setDeletePassword("")
       setDeleteDialogOpen(false)
+      await queryClient.cancelQueries()
+      userContext?.setUser(null)
+      queryClient.setQueryData(authKeys.currentUser(), null)
       queryClient.clear()
       void navigate({ to: "/signin", replace: true })
     },
@@ -279,7 +304,10 @@ export function AccountSettingsView() {
       if (!result.ok) {
         setProfileNotice({
           kind: "error",
-          message: result.error.message || m.account_profile_error(),
+          message: resolveAccountErrorMessage(
+            result.error,
+            m.account_profile_error()
+          ),
         })
         return
       }
@@ -499,7 +527,27 @@ export function AccountSettingsView() {
           <CardDescription>{m.account_oauth_description()}</CardDescription>
         </CardHeader>
         <CardContent>
-          {oauthQuery.data && oauthQuery.data.length > 0 ? (
+          {oauthQuery.isPending ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <span>{m.account_oauth_loading()}</span>
+            </div>
+          ) : oauthQuery.isError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-start justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive sm:flex-row sm:items-center"
+            >
+              <span>{m.account_oauth_error()}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void oauthQuery.refetch()}
+              >
+                {m.account_oauth_retry()}
+              </Button>
+            </div>
+          ) : oauthQuery.data && oauthQuery.data.length > 0 ? (
             <ul className="divide-y divide-border rounded-md border border-border">
               {oauthQuery.data.map((conn) => (
                 <li

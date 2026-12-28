@@ -1,5 +1,6 @@
 import { BackButton } from "@/shared/ui"
 import { m } from "@/paraglide/messages"
+import { sanitizePolicyReferer } from "../../domain/services/policy-navigation"
 
 export interface AccessibilityStatementViewProps {
   referer?: string
@@ -11,7 +12,7 @@ export function AccessibilityStatementView({
   return (
     <>
       <BackButton
-        href={referer || "/"}
+        href={sanitizePolicyReferer(referer)}
         label={m.common_back()}
         position="fixed"
       />
