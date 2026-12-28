@@ -69,7 +69,7 @@ final class OAuthStateManagerTest extends TestCase
         $callbackRequest = Request::create(
             '/core-api/auth/oauth/google/callback',
             'GET',
-            ['state' => $issued['state'] . 'tampered'],
+            ['state' => $issued['state'].'tampered'],
             [OAuthStateManager::COOKIE_NAME => $issued['cookie']->getValue()],
         );
 

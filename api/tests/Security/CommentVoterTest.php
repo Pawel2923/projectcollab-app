@@ -23,9 +23,7 @@ use App\Security\Voter\CommentVoter;
 use App\Service\RoleCacheService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
@@ -39,10 +37,10 @@ final class CommentVoterTest extends TestCase
 
         $organization = $this->createOrganization(1);
         $organization->addOrganizationMember(
-            (new OrganizationMember())
+            new OrganizationMember()
                 ->setMember($orgAdmin)
                 ->setOrganization($organization)
-                ->setRole((new OrganizationRole())->setValue('ADMIN'))
+                ->setRole(new OrganizationRole()->setValue('ADMIN'))
                 ->setIsBlocked(false)
         );
 
@@ -66,13 +64,13 @@ final class CommentVoterTest extends TestCase
         $organization = $this->createOrganization(1);
         $project = $this->createProject(10, $organization);
         $project->addProjectMember(
-            (new ProjectMember())->setMember($author)->setProject($project)->setRole((new ProjectRole())->setValue('MEMBER'))->setIsBlocked(false)
+            new ProjectMember()->setMember($author)->setProject($project)->setRole(new ProjectRole()->setValue('MEMBER'))->setIsBlocked(false)
         );
         $project->addProjectMember(
-            (new ProjectMember())->setMember($otherDev)->setProject($project)->setRole((new ProjectRole())->setValue('DEVELOPER'))->setIsBlocked(false)
+            new ProjectMember()->setMember($otherDev)->setProject($project)->setRole(new ProjectRole()->setValue('DEVELOPER'))->setIsBlocked(false)
         );
         $project->addProjectMember(
-            (new ProjectMember())->setMember($viewer)->setProject($project)->setRole((new ProjectRole())->setValue('VIEWER'))->setIsBlocked(false)
+            new ProjectMember()->setMember($viewer)->setProject($project)->setRole(new ProjectRole()->setValue('VIEWER'))->setIsBlocked(false)
         );
 
         $issue = $this->createIssue(20, $project);
@@ -121,47 +119,53 @@ final class CommentVoterTest extends TestCase
     {
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn($user);
+
         return $token;
     }
 
     private function createUser(int $id, string $email): User
     {
-        $user = (new User())->setEmail($email);
+        $user = new User()->setEmail($email);
         $this->setEntityId($user, $id);
+
         return $user;
     }
 
     private function createOrganization(int $id): Organization
     {
-        $org = (new Organization())->setName('Org');
+        $org = new Organization()->setName('Org');
         $this->setEntityId($org, $id);
+
         return $org;
     }
 
     private function createProject(int $id, Organization $organization): Project
     {
-        $project = (new Project())->setName('Proj')->setOrganization($organization);
+        $project = new Project()->setName('Proj')->setOrganization($organization);
         $this->setEntityId($project, $id);
+
         return $project;
     }
 
     private function createIssue(int $id, Project $project): Issue
     {
-        $issue = (new Issue())->setTitle('Test')->setProject($project);
+        $issue = new Issue()->setTitle('Test')->setProject($project);
         $this->setEntityId($issue, $id);
+
         return $issue;
     }
 
     private function createComment(int $id, Issue $issue, User $commenter): Comment
     {
-        $comment = (new Comment())->setContent('Hello')->setIssue($issue)->setCommenter($commenter);
+        $comment = new Comment()->setContent('Hello')->setIssue($issue)->setCommenter($commenter);
         $this->setEntityId($comment, $id);
+
         return $comment;
     }
 
     private function setEntityId(object $entity, int $id): void
     {
-        $ref = new ReflectionProperty($entity, 'id');
+        $ref = new \ReflectionProperty($entity, 'id');
         $ref->setValue($entity, $id);
     }
 }

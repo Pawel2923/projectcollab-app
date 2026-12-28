@@ -41,7 +41,7 @@ final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
     {
         if ($this->resetPasswordSendIpLimiter !== null) {
             $clientIp = $this->requestStack?->getCurrentRequest()?->getClientIp() ?? 'unknown';
-            $ipLimit = $this->resetPasswordSendIpLimiter->create('reset_password_send_ip:' . $clientIp)->consume(1);
+            $ipLimit = $this->resetPasswordSendIpLimiter->create('reset_password_send_ip:'.$clientIp)->consume(1);
             if (!$ipLimit->isAccepted()) {
                 $retryAfter = max(1, $ipLimit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many password reset requests. Please wait before trying again.');
@@ -54,7 +54,7 @@ final readonly class ResetPasswordEmailProcessor implements ProcessorInterface
 
         if ($this->resetPasswordLimiter !== null) {
             $hashedEmail = hash('sha256', $normalizedEmail);
-            $key = 'reset_password:' . $hashedEmail;
+            $key = 'reset_password:'.$hashedEmail;
             $limit = $this->resetPasswordLimiter->create($key)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());

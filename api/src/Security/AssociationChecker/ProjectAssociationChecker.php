@@ -13,10 +13,9 @@ readonly class ProjectAssociationChecker implements AssociationCheckerInterface
 {
     public function __construct(
         private ProjectRoleRepository $projectRoleRepository,
-        private RoleCacheService      $roleCacheService,
-        private LoggerInterface       $logger,
-    )
-    {
+        private RoleCacheService $roleCacheService,
+        private LoggerInterface $logger,
+    ) {
     }
 
     /**
@@ -33,6 +32,7 @@ readonly class ProjectAssociationChecker implements AssociationCheckerInterface
         $memberships = $this->roleCacheService->getUserMemberships($user->getId());
         if (isset($memberships['projects'][$project->getId()])) {
             $membership = $memberships['projects'][$project->getId()];
+
             return !($membership['isBlocked'] ?? false);
         }
 
@@ -57,6 +57,7 @@ readonly class ProjectAssociationChecker implements AssociationCheckerInterface
         $creatorRole = $creatorRoles[0] ?? null;
         if (!$creatorRole) {
             $this->logger->warning('ProjectAssociationChecker: CREATOR role not found in database');
+
             return false;
         }
 
@@ -107,7 +108,7 @@ readonly class ProjectAssociationChecker implements AssociationCheckerInterface
     }
 
     /**
-     * Extract Project entity from various reference types
+     * Extract Project entity from various reference types.
      */
     private function getProject(mixed $associationReference): ?Project
     {

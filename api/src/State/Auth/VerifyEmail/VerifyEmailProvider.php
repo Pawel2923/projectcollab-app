@@ -10,7 +10,6 @@ use App\Repository\UserRepository;
 use App\Security\EmailVerifierInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -34,12 +33,12 @@ final readonly class VerifyEmailProvider implements ProviderInterface
     {
         $request = $this->requestStack->getCurrentRequest();
         if (!$request) {
-            throw new RuntimeException('No current request available');
+            throw new \RuntimeException('No current request available');
         }
 
         if ($this->verifyEmailIpLimiter !== null) {
             $clientIp = $request->getClientIp() ?? 'unknown';
-            $limit = $this->verifyEmailIpLimiter->create('verify_email_ip:' . $clientIp)->consume(1);
+            $limit = $this->verifyEmailIpLimiter->create('verify_email_ip:'.$clientIp)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many email verification attempts. Please try again later.');
@@ -72,6 +71,7 @@ final readonly class VerifyEmailProvider implements ProviderInterface
         $this->entityManager->flush();
 
         $this->logger->info('Email verification successful');
+
         return new VerifyEmailResponse('EMAIL_VERIFIED', true);
     }
 }

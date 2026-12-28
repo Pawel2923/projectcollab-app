@@ -6,7 +6,6 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\DTO\Auth\ResetPassword\ResetPasswordValidation;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -32,12 +31,12 @@ final readonly class ResetPasswordValidationProvider implements ProviderInterfac
     {
         $request = $this->requestStack->getCurrentRequest();
         if (!$request) {
-            throw new RuntimeException('No current request available');
+            throw new \RuntimeException('No current request available');
         }
 
         if ($this->resetPasswordValidateIpLimiter !== null) {
             $clientIp = $request->getClientIp() ?? 'unknown';
-            $limit = $this->resetPasswordValidateIpLimiter->create('reset_password_validate_ip:' . $clientIp)->consume(1);
+            $limit = $this->resetPasswordValidateIpLimiter->create('reset_password_validate_ip:'.$clientIp)->consume(1);
             if (!$limit->isAccepted()) {
                 $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
                 throw new TooManyRequestsHttpException($retryAfter, 'Too many password reset validation attempts. Please try again later.');
@@ -48,6 +47,7 @@ final readonly class ResetPasswordValidationProvider implements ProviderInterfac
         $token = $request->query->get('token') ?: $request->query->get('reset_token') ?: '';
         if (empty($token)) {
             $this->logger->error('No reset token provided');
+
             return new ResetPasswordValidation('NO_TOKEN_PROVIDED', false);
         }
 
@@ -59,6 +59,7 @@ final readonly class ResetPasswordValidationProvider implements ProviderInterfac
         $this->logger->info('Password reset token validation successful', [
             'user_id' => method_exists($user, 'getId') ? $user->getId() : null,
         ]);
+
         return new ResetPasswordValidation('TOKEN_VALID', true, $token);
     }
 }

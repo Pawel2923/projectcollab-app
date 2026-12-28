@@ -9,9 +9,6 @@ use App\Entity\Sprint;
  */
 readonly class SprintSoftDeleteService implements SoftDeleteInterface
 {
-    /**
-     * @inheritDoc
-     */
     public function softDelete(object $entity): void
     {
         assert($entity instanceof Sprint);

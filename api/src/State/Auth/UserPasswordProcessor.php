@@ -26,11 +26,9 @@ final readonly class UserPasswordProcessor implements ProcessorInterface
     }
 
     /**
-     * @param User $data
-     * @param Operation $operation
+     * @param User                 $data
      * @param array<string, mixed> $uriVariables
      * @param array<string, mixed> $context
-     * @return User
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): User
     {

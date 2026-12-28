@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Service\Project;
 
 use App\Service\Project\ProjectImageStorage;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -15,8 +14,8 @@ final class ProjectImageStorageTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/project_image_storage_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/project_image_storage_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
@@ -43,7 +42,7 @@ final class ProjectImageStorageTest extends TestCase
     {
         $storage = new ProjectImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $storage->store(0, 'bytes');
     }
 
@@ -87,12 +86,12 @@ final class ProjectImageStorageTest extends TestCase
         $storage = new ProjectImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
 
         $orgLogoFilename = '22222222-2222-4222-8222-222222222222.webp';
-        file_put_contents($this->tempDir . '/' . $orgLogoFilename, 'org-logo');
-        mkdir($this->tempDir . '/not-a-number', 0750, true);
-        file_put_contents($this->tempDir . '/not-a-number/' . $orgLogoFilename, 'ignored');
+        file_put_contents($this->tempDir.'/'.$orgLogoFilename, 'org-logo');
+        mkdir($this->tempDir.'/not-a-number', 0o750, true);
+        file_put_contents($this->tempDir.'/not-a-number/'.$orgLogoFilename, 'ignored');
 
         $projectPath = $storage->store(12, 'project-image');
-        file_put_contents($this->tempDir . '/12/ignored.txt', 'ignore me');
+        file_put_contents($this->tempDir.'/12/ignored.txt', 'ignore me');
 
         $listed = $storage->listStoredFiles();
 
@@ -110,7 +109,7 @@ final class ProjectImageStorageTest extends TestCase
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
-            $path = $dir . '/' . $entry;
+            $path = $dir.'/'.$entry;
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {

@@ -13,9 +13,7 @@ use App\Repository\OrganizationMemberRepository;
 use App\Service\Organization\InvitationCodeGenerator;
 use App\State\OrganizationInvitation\OrganizationInvitationPreviewProvider;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\LimiterInterface;
@@ -28,10 +26,10 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
     {
         $user = $this->createUserWithId(20);
         $organization = $this->createOrganizationWithId(7, 'Design Guild');
-        $invitation = (new OrganizationInvitation())
+        $invitation = new OrganizationInvitation()
             ->setOrganization($organization)
             ->setCode('K7M4P9Q2R8W3')
-            ->setExpiresAt(new DateTimeImmutable('2099-12-01T14:00:00+02:00'));
+            ->setExpiresAt(new \DateTimeImmutable('2099-12-01T14:00:00+02:00'));
 
         $inviteRepo = $this->createMock(OrganizationInvitationRepository::class);
         $inviteRepo->expects($this->once())
@@ -69,11 +67,11 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
     {
         $user = $this->createUserWithId(20);
         $organization = $this->createOrganizationWithId(7, 'Design Guild');
-        $invitation = (new OrganizationInvitation())
+        $invitation = new OrganizationInvitation()
             ->setOrganization($organization)
             ->setCode('K7M4P9Q2R8W3')
-            ->setExpiresAt(new DateTimeImmutable('2099-12-01T14:00:00+02:00'));
-        $membership = (new OrganizationMember())
+            ->setExpiresAt(new \DateTimeImmutable('2099-12-01T14:00:00+02:00'));
+        $membership = new OrganizationMember()
             ->setOrganization($organization)
             ->setMember($user)
             ->setIsBlocked(false);
@@ -117,21 +115,21 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
 
         $cases = [
             'expired' => [
-                (new OrganizationInvitation())
+                new OrganizationInvitation()
                     ->setOrganization($organization)
                     ->setCode('EXPIRED00001')
-                    ->setExpiresAt(new DateTimeImmutable('2000-01-01T00:00:00Z')),
+                    ->setExpiresAt(new \DateTimeImmutable('2000-01-01T00:00:00Z')),
                 OrganizationInvitation::ERROR_CODE_EXPIRED,
             ],
             'revoked' => [
-                (new OrganizationInvitation())
+                new OrganizationInvitation()
                     ->setOrganization($organization)
                     ->setCode('REVOKED00001')
                     ->setIsRevoked(true),
                 OrganizationInvitation::ERROR_CODE_REVOKED,
             ],
             'max_uses_reached' => [
-                (new OrganizationInvitation())
+                new OrganizationInvitation()
                     ->setOrganization($organization)
                     ->setCode('MAXUSES00001')
                     ->setMaxUses(2)
@@ -190,8 +188,8 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
 
     private function createUserWithId(int $id): User
     {
-        $user = (new User())->setEmail("user{$id}@example.com");
-        $prop = (new ReflectionClass(User::class))->getProperty('id');
+        $user = new User()->setEmail("user{$id}@example.com");
+        $prop = new \ReflectionClass(User::class)->getProperty('id');
         $prop->setValue($user, $id);
 
         return $user;
@@ -199,8 +197,8 @@ final class OrganizationInvitationPreviewProviderTest extends TestCase
 
     private function createOrganizationWithId(int $id, string $name): Organization
     {
-        $org = (new Organization())->setName($name);
-        $prop = (new ReflectionClass(Organization::class))->getProperty('id');
+        $org = new Organization()->setName($name);
+        $prop = new \ReflectionClass(Organization::class)->getProperty('id');
         $prop->setValue($org, $id);
 
         return $org;

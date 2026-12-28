@@ -27,14 +27,14 @@ class JsonLdFormatter implements FormatterInterface
                 $primaryCode = $code;
             }
 
-            $lines[] = ($propertyPath !== '' ? $propertyPath . ': ' : '') . $message;
+            $lines[] = ($propertyPath !== '' ? $propertyPath.': ' : '').$message;
         }
 
         $description = implode("\n", $lines);
         if ($description === '') {
             $description = 'Validation failed.';
         }
-        $idPath = '/validation_errors/' . ($primaryCode ?? 'unknown');
+        $idPath = '/validation_errors/'.($primaryCode ?? 'unknown');
 
         return [
             '@context' => '/contexts/ConstraintViolation',
@@ -45,7 +45,7 @@ class JsonLdFormatter implements FormatterInterface
             'detail' => $description,
             'description' => $description,
             'type' => $idPath,
-            'title' => 'An error occurred'
+            'title' => 'An error occurred',
         ];
     }
 }

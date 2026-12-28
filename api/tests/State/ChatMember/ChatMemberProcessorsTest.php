@@ -23,12 +23,10 @@ use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use App\State\ChatMember\ChatMemberInviteProcessor;
 use App\State\ChatMember\ChatMemberRemoveProcessor;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
-use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -54,7 +52,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $invitedUser = $this->createUser(8, 'carol@example.com', 'Carol Danvers');
 
         $newChatMember = new ChatMember();
-        (new ReflectionProperty($newChatMember, 'id'))->setValue($newChatMember, 11);
+        new \ReflectionProperty($newChatMember, 'id')->setValue($newChatMember, 11);
         $newChatMember->setChat($chat);
         $newChatMember->setMember($invitedUser);
         $newChatMember->setJoinedAtValue();
@@ -68,6 +66,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
                 if (($criteria['member'] ?? null) === $inviter) {
                     return [$inviterMembership];
                 }
+
                 return [];
             }
         );
@@ -89,8 +88,8 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $entityManager->method('persist')->willReturnCallback(
             static function (object $entity) use (&$persistedEntities): void {
                 if ($entity instanceof Message) {
-                    (new ReflectionProperty($entity, 'id'))->setValue($entity, 501);
-                    $entity->setCreatedAt(new DateTimeImmutable('2026-12-04T12:00:00Z'));
+                    new \ReflectionProperty($entity, 'id')->setValue($entity, 501);
+                    $entity->setCreatedAt(new \DateTimeImmutable('2026-12-04T12:00:00Z'));
                 }
                 $persistedEntities[] = $entity;
             }
@@ -228,8 +227,8 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $entityManager->method('persist')->willReturnCallback(
             static function (object $entity) use (&$persistedMessages): void {
                 if ($entity instanceof Message) {
-                    (new ReflectionProperty($entity, 'id'))->setValue($entity, 601);
-                    $entity->setCreatedAt(new DateTimeImmutable('2026-12-04T12:05:00Z'));
+                    new \ReflectionProperty($entity, 'id')->setValue($entity, 601);
+                    $entity->setCreatedAt(new \DateTimeImmutable('2026-12-04T12:05:00Z'));
                     $persistedMessages[] = $entity;
                 }
             }
@@ -369,11 +368,11 @@ final class ChatMemberProcessorsTest extends KernelTestCase
         $bobMembership = $this->createChatMember(11, $chat, $bob, $this->createRole('MEMBER'));
 
         $message = new Message();
-        (new ReflectionProperty($message, 'id'))->setValue($message, 901);
+        new \ReflectionProperty($message, 'id')->setValue($message, 901);
         $message->setChat($chat);
         $message->setSender($bobMembership);
         $message->setContent('Historical message');
-        $message->setCreatedAt(new DateTimeImmutable('2026-12-04T11:00:00Z'));
+        $message->setCreatedAt(new \DateTimeImmutable('2026-12-04T11:00:00Z'));
 
         // Simulate ChatMember deletion setting sender to null
         $message->setSender(null);
@@ -417,31 +416,31 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $em->persist($creatorRole);
             $em->persist($memberRole);
 
-            $creator = (new User())
+            $creator = new User()
                 ->setEmail('tx-creator@example.com')
                 ->setUsername('TxCreator')
                 ->setPassword('hashed-password');
-            $bob = (new User())
+            $bob = new User()
                 ->setEmail('tx-bob@example.com')
                 ->setUsername('Bob Builder')
                 ->setPassword('hashed-password');
             $em->persist($creator);
             $em->persist($bob);
 
-            $org = (new Organization())->setName('Tx Org');
+            $org = new Organization()->setName('Tx Org');
             $em->persist($org);
 
-            $chat = (new Chat())
+            $chat = new Chat()
                 ->setName('Tx Group Chat')
                 ->setType(Chat::TYPE_GROUP)
                 ->setOrganization($org);
             $em->persist($chat);
 
-            $creatorMembership = (new ChatMember())
+            $creatorMembership = new ChatMember()
                 ->setChat($chat)
                 ->setMember($creator)
                 ->setRole($creatorRole);
-            $bobMembership = (new ChatMember())
+            $bobMembership = new ChatMember()
                 ->setChat($chat)
                 ->setMember($bob)
                 ->setRole($memberRole);
@@ -450,7 +449,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
             $em->persist($creatorMembership);
             $em->persist($bobMembership);
 
-            $legacyMessage = (new Message())
+            $legacyMessage = new Message()
                 ->setChat($chat)
                 ->setSender($bobMembership)
                 ->setSenderUser(null)
@@ -511,7 +510,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
     private function createOrganization(int $id): Organization
     {
         $org = new Organization();
-        (new ReflectionProperty($org, 'id'))->setValue($org, $id);
+        new \ReflectionProperty($org, 'id')->setValue($org, $id);
         $org->setName('Org');
 
         return $org;
@@ -520,7 +519,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
     private function createChat(int $id, string $type, Organization $org): Chat
     {
         $chat = new Chat();
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, $id);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, $id);
         $chat->setName('Chat');
         $chat->setType($type);
         $chat->setOrganization($org);
@@ -531,7 +530,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
     private function createUser(int $id, string $email, string $username): User
     {
         $user = new User();
-        (new ReflectionProperty($user, 'id'))->setValue($user, $id);
+        new \ReflectionProperty($user, 'id')->setValue($user, $id);
         $user->setEmail($email);
         $user->setUsername($username);
 
@@ -541,7 +540,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
     private function createRole(string $value): ChatRole
     {
         $role = new ChatRole();
-        (new ReflectionProperty($role, 'id'))->setValue($role, match ($value) {
+        new \ReflectionProperty($role, 'id')->setValue($role, match ($value) {
             'CREATOR' => 1,
             'ADMIN' => 2,
             'MODERATOR' => 3,
@@ -555,7 +554,7 @@ final class ChatMemberProcessorsTest extends KernelTestCase
     private function createChatMember(int $id, Chat $chat, User $user, ChatRole $role): ChatMember
     {
         $cm = new ChatMember();
-        (new ReflectionProperty($cm, 'id'))->setValue($cm, $id);
+        new \ReflectionProperty($cm, 'id')->setValue($cm, $id);
         $cm->setChat($chat);
         $cm->setMember($user);
         $cm->setRole($role);

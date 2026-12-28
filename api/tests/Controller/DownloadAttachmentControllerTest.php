@@ -23,8 +23,8 @@ final class DownloadAttachmentControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempProjectDir = sys_get_temp_dir() . '/projectcollab-attachment-download-' . uniqid('', true);
-        mkdir($this->tempProjectDir . '/var/storage/attachments', 0750, true);
+        $this->tempProjectDir = sys_get_temp_dir().'/projectcollab-attachment-download-'.uniqid('', true);
+        mkdir($this->tempProjectDir.'/var/storage/attachments', 0o750, true);
     }
 
     protected function tearDown(): void
@@ -47,7 +47,7 @@ final class DownloadAttachmentControllerTest extends TestCase
     public function testDeniesDownloadWithoutIssueViewPermission(): void
     {
         $issue = new Issue();
-        $attachment = (new Attachment())
+        $attachment = new Attachment()
             ->setPath('secret-report.pdf')
             ->setType('application/pdf')
             ->setIssue($issue);
@@ -70,8 +70,8 @@ final class DownloadAttachmentControllerTest extends TestCase
 
     public function testReturnsNotFoundForArchivedIssueWhenNotAdmin(): void
     {
-        $issue = (new Issue())->setIsArchived(true);
-        $attachment = (new Attachment())
+        $issue = new Issue()->setIsArchived(true);
+        $attachment = new Attachment()
             ->setPath('secret-report.pdf')
             ->setType('application/pdf')
             ->setIssue($issue);
@@ -95,10 +95,10 @@ final class DownloadAttachmentControllerTest extends TestCase
     public function testReturnsBinaryFileResponseWithSecurityHeadersForAuthorizedUser(): void
     {
         $filename = 'spec-123.txt';
-        file_put_contents($this->tempProjectDir . '/var/storage/attachments/' . $filename, 'private content');
+        file_put_contents($this->tempProjectDir.'/var/storage/attachments/'.$filename, 'private content');
 
         $issue = new Issue();
-        $attachment = (new Attachment())
+        $attachment = new Attachment()
             ->setPath($filename)
             ->setType('text/plain')
             ->setIssue($issue);
@@ -151,7 +151,7 @@ final class DownloadAttachmentControllerTest extends TestCase
             if ($item === '.' || $item === '..') {
                 continue;
             }
-            $path = $dir . '/' . $item;
+            $path = $dir.'/'.$item;
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {

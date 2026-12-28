@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 #[Route('/core-api')]
 class AuthController extends AbstractController
@@ -56,7 +55,7 @@ class AuthController extends AbstractController
             return new RedirectResponse(
                 $this->redirectUrlResolver->buildFrontendErrorUrl($exception->getErrorCode(), $origin, $redirectUrl),
             );
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->error('Unexpected error while initiating OAuth authorization', [
                 'provider' => $provider,
                 'message' => $exception->getMessage(),

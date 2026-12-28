@@ -24,7 +24,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -38,7 +37,7 @@ final class ChatCreateProcessorTest extends TestCase
         $orgB = $this->createOrganization(2);
         $foreignProject = $this->createProject(10, $orgB);
 
-        $chat = (new Chat())
+        $chat = new Chat()
             ->setName('Cross-org chat')
             ->setType(Chat::TYPE_GROUP)
             ->setOrganization($orgA)
@@ -56,9 +55,9 @@ final class ChatCreateProcessorTest extends TestCase
         $orgA = $this->createOrganization(1);
         $orgB = $this->createOrganization(2);
         $foreignProject = $this->createProject(10, $orgB);
-        $foreignIssue = (new Issue())->setTitle('Foreign')->setProject($foreignProject);
+        $foreignIssue = new Issue()->setTitle('Foreign')->setProject($foreignProject);
 
-        $chat = (new Chat())
+        $chat = new Chat()
             ->setName('Cross-org issue chat')
             ->setType(Chat::TYPE_GROUP)
             ->setOrganization($orgA)
@@ -76,9 +75,9 @@ final class ChatCreateProcessorTest extends TestCase
         $orgA = $this->createOrganization(1);
         $orgB = $this->createOrganization(2);
         $foreignProject = $this->createProject(10, $orgB);
-        $foreignSprint = (new Sprint())->setName('Sprint B')->setProject($foreignProject);
+        $foreignSprint = new Sprint()->setName('Sprint B')->setProject($foreignProject);
 
-        $chat = (new Chat())
+        $chat = new Chat()
             ->setName('Cross-org sprint chat')
             ->setType(Chat::TYPE_GROUP)
             ->setOrganization($orgA)
@@ -93,10 +92,10 @@ final class ChatCreateProcessorTest extends TestCase
 
     private function createProcessor(Organization $org): ChatCreateProcessor
     {
-        $user = (new User())->setEmail('member@example.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 5);
+        $user = new User()->setEmail('member@example.com');
+        new \ReflectionProperty($user, 'id')->setValue($user, 5);
 
-        $orgMember = (new OrganizationMember())
+        $orgMember = new OrganizationMember()
             ->setOrganization($org)
             ->setMember($user)
             ->setIsBlocked(false);
@@ -132,16 +131,16 @@ final class ChatCreateProcessorTest extends TestCase
 
     private function createOrganization(int $id): Organization
     {
-        $org = (new Organization())->setName("Org $id");
-        (new ReflectionProperty($org, 'id'))->setValue($org, $id);
+        $org = new Organization()->setName("Org $id");
+        new \ReflectionProperty($org, 'id')->setValue($org, $id);
 
         return $org;
     }
 
     private function createProject(int $id, Organization $org): Project
     {
-        $project = (new Project())->setName("Proj $id")->setOrganization($org);
-        (new ReflectionProperty($project, 'id'))->setValue($project, $id);
+        $project = new Project()->setName("Proj $id")->setOrganization($org);
+        new \ReflectionProperty($project, 'id')->setValue($project, $id);
 
         return $project;
     }

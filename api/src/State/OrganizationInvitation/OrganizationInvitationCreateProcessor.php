@@ -14,7 +14,6 @@ use App\Repository\OrganizationRepository;
 use App\Service\Organization\InvitationCodeGenerator;
 use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -27,11 +26,11 @@ final readonly class OrganizationInvitationCreateProcessor implements ProcessorI
     private const int MAX_CODE_GENERATION_ATTEMPTS = 10;
 
     public function __construct(
-        private EntityManagerInterface           $entityManager,
-        private OrganizationRepository           $organizationRepository,
+        private EntityManagerInterface $entityManager,
+        private OrganizationRepository $organizationRepository,
         private OrganizationInvitationRepository $invitationRepository,
-        private InvitationCodeGenerator          $codeGenerator,
-        private Security                         $security,
+        private InvitationCodeGenerator $codeGenerator,
+        private Security $security,
     ) {
     }
 
@@ -64,7 +63,7 @@ final readonly class OrganizationInvitationCreateProcessor implements ProcessorI
             ? $now->modify(sprintf('+%d hours', $data->expiresInHours))
             : null;
 
-        $invitation = (new OrganizationInvitation())
+        $invitation = new OrganizationInvitation()
             ->setOrganization($organization)
             ->setCode($code)
             ->setCreatedBy($user)
@@ -89,6 +88,6 @@ final readonly class OrganizationInvitationCreateProcessor implements ProcessorI
             }
         }
 
-        throw new RuntimeException('Unable to generate a unique organization invitation code.');
+        throw new \RuntimeException('Unable to generate a unique organization invitation code.');
     }
 }

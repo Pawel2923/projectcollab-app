@@ -15,8 +15,6 @@ use App\State\Sprint\SprintDeleteProcessor;
 use App\State\Sprint\SprintProcessor;
 use App\State\Sprint\SprintUpdateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -58,7 +56,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Delete(
             security: "is_granted('SPRINT_DELETE', object)",
             processor: SprintDeleteProcessor::class
-        )
+        ),
     ]
 )]
 class Sprint
@@ -81,17 +79,17 @@ class Sprint
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['sprint:read'])]
-    private ?DateTimeImmutable $createdAt = null;
+    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['sprint:read'])]
-    private ?DateTimeImmutable $updatedAt = null;
+    private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['sprint:read', 'sprint:create', 'sprint:update'])]
     #[Assert\NotBlank(message: 'Start date is required', groups: ['sprint:create'])]
     #[Assert\GreaterThanOrEqual('now', message: 'Start date cannot be in the past', groups: ['sprint:create'])]
-    private ?DateTimeImmutable $startDate = null;
+    private ?\DateTimeImmutable $startDate = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['sprint:read', 'sprint:create', 'sprint:update'])]
@@ -104,7 +102,7 @@ class Sprint
         ],
         groups: ['sprint:update'],
     )]
-    private ?DateTimeImmutable $endDate = null;
+    private ?\DateTimeImmutable $endDate = null;
 
     #[ORM\Column(type: 'string', enumType: SprintStatusEnum::class)]
     #[Groups(['sprint:read', 'sprint:create', 'sprint:update'])]
@@ -164,7 +162,7 @@ class Sprint
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
@@ -177,36 +175,36 @@ class Sprint
         }
     }
 
-    public function getUpdatedAt(): ?DateTimeImmutable
+    public function getUpdatedAt(): ?\DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
+    public function setUpdatedAt(?\DateTimeInterface $updatedAt): static
     {
         $this->updatedAt = UtcDateTime::nullable($updatedAt);
 
         return $this;
     }
 
-    public function getStartDate(): ?DateTimeImmutable
+    public function getStartDate(): ?\DateTimeImmutable
     {
         return $this->startDate;
     }
 
-    public function setStartDate(?DateTimeInterface $startDate): static
+    public function setStartDate(?\DateTimeInterface $startDate): static
     {
         $this->startDate = UtcDateTime::nullable($startDate);
 
         return $this;
     }
 
-    public function getEndDate(): ?DateTimeImmutable
+    public function getEndDate(): ?\DateTimeImmutable
     {
         return $this->endDate;
     }
 
-    public function setEndDate(?DateTimeInterface $endDate): static
+    public function setEndDate(?\DateTimeInterface $endDate): static
     {
         $this->endDate = UtcDateTime::nullable($endDate);
 

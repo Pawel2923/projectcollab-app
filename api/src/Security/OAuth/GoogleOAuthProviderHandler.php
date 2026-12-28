@@ -8,7 +8,6 @@ use App\Security\ProviderService;
 use League\OAuth2\Client\Token\AccessToken;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Throwable;
 
 final readonly class GoogleOAuthProviderHandler implements OAuthProviderHandlerInterface
 {
@@ -92,8 +91,8 @@ final readonly class GoogleOAuthProviderHandler implements OAuthProviderHandlerI
             );
         } catch (OAuthException $exception) {
             throw $exception;
-        } catch (Throwable $exception) {
-            throw OAuthException::callbackFailed('Google OAuth code exchange failed: ' . $exception->getMessage(), $exception);
+        } catch (\Throwable $exception) {
+            throw OAuthException::callbackFailed('Google OAuth code exchange failed: '.$exception->getMessage(), $exception);
         }
     }
 

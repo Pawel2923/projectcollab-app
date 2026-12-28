@@ -42,7 +42,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
         new Patch(
             denormalizationContext: ['groups' => ['tag:update']],
             security: "object.getProject() !== null && is_granted('PROJECT_EDIT', object.getProject())"
-        )
+        ),
     ],
     normalizationContext: ['groups' => ['tag:read']],
     processor: TagProcessor::class

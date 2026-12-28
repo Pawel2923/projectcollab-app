@@ -137,7 +137,8 @@ final readonly class MercureRecipientResolver implements MercureRecipientResolve
 
     /**
      * @param list<array<string, mixed>> $rows
-     * @param list<int> $extraUserIds
+     * @param list<int>                  $extraUserIds
+     *
      * @return list<int>
      */
     private function mergeScalarIds(array $rows, array $extraUserIds): array
@@ -154,6 +155,7 @@ final readonly class MercureRecipientResolver implements MercureRecipientResolve
 
     /**
      * @param list<int> $userIds
+     *
      * @return list<int>
      */
     private function normalizeUserIds(array $userIds): array

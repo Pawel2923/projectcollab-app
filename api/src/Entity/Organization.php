@@ -45,7 +45,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             denormalizationContext: ['groups' => ['organization:update']],
             security: "is_granted('ORGANIZATION_ADMIN', object)",
             processor: OrganizationUpdateProcessor::class
-        )
+        ),
     ]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]

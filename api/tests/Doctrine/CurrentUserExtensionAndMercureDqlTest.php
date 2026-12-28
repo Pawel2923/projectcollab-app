@@ -19,7 +19,6 @@ use App\Repository\ProjectMemberRepository;
 use App\Service\Mercure\MercureRecipientResolver;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
-use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -33,8 +32,8 @@ final class CurrentUserExtensionAndMercureDqlTest extends KernelTestCase
         /** @var EntityManagerInterface $em */
         $em = self::getContainer()->get(EntityManagerInterface::class);
 
-        $user = (new User())->setEmail('dql@example.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 1);
+        $user = new User()->setEmail('dql@example.com');
+        new \ReflectionProperty($user, 'id')->setValue($user, 1);
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(false);
@@ -67,14 +66,14 @@ final class CurrentUserExtensionAndMercureDqlTest extends KernelTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $resolver = new MercureRecipientResolver($em);
 
-        $org = (new Organization())->setName('Nonexistent');
-        (new ReflectionProperty($org, 'id'))->setValue($org, 999999);
+        $org = new Organization()->setName('Nonexistent');
+        new \ReflectionProperty($org, 'id')->setValue($org, 999999);
 
-        $project = (new Project())->setName('Nonexistent')->setOrganization($org);
-        (new ReflectionProperty($project, 'id'))->setValue($project, 999999);
+        $project = new Project()->setName('Nonexistent')->setOrganization($org);
+        new \ReflectionProperty($project, 'id')->setValue($project, 999999);
 
-        $chat = (new Chat())->setName('Nonexistent')->setOrganization($org);
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, 999999);
+        $chat = new Chat()->setName('Nonexistent')->setOrganization($org);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, 999999);
 
         self::assertSame([42], $resolver->resolveOrganizationRecipientIds($org, [42]));
         self::assertSame([42], $resolver->resolveProjectRecipientIds($project, [42]));

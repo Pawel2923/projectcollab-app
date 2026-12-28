@@ -34,7 +34,7 @@ final class AuthFirewallStaleJwtTest extends WebTestCase
         string $plainPassword,
         bool $isVerified = true,
     ): User {
-        $user = (new User())
+        $user = new User()
             ->setEmail($email)
             ->setUsername('TestUser')
             ->setRoles(['ROLE_USER'])
@@ -73,7 +73,7 @@ final class AuthFirewallStaleJwtTest extends WebTestCase
 
     private function mintStaleJwtForDeletedEmail(JWTTokenManagerInterface $jwtManager, string $staleEmail): string
     {
-        $ghostUser = (new User())
+        $ghostUser = new User()
             ->setEmail($staleEmail)
             ->setRoles(['ROLE_USER']);
 
@@ -111,7 +111,7 @@ final class AuthFirewallStaleJwtTest extends WebTestCase
             $staleJwt = $this->mintStaleJwtForDeletedEmail($jwtManager, $staleEmail);
 
             // Create a dead refresh token cookie to ensure password login mints a fresh one instead of reusing it.
-            $staleRefreshCookieValue = 'stale-revoked-refresh-' . $suffix;
+            $staleRefreshCookieValue = 'stale-revoked-refresh-'.$suffix;
 
             // 1. Protected endpoint MUST reject the stale JWT cookie with 401.
             $client->getCookieJar()->set(new BrowserKitCookie('token', $staleJwt, null, '/', 'localhost', true, true));
@@ -130,7 +130,7 @@ final class AuthFirewallStaleJwtTest extends WebTestCase
             self::assertIsString($signedQuery);
 
             $client->getCookieJar()->set(new BrowserKitCookie('token', $staleJwt, null, '/', 'localhost', true, true));
-            $client->request('POST', '/core-api/verify-email?' . $signedQuery);
+            $client->request('POST', '/core-api/verify-email?'.$signedQuery);
             self::assertSame(Response::HTTP_OK, $client->getResponse()->getStatusCode());
 
             $verifyPayload = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
@@ -278,7 +278,7 @@ final class AuthFirewallStaleJwtTest extends WebTestCase
             $signedQuery = parse_url($signatureComponents->getSignedUrl(), \PHP_URL_QUERY);
             self::assertIsString($signedQuery);
 
-            $client->request('POST', '/core-api/verify-email?' . $signedQuery);
+            $client->request('POST', '/core-api/verify-email?'.$signedQuery);
             self::assertSame(Response::HTTP_OK, $client->getResponse()->getStatusCode());
             $verifyPayload = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
             self::assertSame('EMAIL_VERIFIED', $verifyPayload['code'] ?? null);

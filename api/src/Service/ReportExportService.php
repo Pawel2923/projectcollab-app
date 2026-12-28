@@ -322,12 +322,12 @@ class ReportExportService
 
         $firstChar = $value[0];
         if (in_array($firstChar, ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $value;
+            return "'".$value;
         }
 
         $trimmedLeft = ltrim($value, " \n");
         if ($trimmedLeft !== '' && in_array($trimmedLeft[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $value;
+            return "'".$value;
         }
 
         return $value;

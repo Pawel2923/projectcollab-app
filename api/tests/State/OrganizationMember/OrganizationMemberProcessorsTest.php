@@ -20,7 +20,6 @@ use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -168,7 +167,7 @@ final class OrganizationMemberProcessorsTest extends TestCase
     private function createOrganization(int $id): Organization
     {
         $org = new Organization();
-        (new ReflectionProperty($org, 'id'))->setValue($org, $id);
+        new \ReflectionProperty($org, 'id')->setValue($org, $id);
 
         return $org;
     }
@@ -176,7 +175,7 @@ final class OrganizationMemberProcessorsTest extends TestCase
     private function createUser(int $id, string $email): User
     {
         $user = new User();
-        (new ReflectionProperty($user, 'id'))->setValue($user, $id);
+        new \ReflectionProperty($user, 'id')->setValue($user, $id);
         $user->setEmail($email);
 
         return $user;
@@ -193,7 +192,7 @@ final class OrganizationMemberProcessorsTest extends TestCase
     private function createOrgMember(int $id, Organization $org, User $user, OrganizationRole $role): OrganizationMember
     {
         $membership = new OrganizationMember();
-        (new ReflectionProperty($membership, 'id'))->setValue($membership, $id);
+        new \ReflectionProperty($membership, 'id')->setValue($membership, $id);
         $membership->setOrganization($org);
         $membership->setMember($user);
         $membership->setRole($role);

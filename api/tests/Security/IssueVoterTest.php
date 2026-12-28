@@ -22,9 +22,7 @@ use App\Security\Voter\IssueVoter;
 use App\Service\RoleCacheService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
@@ -37,8 +35,8 @@ final class IssueVoterTest extends TestCase
         foreach (['ADMIN', 'CREATOR'] as $orgRoleValue) {
             $user = $this->createUser(10, 'orgadmin@example.com');
             $organization = $this->createOrganization(1);
-            $orgRole = (new OrganizationRole())->setValue($orgRoleValue);
-            $orgMember = (new OrganizationMember())
+            $orgRole = new OrganizationRole()->setValue($orgRoleValue);
+            $orgMember = new OrganizationMember()
                 ->setMember($user)
                 ->setOrganization($organization)
                 ->setRole($orgRole)
@@ -64,10 +62,10 @@ final class IssueVoterTest extends TestCase
         $voter = $this->createVoter();
         $user = $this->createUser(11, 'blocked@example.com');
         $organization = $this->createOrganization(1);
-        $orgMember = (new OrganizationMember())
+        $orgMember = new OrganizationMember()
             ->setMember($user)
             ->setOrganization($organization)
-            ->setRole((new OrganizationRole())->setValue('ADMIN'))
+            ->setRole(new OrganizationRole()->setValue('ADMIN'))
             ->setIsBlocked(true);
         $organization->addOrganizationMember($orgMember);
 
@@ -93,10 +91,10 @@ final class IssueVoterTest extends TestCase
         foreach (array_merge($editAllowed, $editDenied) as $index => $roleValue) {
             $user = $this->createUser(20 + $index, sprintf('user%d@example.com', $index));
             $project = $this->createProject(50 + $index, $organization);
-            $member = (new ProjectMember())
+            $member = new ProjectMember()
                 ->setMember($user)
                 ->setProject($project)
-                ->setRole((new ProjectRole())->setValue($roleValue))
+                ->setRole(new ProjectRole()->setValue($roleValue))
                 ->setIsBlocked(false);
             $project->addProjectMember($member);
             $issue = $this->createIssue(200 + $index, $project);
@@ -149,40 +147,45 @@ final class IssueVoterTest extends TestCase
     {
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn($user);
+
         return $token;
     }
 
     private function createUser(int $id, string $email): User
     {
-        $user = (new User())->setEmail($email);
+        $user = new User()->setEmail($email);
         $this->setEntityId($user, $id);
+
         return $user;
     }
 
     private function createOrganization(int $id): Organization
     {
-        $org = (new Organization())->setName('Org');
+        $org = new Organization()->setName('Org');
         $this->setEntityId($org, $id);
+
         return $org;
     }
 
     private function createProject(int $id, Organization $organization): Project
     {
-        $project = (new Project())->setName('Proj')->setOrganization($organization);
+        $project = new Project()->setName('Proj')->setOrganization($organization);
         $this->setEntityId($project, $id);
+
         return $project;
     }
 
     private function createIssue(int $id, Project $project): Issue
     {
-        $issue = (new Issue())->setTitle('Test')->setProject($project);
+        $issue = new Issue()->setTitle('Test')->setProject($project);
         $this->setEntityId($issue, $id);
+
         return $issue;
     }
 
     private function setEntityId(object $entity, int $id): void
     {
-        $ref = new ReflectionProperty($entity, 'id');
+        $ref = new \ReflectionProperty($entity, 'id');
         $ref->setValue($entity, $id);
     }
 }

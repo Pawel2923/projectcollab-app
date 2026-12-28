@@ -71,10 +71,10 @@ final class CleanupOrphanedOrganizationImagesCommand extends Command
                 continue;
             }
 
-            $orphanCount++;
+            ++$orphanCount;
             if (!$dryRun) {
                 $this->imageStorage->deleteNonBlocking($file['filename']);
-                $deletedCount++;
+                ++$deletedCount;
             }
         }
 

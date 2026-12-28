@@ -14,14 +14,14 @@ final class OrganizationImageStorageTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/org_image_storage_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/org_image_storage_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            $files = glob($this->tempDir . '/*') ?: [];
+            $files = glob($this->tempDir.'/*') ?: [];
             foreach ($files as $file) {
                 @unlink($file);
             }
@@ -84,7 +84,7 @@ final class OrganizationImageStorageTest extends TestCase
         $storage = new OrganizationImageStorage($this->tempDir, $logger);
 
         $filename = $storage->store('managed');
-        file_put_contents($this->tempDir . '/ignored.txt', 'ignore me');
+        file_put_contents($this->tempDir.'/ignored.txt', 'ignore me');
 
         $listed = $storage->listStoredFiles();
 

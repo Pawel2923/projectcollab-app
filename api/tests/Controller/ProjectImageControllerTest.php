@@ -17,7 +17,6 @@ use App\Service\Project\ProjectImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,8 +34,8 @@ final class ProjectImageControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/project_image_ctrl_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/project_image_ctrl_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
@@ -67,7 +66,7 @@ final class ProjectImageControllerTest extends TestCase
         $payload = json_decode((string) $response->getContent(), true);
         self::assertSame(25, $payload['id']);
         self::assertNotNull($payload['imageVersion']);
-        self::assertSame('/core-api/projects/25/image?v=' . $payload['imageVersion'], $payload['imageUrl']);
+        self::assertSame('/core-api/projects/25/image?v='.$payload['imageVersion'], $payload['imageUrl']);
         self::assertStringStartsWith('12/', (string) $project->getImagePath());
 
         self::assertCount(1, $persisted);
@@ -225,8 +224,9 @@ final class ProjectImageControllerTest extends TestCase
     private function makeUser(int $id): User
     {
         $user = new User();
-        $ref = new ReflectionProperty(User::class, 'id');
+        $ref = new \ReflectionProperty(User::class, 'id');
         $ref->setValue($user, $id);
+
         return $user;
     }
 
@@ -234,14 +234,15 @@ final class ProjectImageControllerTest extends TestCase
     {
         $org = new Organization();
         $org->setName('Acme');
-        $orgRef = new ReflectionProperty(Organization::class, 'id');
+        $orgRef = new \ReflectionProperty(Organization::class, 'id');
         $orgRef->setValue($org, $orgId);
 
         $project = new Project();
         $project->setName('Web Platform');
         $project->setOrganization($org);
-        $projectRef = new ReflectionProperty(Project::class, 'id');
+        $projectRef = new \ReflectionProperty(Project::class, 'id');
         $projectRef->setValue($project, $projectId);
+
         return $project;
     }
 
@@ -249,7 +250,7 @@ final class ProjectImageControllerTest extends TestCase
     {
         $img = imagecreatetruecolor(100, 100);
         self::assertInstanceOf(\GdImage::class, $img);
-        $path = $this->tempDir . '/upload_' . bin2hex(random_bytes(4)) . '.png';
+        $path = $this->tempDir.'/upload_'.bin2hex(random_bytes(4)).'.png';
         imagepng($img, $path);
 
         return new UploadedFile($path, 'logo.png', 'image/png', null, true);
@@ -265,7 +266,7 @@ final class ProjectImageControllerTest extends TestCase
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
-            $path = $dir . '/' . $entry;
+            $path = $dir.'/'.$entry;
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {

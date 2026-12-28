@@ -30,23 +30,21 @@ use Symfony\Bundle\SecurityBundle\Security;
 final readonly class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
     public function __construct(
-        private Security         $security,
+        private Security $security,
         private RoleCacheService $roleCacheService,
-    )
-    {
+    ) {
     }
 
     /**
      * @throws InvalidArgumentException
      */
     public function applyToCollection(
-        QueryBuilder                $queryBuilder,
+        QueryBuilder $queryBuilder,
         QueryNameGeneratorInterface $queryNameGenerator,
-        string                      $resourceClass,
-        ?Operation                  $operation = null,
-        array                       $context = []
-    ): void
-    {
+        string $resourceClass,
+        ?Operation $operation = null,
+        array $context = []
+    ): void {
         $this->addWhere($queryBuilder, $resourceClass);
     }
 
@@ -54,13 +52,13 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
      * @throws InvalidArgumentException
      */
     public function applyToItem(
-        QueryBuilder                $queryBuilder,
+        QueryBuilder $queryBuilder,
         QueryNameGeneratorInterface $queryNameGenerator,
-        string                      $resourceClass, array $identifiers,
-        ?Operation                  $operation = null,
-        array                       $context = []
-    ): void
-    {
+        string $resourceClass,
+        array $identifiers,
+        ?Operation $operation = null,
+        array $context = []
+    ): void {
         $this->addWhere($queryBuilder, $resourceClass);
     }
 
@@ -192,6 +190,7 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
 
     /**
      * @return list<int>
+     *
      * @throws InvalidArgumentException
      */
     private function getAccessibleOrganizationIds(int $userId): array
@@ -202,7 +201,7 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
         return array_values(
             array_map(
                 'intval',
-                array_keys(array_filter($organizationMemberships, static fn(array $m): bool => !$m['isBlocked']))
+                array_keys(array_filter($organizationMemberships, static fn (array $m): bool => !$m['isBlocked']))
             )
         );
     }

@@ -28,8 +28,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionClass;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -49,7 +47,7 @@ final class AuthAndApiHardeningTest extends TestCase
 {
     public function testUserOperationsIsolateCreateAndUpdateGroupsAndEnforcePasswordLength(): void
     {
-        $reflection = new ReflectionClass(User::class);
+        $reflection = new \ReflectionClass(User::class);
         $resource = $reflection->getAttributes(ApiResource::class)[0]->newInstance();
         $operations = $resource->getOperations() ?? [];
 
@@ -64,14 +62,14 @@ final class AuthAndApiHardeningTest extends TestCase
         }
 
         // Email must not be writable via user:update (must go through AccountController::updateProfile)
-        $emailGroups = (new ReflectionProperty(User::class, 'email'))
+        $emailGroups = new \ReflectionProperty(User::class, 'email')
             ->getAttributes(Groups::class)[0]
             ->newInstance()
             ->groups;
         self::assertNotContains('user:update', $emailGroups);
 
         // plainPassword must enforce min: 8, max: 4096 in both create and update groups
-        $plainPasswordProp = new ReflectionProperty(User::class, 'plainPassword');
+        $plainPasswordProp = new \ReflectionProperty(User::class, 'plainPassword');
         $lengthAttrs = $plainPasswordProp->getAttributes(Length::class);
         self::assertCount(1, $lengthAttrs);
         /** @var Length $length */
@@ -82,7 +80,7 @@ final class AuthAndApiHardeningTest extends TestCase
         self::assertContains('user:update', $length->groups);
 
         // ResetPasswordInput must also enforce min: 8, max: 4096
-        $resetLengthAttrs = (new ReflectionProperty(ResetPasswordInput::class, 'plainPassword'))
+        $resetLengthAttrs = new \ReflectionProperty(ResetPasswordInput::class, 'plainPassword')
             ->getAttributes(Length::class);
         self::assertCount(1, $resetLengthAttrs);
         /** @var Length $resetLength */
@@ -93,7 +91,7 @@ final class AuthAndApiHardeningTest extends TestCase
 
     public function testMessageCollectionDisablesClientPaginationOverride(): void
     {
-        $resource = (new ReflectionClass(Message::class))->getAttributes(ApiResource::class)[0]->newInstance();
+        $resource = new \ReflectionClass(Message::class)->getAttributes(ApiResource::class)[0]->newInstance();
         $operations = $resource->getOperations() ?? [];
 
         $foundCollection = false;
@@ -108,7 +106,7 @@ final class AuthAndApiHardeningTest extends TestCase
 
     public function testResetPasswordProcessorRevokesAllRefreshTokensAndMarksHasPassword(): void
     {
-        $user = (new User())
+        $user = new User()
             ->setEmail('alice@example.com')
             ->setHasPassword(false);
 
@@ -166,7 +164,7 @@ final class AuthAndApiHardeningTest extends TestCase
 
     public function testResetPasswordEmailProcessorNormalizesEmailAndSuppressesTooManyPasswordRequestsException(): void
     {
-        $user = (new User())->setEmail('alice@example.com');
+        $user = new User()->setEmail('alice@example.com');
 
         $userRepo = $this->createMock(UserRepository::class);
         $userRepo->expects(self::once())
@@ -196,7 +194,7 @@ final class AuthAndApiHardeningTest extends TestCase
 
     public function testUserPasswordProcessorRequiresCurrentPasswordAndRevokesRefreshTokens(): void
     {
-        $user = (new User())
+        $user = new User()
             ->setEmail('alice@example.com')
             ->setHasPassword(true)
             ->setPlainPassword('NewPassword!123')
@@ -228,7 +226,7 @@ final class AuthAndApiHardeningTest extends TestCase
 
     public function testUserPasswordProcessorAllowsOAuthOnlyUserAndRevokesTokensOnPasswordSet(): void
     {
-        $user = (new User())
+        $user = new User()
             ->setEmail('oauth@example.com')
             ->setHasPassword(false)
             ->setPlainPassword('BrandNewPassword!123');

@@ -19,7 +19,7 @@ final class ScheduleTest extends TestCase
         $cache = $this->createStub(CacheInterface::class);
         $lockFactory = new LockFactory(new InMemoryStore());
 
-        $schedule = (new Schedule($cache, $lockFactory))->getSchedule();
+        $schedule = new Schedule($cache, $lockFactory)->getSchedule();
         $recurringMessages = $schedule->getRecurringMessages();
 
         self::assertCount(4, $recurringMessages);

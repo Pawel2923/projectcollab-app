@@ -47,22 +47,22 @@ final class ChatParticipantsHydrationTest extends KernelTestCase
         $connection->beginTransaction();
 
         try {
-            $creatorRole = (new ChatRole())->setValue('CREATOR');
-            $memberRole = (new ChatRole())->setValue('MEMBER');
+            $creatorRole = new ChatRole()->setValue('CREATOR');
+            $memberRole = new ChatRole()->setValue('MEMBER');
             $em->persist($creatorRole);
             $em->persist($memberRole);
 
-            $alice = (new User())
+            $alice = new User()
                 ->setEmail('hydration-alice@example.com')
                 ->setUsername('Alice')
                 ->setRoles(['ROLE_USER'])
                 ->setPassword('hashed-password');
-            $bob = (new User())
+            $bob = new User()
                 ->setEmail('hydration-bob@example.com')
                 ->setUsername('Bob')
                 ->setRoles(['ROLE_USER'])
                 ->setPassword('hashed-password');
-            $carol = (new User())
+            $carol = new User()
                 ->setEmail('hydration-carol@example.com')
                 ->setUsername('Carol')
                 ->setRoles(['ROLE_USER'])
@@ -71,21 +71,21 @@ final class ChatParticipantsHydrationTest extends KernelTestCase
             $em->persist($bob);
             $em->persist($carol);
 
-            $org = (new Organization())->setName('Hydration Test Org');
+            $org = new Organization()->setName('Hydration Test Org');
             $em->persist($org);
 
             // Group chat with Alice (CREATOR) and Bob (MEMBER)
-            $sharedGroupChat = (new Chat())
+            $sharedGroupChat = new Chat()
                 ->setName('Shared Group')
                 ->setType(Chat::TYPE_GROUP)
                 ->setOrganization($org);
             $em->persist($sharedGroupChat);
 
-            $aliceMembership = (new ChatMember())
+            $aliceMembership = new ChatMember()
                 ->setChat($sharedGroupChat)
                 ->setMember($alice)
                 ->setRole($creatorRole);
-            $bobMembership = (new ChatMember())
+            $bobMembership = new ChatMember()
                 ->setChat($sharedGroupChat)
                 ->setMember($bob)
                 ->setRole($memberRole);
@@ -95,17 +95,17 @@ final class ChatParticipantsHydrationTest extends KernelTestCase
             $em->persist($bobMembership);
 
             // Private group chat between Bob and Carol (Alice is NOT a member)
-            $otherGroupChat = (new Chat())
+            $otherGroupChat = new Chat()
                 ->setName('Private Bob Carol')
                 ->setType(Chat::TYPE_GROUP)
                 ->setOrganization($org);
             $em->persist($otherGroupChat);
 
-            $bobOtherMembership = (new ChatMember())
+            $bobOtherMembership = new ChatMember()
                 ->setChat($otherGroupChat)
                 ->setMember($bob)
                 ->setRole($creatorRole);
-            $carolOtherMembership = (new ChatMember())
+            $carolOtherMembership = new ChatMember()
                 ->setChat($otherGroupChat)
                 ->setMember($carol)
                 ->setRole($memberRole);

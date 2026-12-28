@@ -41,7 +41,6 @@ use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\UnitOfWork;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
@@ -86,39 +85,39 @@ final class TenantIsolationRegressionTest extends TestCase
 
     public function testOrganizationBlockedUserIsDeniedAcrossProjectIssueSprintCommentAndChatVoters(): void
     {
-        $user = (new User())->setEmail('blocked@example.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 77);
+        $user = new User()->setEmail('blocked@example.com');
+        new \ReflectionProperty($user, 'id')->setValue($user, 77);
 
-        $org = (new Organization())->setName('Acme');
-        (new ReflectionProperty($org, 'id'))->setValue($org, 1);
+        $org = new Organization()->setName('Acme');
+        new \ReflectionProperty($org, 'id')->setValue($org, 1);
 
-        $blockedOrgMember = (new OrganizationMember())
+        $blockedOrgMember = new OrganizationMember()
             ->setOrganization($org)
             ->setMember($user)
-            ->setRole((new OrganizationRole())->setValue('ADMIN'))
+            ->setRole(new OrganizationRole()->setValue('ADMIN'))
             ->setIsBlocked(true);
         $org->addOrganizationMember($blockedOrgMember);
 
-        $project = (new Project())->setName('Web')->setOrganization($org);
-        (new ReflectionProperty($project, 'id'))->setValue($project, 10);
+        $project = new Project()->setName('Web')->setOrganization($org);
+        new \ReflectionProperty($project, 'id')->setValue($project, 10);
 
-        $activeProjectMember = (new ProjectMember())
+        $activeProjectMember = new ProjectMember()
             ->setProject($project)
             ->setMember($user)
-            ->setRole((new ProjectRole())->setValue('ADMIN'))
+            ->setRole(new ProjectRole()->setValue('ADMIN'))
             ->setIsBlocked(false);
         $project->addProjectMember($activeProjectMember);
 
-        $issue = (new Issue())->setTitle('Bug')->setProject($project);
-        (new ReflectionProperty($issue, 'id'))->setValue($issue, 100);
-        $sprint = (new Sprint())->setName('Sprint 1')->setProject($project);
-        (new ReflectionProperty($sprint, 'id'))->setValue($sprint, 200);
-        $comment = (new Comment())->setContent('Hi')->setIssue($issue)->setCommenter($user);
-        (new ReflectionProperty($comment, 'id'))->setValue($comment, 300);
+        $issue = new Issue()->setTitle('Bug')->setProject($project);
+        new \ReflectionProperty($issue, 'id')->setValue($issue, 100);
+        $sprint = new Sprint()->setName('Sprint 1')->setProject($project);
+        new \ReflectionProperty($sprint, 'id')->setValue($sprint, 200);
+        $comment = new Comment()->setContent('Hi')->setIssue($issue)->setCommenter($user);
+        new \ReflectionProperty($comment, 'id')->setValue($comment, 300);
 
-        $chat = (new Chat())->setName('General')->setType(Chat::TYPE_GENERAL)->setOrganization($org);
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, 400);
-        $chatMember = (new ChatMember())->setChat($chat)->setMember($user)->setRole((new ChatRole())->setValue('CREATOR'));
+        $chat = new Chat()->setName('General')->setType(Chat::TYPE_GENERAL)->setOrganization($org);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, 400);
+        $chatMember = new ChatMember()->setChat($chat)->setMember($user)->setRole(new ChatRole()->setValue('CREATOR'));
         $chat->addChatMember($chatMember);
 
         $security = $this->createStub(Security::class);
@@ -160,10 +159,10 @@ final class TenantIsolationRegressionTest extends TestCase
 
     public function testRoleChangeListenerInvalidatesCacheOnIsBlockedChangeWithoutNestedFlush(): void
     {
-        $user = (new User())->setEmail('user@example.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 55);
+        $user = new User()->setEmail('user@example.com');
+        new \ReflectionProperty($user, 'id')->setValue($user, 55);
 
-        $membership = (new OrganizationMember())
+        $membership = new OrganizationMember()
             ->setMember($user)
             ->setIsBlocked(true);
 
@@ -192,11 +191,12 @@ final class TenantIsolationRegressionTest extends TestCase
 
     /**
      * @param class-string $className
+     *
      * @return list<string>
      */
     private function readPropertyGroups(string $className, string $propertyName): array
     {
-        $property = new ReflectionProperty($className, $propertyName);
+        $property = new \ReflectionProperty($className, $propertyName);
         $groups = [];
         foreach ($property->getAttributes(Groups::class) as $attribute) {
             /** @var Groups $instance */

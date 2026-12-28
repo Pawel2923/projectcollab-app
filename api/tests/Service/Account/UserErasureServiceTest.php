@@ -59,6 +59,7 @@ final class UserErasureServiceTest extends TestCase
         $em->method('getRepository')->willReturnCallback(function (string $class) use ($repoMap) {
             $repo = $this->createStub(EntityRepository::class);
             $repo->method('findBy')->willReturn($repoMap[$class] ?? []);
+
             return $repo;
         });
 
@@ -87,8 +88,8 @@ final class UserErasureServiceTest extends TestCase
 
     public function testEraseClearsAndDeletesProfileImageFile(): void
     {
-        $tempDir = sys_get_temp_dir() . '/user_erasure_profile_img_' . bin2hex(random_bytes(6));
-        mkdir($tempDir, 0750, true);
+        $tempDir = sys_get_temp_dir().'/user_erasure_profile_img_'.bin2hex(random_bytes(6));
+        mkdir($tempDir, 0o750, true);
 
         try {
             $storage = new ProfileImageStorage($tempDir, $this->createStub(LoggerInterface::class));
@@ -107,6 +108,7 @@ final class UserErasureServiceTest extends TestCase
             $em->method('getRepository')->willReturnCallback(function () {
                 $repo = $this->createStub(EntityRepository::class);
                 $repo->method('findBy')->willReturn([]);
+
                 return $repo;
             });
 
@@ -121,7 +123,7 @@ final class UserErasureServiceTest extends TestCase
             self::assertNull($storage->resolveAbsolutePath($storedFilename));
         } finally {
             if (is_dir($tempDir)) {
-                foreach (glob($tempDir . '/*') ?: [] as $file) {
+                foreach (glob($tempDir.'/*') ?: [] as $file) {
                     @unlink($file);
                 }
                 @rmdir($tempDir);

@@ -11,7 +11,6 @@ use App\State\Auth\VerifyEmail\VerifyEmailProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\ExpiredSignatureException;

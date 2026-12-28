@@ -24,21 +24,21 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class ProjectMemberCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                       $security,
-        private ProjectMemberRepository        $projectMemberRepository,
-        private ProjectRoleRepository          $projectRoleRepository,
-        private OrganizationMemberRepository   $organizationMemberRepository,
-        private PersistProcessor               $persistProcessor,
-        private LoggerInterface                $logger,
-        private RoleCacheService               $roleCacheService,
+        private Security $security,
+        private ProjectMemberRepository $projectMemberRepository,
+        private ProjectRoleRepository $projectRoleRepository,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private PersistProcessor $persistProcessor,
+        private LoggerInterface $logger,
+        private RoleCacheService $roleCacheService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param ProjectMember|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      * @throws InvalidArgumentException

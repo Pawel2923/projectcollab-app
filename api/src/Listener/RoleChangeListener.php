@@ -23,7 +23,7 @@ final class RoleChangeListener
     private array $pendingCacheInvalidationUserIds = [];
 
     public function __construct(
-        private readonly Security         $security,
+        private readonly Security $security,
         private readonly RoleCacheService $roleCacheService,
     ) {
     }

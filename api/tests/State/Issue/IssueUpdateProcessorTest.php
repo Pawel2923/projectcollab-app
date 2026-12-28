@@ -21,7 +21,6 @@ use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\UnitOfWork;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -112,6 +111,7 @@ final class IssueUpdateProcessorTest extends TestCase
             ->method('process')
             ->willReturnCallback(static function (mixed $data) use (&$events): mixed {
                 $events[] = 'persist';
+
                 return $data;
             });
 
@@ -148,7 +148,7 @@ final class IssueUpdateProcessorTest extends TestCase
         $projectB = $this->createProject(2);
         $issue = $this->createIssue(10, $projectA);
 
-        $foreignTag = (new Tag())->setTitle('foreign')->setProject($projectB);
+        $foreignTag = new Tag()->setTitle('foreign')->setProject($projectB);
         $this->setEntityId($foreignTag, 99);
 
         $tagRepo = $this->createStub(EntityRepository::class);
@@ -189,23 +189,25 @@ final class IssueUpdateProcessorTest extends TestCase
 
     private function createProject(int $id): Project
     {
-        $org = (new Organization())->setName('Org');
+        $org = new Organization()->setName('Org');
         $this->setEntityId($org, $id);
-        $project = (new Project())->setName('Proj')->setOrganization($org);
+        $project = new Project()->setName('Proj')->setOrganization($org);
         $this->setEntityId($project, $id);
+
         return $project;
     }
 
     private function createIssue(int $id, Project $project): Issue
     {
-        $issue = (new Issue())->setTitle('Issue')->setProject($project);
+        $issue = new Issue()->setTitle('Issue')->setProject($project);
         $this->setEntityId($issue, $id);
+
         return $issue;
     }
 
     private function setEntityId(object $entity, int $id): void
     {
-        $ref = new ReflectionProperty($entity, 'id');
+        $ref = new \ReflectionProperty($entity, 'id');
         $ref->setValue($entity, $id);
     }
 }

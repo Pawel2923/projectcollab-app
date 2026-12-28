@@ -19,13 +19,13 @@ final class AccountControllerRoutingTest extends KernelTestCase
         $router = self::getContainer()->get(RouterInterface::class);
 
         $cases = [
-            ['PATCH', '/core-api/users/me', 'account_update_profile', AccountController::class . '::updateProfile'],
-            ['DELETE', '/core-api/users/me', 'account_delete', AccountController::class . '::deleteAccount'],
-            ['GET', '/core-api/users/me/export', 'account_export', AccountController::class . '::export'],
-            ['GET', '/core-api/users/me/oauth-connections', 'account_oauth_connections', AccountController::class . '::oauthConnections'],
-            ['POST', '/core-api/users/me/image', 'api_profile_image_upload', ProfileImageController::class . '::upload'],
-            ['DELETE', '/core-api/users/me/image', 'api_profile_image_delete', ProfileImageController::class . '::delete'],
-            ['GET', '/core-api/users/42/image', 'api_profile_image_get', GetProfileImageController::class . '::getProfileImage'],
+            ['PATCH', '/core-api/users/me', 'account_update_profile', AccountController::class.'::updateProfile'],
+            ['DELETE', '/core-api/users/me', 'account_delete', AccountController::class.'::deleteAccount'],
+            ['GET', '/core-api/users/me/export', 'account_export', AccountController::class.'::export'],
+            ['GET', '/core-api/users/me/oauth-connections', 'account_oauth_connections', AccountController::class.'::oauthConnections'],
+            ['POST', '/core-api/users/me/image', 'api_profile_image_upload', ProfileImageController::class.'::upload'],
+            ['DELETE', '/core-api/users/me/image', 'api_profile_image_delete', ProfileImageController::class.'::delete'],
+            ['GET', '/core-api/users/42/image', 'api_profile_image_get', GetProfileImageController::class.'::getProfileImage'],
         ];
 
         foreach ($cases as [$method, $path, $expectedRoute, $expectedController]) {

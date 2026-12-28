@@ -108,9 +108,9 @@ final class ProjectImageProcessorTest extends TestCase
     public function testRejectsDimensionsExceeding4096(): void
     {
         $ihdrData = pack('NNCCCCC', 4097, 4097, 8, 2, 0, 0, 0);
-        $ihdrChunk = pack('N', strlen($ihdrData)) . 'IHDR' . $ihdrData . pack('N', crc32('IHDR' . $ihdrData));
-        $iendChunk = pack('N', 0) . 'IEND' . pack('N', crc32('IEND'));
-        $png = "\x89PNG\r\n\x1a\n" . $ihdrChunk . $iendChunk;
+        $ihdrChunk = pack('N', strlen($ihdrData)).'IHDR'.$ihdrData.pack('N', crc32('IHDR'.$ihdrData));
+        $iendChunk = pack('N', 0).'IEND'.pack('N', crc32('IEND'));
+        $png = "\x89PNG\r\n\x1a\n".$ihdrChunk.$iendChunk;
 
         try {
             $this->processor->processBytes($png);
@@ -125,8 +125,8 @@ final class ProjectImageProcessorTest extends TestCase
     {
         $png = $this->createPng(100, 100);
         $actlData = pack('NN', 2, 0);
-        $actlChunk = pack('N', strlen($actlData)) . 'acTL' . $actlData . pack('N', crc32('acTL' . $actlData));
-        $apng = substr($png, 0, 33) . $actlChunk . substr($png, 33);
+        $actlChunk = pack('N', strlen($actlData)).'acTL'.$actlData.pack('N', crc32('acTL'.$actlData));
+        $apng = substr($png, 0, 33).$actlChunk.substr($png, 33);
 
         try {
             $this->processor->processBytes($apng);
@@ -140,10 +140,10 @@ final class ProjectImageProcessorTest extends TestCase
     public function testRejectsAnimatedWebpWithVp8xAnimationFlag(): void
     {
         $webp = $this->createWebp(100, 100);
-        $vp8xPayload = chr(0x02) . str_repeat("\x00", 9);
-        $vp8xChunk = 'VP8X' . pack('V', strlen($vp8xPayload)) . $vp8xPayload;
-        $inner = 'WEBP' . $vp8xChunk . substr($webp, 12);
-        $animatedWebp = 'RIFF' . pack('V', strlen($inner)) . $inner;
+        $vp8xPayload = chr(0x02).str_repeat("\x00", 9);
+        $vp8xChunk = 'VP8X'.pack('V', strlen($vp8xPayload)).$vp8xPayload;
+        $inner = 'WEBP'.$vp8xChunk.substr($webp, 12);
+        $animatedWebp = 'RIFF'.pack('V', strlen($inner)).$inner;
 
         try {
             $this->processor->processBytes($animatedWebp);
@@ -168,6 +168,7 @@ final class ProjectImageProcessorTest extends TestCase
         $bytes = ob_get_clean();
 
         self::assertIsString($bytes);
+
         return $bytes;
     }
 
@@ -181,6 +182,7 @@ final class ProjectImageProcessorTest extends TestCase
         $bytes = ob_get_clean();
 
         self::assertIsString($bytes);
+
         return $bytes;
     }
 
@@ -194,6 +196,7 @@ final class ProjectImageProcessorTest extends TestCase
         $bytes = ob_get_clean();
 
         self::assertIsString($bytes);
+
         return $bytes;
     }
 }

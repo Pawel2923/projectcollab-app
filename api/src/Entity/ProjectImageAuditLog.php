@@ -6,7 +6,6 @@ namespace App\Entity;
 
 use App\Repository\ProjectImageAuditLogRepository;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -36,7 +35,7 @@ class ProjectImageAuditLog
     private string $action;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
-    private ?DateTimeImmutable $occurredAt = null;
+    private ?\DateTimeImmutable $occurredAt = null;
 
     public function __construct(int $userId, int $projectId, int $organizationId, string $action)
     {
@@ -71,7 +70,7 @@ class ProjectImageAuditLog
         return $this->action;
     }
 
-    public function getOccurredAt(): ?DateTimeImmutable
+    public function getOccurredAt(): ?\DateTimeImmutable
     {
         return $this->occurredAt;
     }

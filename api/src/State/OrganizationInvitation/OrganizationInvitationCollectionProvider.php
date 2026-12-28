@@ -20,10 +20,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class OrganizationInvitationCollectionProvider implements ProviderInterface
 {
     public function __construct(
-        private OrganizationRepository           $organizationRepository,
+        private OrganizationRepository $organizationRepository,
         private OrganizationInvitationRepository $invitationRepository,
-        private Security                         $security,
-        private RequestStack                     $requestStack,
+        private Security $security,
+        private RequestStack $requestStack,
     ) {
     }
 

@@ -23,7 +23,7 @@ final readonly class Schedule implements ScheduleProviderInterface
 
     public function getSchedule(): SymfonySchedule
     {
-        return (new SymfonySchedule())
+        return new SymfonySchedule()
             ->stateful($this->cache)
             ->processOnlyLastMissedRun(true)
             ->lock($this->lockFactory->createLock('app_maintenance_schedule'))

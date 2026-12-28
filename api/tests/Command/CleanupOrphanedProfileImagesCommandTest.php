@@ -20,14 +20,14 @@ final class CleanupOrphanedProfileImagesCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/profile_image_cleanup_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/profile_image_cleanup_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            $files = glob($this->tempDir . '/*') ?: [];
+            $files = glob($this->tempDir.'/*') ?: [];
             foreach ($files as $file) {
                 @unlink($file);
             }
@@ -42,7 +42,7 @@ final class CleanupOrphanedProfileImagesCommandTest extends TestCase
         $oldOrphanFile = $storage->store(2, 'old-orphan');
         $recentOrphanFile = $storage->store(3, 'recent-orphan');
 
-        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+        touch($this->tempDir.'/'.$oldOrphanFile, time() - (48 * 3600));
 
         $command = new CleanupOrphanedProfileImagesCommand(
             $this->makeEntityManager([$referencedFile]),
@@ -61,7 +61,7 @@ final class CleanupOrphanedProfileImagesCommandTest extends TestCase
     {
         $storage = new ProfileImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $oldOrphanFile = $storage->store(2, 'old-orphan');
-        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+        touch($this->tempDir.'/'.$oldOrphanFile, time() - (48 * 3600));
 
         $command = new CleanupOrphanedProfileImagesCommand(
             $this->makeEntityManager([]),

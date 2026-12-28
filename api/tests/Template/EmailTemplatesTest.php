@@ -18,10 +18,10 @@ class EmailTemplatesTest extends TestCase
         $translator = new Translator('pl');
         $translator->setFallbackLocales(['pl']);
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', __DIR__ . '/../../translations/emails.pl.yaml', 'pl', 'emails');
-        $translator->addResource('yaml', __DIR__ . '/../../translations/emails.en.yaml', 'en', 'emails');
+        $translator->addResource('yaml', __DIR__.'/../../translations/emails.pl.yaml', 'pl', 'emails');
+        $translator->addResource('yaml', __DIR__.'/../../translations/emails.en.yaml', 'en', 'emails');
 
-        $loader = new FilesystemLoader(__DIR__ . '/../../templates');
+        $loader = new FilesystemLoader(__DIR__.'/../../templates');
         $this->twig = new Environment($loader, [
             'strict_variables' => true,
             'autoescape' => 'html',
@@ -42,7 +42,7 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringContainsString('Potwierdź adres e-mail', $html);
         $this->assertStringContainsString('Jeśli nie utworzyłeś konta, nie musisz podejmować żadnych działań.', $html);
         $this->assertStringContainsString('Zespół ProjectCollab', $html);
-        $this->assertStringContainsString('href="' . $escapedUrl . '"', $html);
+        $this->assertStringContainsString('href="'.$escapedUrl.'"', $html);
         $this->assertEmailClientCompatibilityAndSpaTheme($html);
     }
 
@@ -60,7 +60,7 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringContainsString('Verify email address', $html);
         $this->assertStringContainsString('If you did not create an account, no further action is required.', $html);
         $this->assertStringContainsString('The ProjectCollab Team', $html);
-        $this->assertStringContainsString('href="' . $escapedUrl . '"', $html);
+        $this->assertStringContainsString('href="'.$escapedUrl.'"', $html);
         $this->assertEmailClientCompatibilityAndSpaTheme($html);
     }
 
@@ -77,7 +77,7 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringContainsString('Zresetuj hasło', $html);
         $this->assertStringContainsString('Jeśli nie prosiłeś o zresetowanie hasła, nie musisz podejmować żadnych działań.', $html);
         $this->assertStringContainsString('Zespół ProjectCollab', $html);
-        $this->assertStringContainsString('href="' . $escapedUrl . '"', $html);
+        $this->assertStringContainsString('href="'.$escapedUrl.'"', $html);
         $this->assertEmailClientCompatibilityAndSpaTheme($html);
     }
 
@@ -95,7 +95,7 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringContainsString('Reset password', $html);
         $this->assertStringContainsString('If you did not request a password reset, no further action is required.', $html);
         $this->assertStringContainsString('The ProjectCollab Team', $html);
-        $this->assertStringContainsString('href="' . $escapedUrl . '"', $html);
+        $this->assertStringContainsString('href="'.$escapedUrl.'"', $html);
         $this->assertEmailClientCompatibilityAndSpaTheme($html);
     }
 

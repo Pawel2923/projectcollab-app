@@ -13,7 +13,6 @@ use App\State\Auth\CurrentUserProvider;
 use App\State\Auth\UserCreateProcessor;
 use App\State\Auth\UserPasswordProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -84,7 +83,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         'projectMember:read',
         'message:read',
         'chat:read',
-        'organizationMember:read'
+        'organizationMember:read',
     ])]
     private ?string $email = null;
 
@@ -119,18 +118,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['user:read'])]
-    private ?DateTimeImmutable $registeredAt = null;
+    private ?\DateTimeImmutable $registeredAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['user:read'])]
-    private ?DateTimeImmutable $termsAcceptedAt = null;
+    private ?\DateTimeImmutable $termsAcceptedAt = null;
 
     #[ORM\Column(length: 32, nullable: true)]
     #[Groups(['user:read'])]
     private ?string $privacyPolicyVersion = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?DateTimeImmutable $deletedAt = null;
+    private ?\DateTimeImmutable $deletedAt = null;
 
     /**
      * @var Collection<int, Sprint>
@@ -164,7 +163,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         'projectMember:read',
         'message:read',
         'chat:read',
-        'organizationMember:read'
+        'organizationMember:read',
     ])]
     private ?string $username = null;
 
@@ -179,7 +178,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         'projectMember:read',
         'message:read',
         'chat:read',
-        'organizationMember:read'
+        'organizationMember:read',
     ])]
     private ?string $imageVersion = null;
 
@@ -221,13 +220,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function getUserIdentifier(): string
     {
-        return (string)$this->email;
+        return (string) $this->email;
     }
 
     /**
      * @return list<string>
-     * @see UserInterface
      *
+     * @see UserInterface
      */
     public function getRoles(): array
     {
@@ -318,7 +317,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
     }
 
-    public function getRegisteredAt(): ?DateTimeImmutable
+    public function getRegisteredAt(): ?\DateTimeImmutable
     {
         return $this->registeredAt;
     }
@@ -473,7 +472,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         'projectMember:read',
         'message:read',
         'chat:read',
-        'organizationMember:read'
+        'organizationMember:read',
     ])]
     public function getImageUrl(): ?string
     {
@@ -514,12 +513,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getTermsAcceptedAt(): ?DateTimeImmutable
+    public function getTermsAcceptedAt(): ?\DateTimeImmutable
     {
         return $this->termsAcceptedAt;
     }
 
-    public function setTermsAcceptedAt(?DateTimeImmutable $termsAcceptedAt): static
+    public function setTermsAcceptedAt(?\DateTimeImmutable $termsAcceptedAt): static
     {
         $this->termsAcceptedAt = $termsAcceptedAt;
 
@@ -538,12 +537,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getDeletedAt(): ?DateTimeImmutable
+    public function getDeletedAt(): ?\DateTimeImmutable
     {
         return $this->deletedAt;
     }
 
-    public function setDeletedAt(?DateTimeImmutable $deletedAt): static
+    public function setDeletedAt(?\DateTimeImmutable $deletedAt): static
     {
         $this->deletedAt = $deletedAt;
 

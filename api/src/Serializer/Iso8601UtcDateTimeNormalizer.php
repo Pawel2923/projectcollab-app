@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Serializer;
 
 use App\Util\UtcDateTime;
-use DateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -39,51 +36,28 @@ final readonly class Iso8601UtcDateTimeNormalizer implements NormalizerInterface
         return $this->inner->supportsNormalization($data, $format, $context);
     }
 
-    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): DateTimeInterface
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): \DateTimeInterface
     {
-        if (!\is_string($data) || '' === trim($data)) {
-            throw NotNormalizableValueException::createForUnexpectedDataType(
-                'Expected an ISO-8601 datetime string (for example "2026-11-30T14:00:00Z" or "2026-11-30T15:00:00+01:00").',
-                $data,
-                ['string'],
-                $context['deserialization_path'] ?? null,
-                true,
-            );
+        if (!\is_string($data) || trim($data) === '') {
+            throw NotNormalizableValueException::createForUnexpectedDataType('Expected an ISO-8601 datetime string (for example "2026-11-30T14:00:00Z" or "2026-11-30T15:00:00+01:00").', $data, ['string'], $context['deserialization_path'] ?? null, true);
         }
 
         $trimmed = trim($data);
         $allowDateOnly = (bool) ($context[self::ALLOW_DATE_ONLY_KEY] ?? false);
 
         if (!$this->isValidIsoString($trimmed, $allowDateOnly)) {
-            throw NotNormalizableValueException::createForUnexpectedDataType(
-                \sprintf(
-                    'Invalid ISO-8601 datetime "%s". Expected format like "2026-11-30T14:00:00Z" or "2026-11-30T15:00:00+01:00".',
-                    $trimmed,
-                ),
-                $data,
-                ['string'],
-                $context['deserialization_path'] ?? null,
-                true,
-            );
+            throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('Invalid ISO-8601 datetime "%s". Expected format like "2026-11-30T14:00:00Z" or "2026-11-30T15:00:00+01:00".', $trimmed), $data, ['string'], $context['deserialization_path'] ?? null, true);
         }
 
         try {
-            $parsed = (new DateTimeImmutable($trimmed, UtcDateTime::timezone()))
+            $parsed = new \DateTimeImmutable($trimmed, UtcDateTime::timezone())
                 ->setTimezone(UtcDateTime::timezone());
         } catch (\Throwable $e) {
-            throw NotNormalizableValueException::createForUnexpectedDataType(
-                \sprintf('Invalid ISO-8601 datetime "%s".', $trimmed),
-                $data,
-                ['string'],
-                $context['deserialization_path'] ?? null,
-                true,
-                $e->getCode(),
-                $e,
-            );
+            throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('Invalid ISO-8601 datetime "%s".', $trimmed), $data, ['string'], $context['deserialization_path'] ?? null, true, $e->getCode(), $e);
         }
 
-        if ($type === DateTime::class) {
-            return DateTime::createFromImmutable($parsed);
+        if ($type === \DateTime::class) {
+            return \DateTime::createFromImmutable($parsed);
         }
 
         return $parsed;
@@ -97,9 +71,9 @@ final readonly class Iso8601UtcDateTimeNormalizer implements NormalizerInterface
     public function getSupportedTypes(?string $format): array
     {
         return [
-            DateTimeInterface::class => true,
-            DateTimeImmutable::class => true,
-            DateTime::class => true,
+            \DateTimeInterface::class => true,
+            \DateTimeImmutable::class => true,
+            \DateTime::class => true,
         ];
     }
 

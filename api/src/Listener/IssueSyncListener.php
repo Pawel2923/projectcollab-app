@@ -18,7 +18,6 @@ use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Events;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Throwable;
 
 /**
  * Tracks calendar-relevant domain mutations (issue create/edit/archive/assignee changes,
@@ -165,7 +164,7 @@ class IssueSyncListener
                     issueId: $item['issueId'],
                     projectId: $item['projectId'],
                 ));
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $this->logger->error('IssueSyncListener: Failed dispatching SyncIssueCalendarMessage', [
                     'issueId' => $item['issueId'],
                     'projectId' => $item['projectId'],
@@ -180,7 +179,7 @@ class IssueSyncListener
                     userId: $cleanup['userId'],
                     projectId: $cleanup['projectId'],
                 ));
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $this->logger->error('IssueSyncListener: Failed dispatching CleanupProjectCalendarMessage', [
                     'userId' => $cleanup['userId'],
                     'projectId' => $cleanup['projectId'],
@@ -205,7 +204,7 @@ class IssueSyncListener
             return;
         }
 
-        $this->pendingIssueSyncs[$projectId . ':' . $issueId] = [
+        $this->pendingIssueSyncs[$projectId.':'.$issueId] = [
             'issueId' => $issueId,
             'projectId' => $projectId,
         ];
@@ -217,7 +216,7 @@ class IssueSyncListener
             return;
         }
 
-        $this->pendingProjectCleanups[$userId . ':' . $projectId] = [
+        $this->pendingProjectCleanups[$userId.':'.$projectId] = [
             'userId' => $userId,
             'projectId' => $projectId,
         ];

@@ -6,7 +6,6 @@ use App\Entity\Issue;
 use App\Entity\User;
 use App\Enum\CalendarSyncScopeEnum;
 use App\Util\UrlManagerInterface;
-use DateTimeZone;
 
 final readonly class CalendarIssueEligibilityService
 {
@@ -103,7 +102,7 @@ final readonly class CalendarIssueEligibilityService
      */
     private function resolveDateRange(Issue $issue): ?array
     {
-        $utc = new DateTimeZone('UTC');
+        $utc = new \DateTimeZone('UTC');
         $start = $issue->getStartDate()?->setTimezone($utc);
         $end = $issue->getEndDate()?->setTimezone($utc);
 

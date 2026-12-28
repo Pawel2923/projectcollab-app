@@ -21,14 +21,13 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class IssueCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface         $entityManager,
-        private Security                       $security,
-        private LoggerInterface                $logger,
+        private EntityManagerInterface $entityManager,
+        private Security $security,
+        private LoggerInterface $logger,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-        private IssueIntegrityValidator        $issueIntegrityValidator,
-    )
-    {
+        private SerializerInterface $serializer,
+        private IssueIntegrityValidator $issueIntegrityValidator,
+    ) {
     }
 
     /** @param Issue|object $data
@@ -101,6 +100,7 @@ readonly class IssueCreateProcessor implements ProcessorInterface
             'project_id' => $project->getId(),
             'key' => $data->getKey(),
         ]);
+
         return $data;
     }
 

@@ -19,10 +19,10 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 readonly class TagProcessor implements ProcessorInterface
 {
     public function __construct(
-        private PersistProcessor       $processor,
+        private PersistProcessor $processor,
         private EntityManagerInterface $entityManager,
-        private LoggerInterface        $logger,
-        private Security               $security,
+        private LoggerInterface $logger,
+        private Security $security,
     ) {
     }
 

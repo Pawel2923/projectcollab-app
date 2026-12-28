@@ -21,7 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 #[Route('/core-api/calendar')]
 class CalendarOAuthController extends AbstractController
@@ -82,7 +81,7 @@ class CalendarOAuthController extends AbstractController
                     errorCode: $exception->getErrorCode(),
                 ),
             );
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->error('CalendarOAuthController: Unexpected error initiating calendar OAuth connect', [
                 'provider' => $provider,
                 'userId' => $user->getId(),
@@ -153,7 +152,7 @@ class CalendarOAuthController extends AbstractController
                 json_encode(['status' => 'updated', 'provider' => $provider], JSON_THROW_ON_ERROR),
                 true,
             ));
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('CalendarOAuthController: Failed publishing Mercure disconnect update', [
                 'userId' => $user->getId(),
                 'provider' => $provider,

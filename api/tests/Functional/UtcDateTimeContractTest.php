@@ -13,7 +13,6 @@ use App\Entity\Organization;
 use App\Entity\OrganizationInvitation;
 use App\Entity\Sprint;
 use App\OpenApi\Entries\DateTimeExamples;
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
@@ -52,13 +51,13 @@ final class UtcDateTimeContractTest extends KernelTestCase
         $platform = $entityManager->getConnection()->getDatabasePlatform();
         $type = Type::getType(Types::DATETIME_IMMUTABLE);
 
-        $offsetDate = new DateTimeImmutable('2026-11-30T14:00:00+01:00');
+        $offsetDate = new \DateTimeImmutable('2026-11-30T14:00:00+01:00');
         $dbValue = $type->convertToDatabaseValue($offsetDate, $platform);
 
         self::assertSame('2026-11-30 13:00:00', $dbValue);
 
         $phpValue = $type->convertToPHPValue($dbValue, $platform);
-        self::assertInstanceOf(DateTimeImmutable::class, $phpValue);
+        self::assertInstanceOf(\DateTimeImmutable::class, $phpValue);
         self::assertSame('UTC', $phpValue->getTimezone()->getName());
         self::assertSame('2026-11-30T13:00:00Z', $phpValue->format('Y-m-d\TH:i:s\Z'));
     }
@@ -134,7 +133,7 @@ final class UtcDateTimeContractTest extends KernelTestCase
 
         $oauthDto = new UserOAuthProviders();
         $oauthDto->setProviders(['google']);
-        $oauthDto->setLastSyncedAt(new DateTimeImmutable('2026-11-30T14:00:00+01:00'));
+        $oauthDto->setLastSyncedAt(new \DateTimeImmutable('2026-11-30T14:00:00+01:00'));
         $serializedOAuth = json_decode($serializer->serialize($oauthDto, 'json'), true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame('2026-11-30T13:00:00Z', $serializedOAuth['lastSyncedAt']);
 
@@ -153,12 +152,12 @@ final class UtcDateTimeContractTest extends KernelTestCase
         /** @var SerializerInterface $serializer */
         $serializer = self::getContainer()->get(SerializerInterface::class);
 
-        $organization = (new Organization())->setName('Acme');
-        $invitation = (new OrganizationInvitation())
+        $organization = new Organization()->setName('Acme');
+        $invitation = new OrganizationInvitation()
             ->setOrganization($organization)
             ->setCode('K7M4P9Q2R8W3')
-            ->setCreatedAt(new DateTimeImmutable('2026-11-30T14:00:00+01:00'))
-            ->setExpiresAt(new DateTimeImmutable('2026-12-07T14:00:00+01:00'));
+            ->setCreatedAt(new \DateTimeImmutable('2026-11-30T14:00:00+01:00'))
+            ->setExpiresAt(new \DateTimeImmutable('2026-12-07T14:00:00+01:00'));
 
         $idProperty = new \ReflectionProperty(OrganizationInvitation::class, 'id');
         $idProperty->setValue($invitation, 99);
@@ -179,7 +178,7 @@ final class UtcDateTimeContractTest extends KernelTestCase
             status: OrganizationInvitation::STATUS_VALID,
             alreadyMember: false,
             isBlocked: false,
-            expiresAt: new DateTimeImmutable('2026-12-07T14:00:00+01:00'),
+            expiresAt: new \DateTimeImmutable('2026-12-07T14:00:00+01:00'),
         );
 
         $serializedPreview = json_decode(

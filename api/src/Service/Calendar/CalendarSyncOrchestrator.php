@@ -20,12 +20,10 @@ use App\Repository\UserOAuthRepository;
 use App\Repository\UserRepository;
 use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
-use Throwable;
 
 class CalendarSyncOrchestrator
 {
@@ -82,7 +80,7 @@ class CalendarSyncOrchestrator
 
             $syncConfig = $this->projectCalendarSyncRepository->findOneForUserProjectProvider($user, $project, $provider);
             if (!$syncConfig instanceof ProjectCalendarSync) {
-                $syncConfig = (new ProjectCalendarSync())
+                $syncConfig = new ProjectCalendarSync()
                     ->setUser($user)
                     ->setProject($project)
                     ->setUserOAuth($userOAuth)
@@ -221,7 +219,7 @@ class CalendarSyncOrchestrator
         foreach ($this->projectCalendarSyncRepository->findActiveAutoSyncForProject($project) as $syncConfig) {
             $userId = $syncConfig->getUser()?->getId();
             if ($userId !== null) {
-                $key = $userId . ':' . $syncConfig->getProvider();
+                $key = $userId.':'.$syncConfig->getProvider();
                 $targets[$key] = ['userId' => $userId, 'provider' => $syncConfig->getProvider()];
             }
         }
@@ -231,7 +229,7 @@ class CalendarSyncOrchestrator
                 $userId = $existingEvent->getUserOAuth()?->getUser()?->getId();
                 $provider = (string) $existingEvent->getProvider();
                 if ($userId !== null && in_array($provider, self::SUPPORTED_PROVIDERS, true)) {
-                    $key = $userId . ':' . $provider;
+                    $key = $userId.':'.$provider;
                     $targets[$key] = ['userId' => $userId, 'provider' => $provider];
                 }
             }
@@ -363,7 +361,7 @@ class CalendarSyncOrchestrator
             $client = $this->resolveProviderClient($provider);
             $accessToken = $this->tokenManager->getValidAccessToken($userOAuth);
             $client->deleteEvents($userOAuth, $accessToken, $events);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('CalendarSyncOrchestrator: Best-effort remote cleanup on disconnect failed', [
                 'userOAuthId' => $userOAuth->getId(),
                 'provider' => $provider,
@@ -495,7 +493,7 @@ class CalendarSyncOrchestrator
             try {
                 $accessToken = $this->tokenManager->getValidAccessToken($userOAuth);
                 $client->deleteEvents($userOAuth, $accessToken, $existingEvents);
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $this->logger->warning('CalendarSyncOrchestrator: Remote cleanup failed during access revocation', [
                     'userId' => $user->getId(),
                     'projectId' => $project->getId(),
@@ -546,7 +544,7 @@ class CalendarSyncOrchestrator
 
             $entity = $operation->existingEvent;
             if (!$entity instanceof IssueCalendarEvent) {
-                $entity = (new IssueCalendarEvent())
+                $entity = new IssueCalendarEvent()
                     ->setIssue($operation->issue)
                     ->setUserOAuth($userOAuth)
                     ->setProvider($provider);
@@ -571,7 +569,7 @@ class CalendarSyncOrchestrator
 
     /**
      * @param list<IssueCalendarEvent> $events
-     * @param list<int> $deletedIds
+     * @param list<int>                $deletedIds
      */
     private function removeDeletedCalendarEvents(array $events, array $deletedIds): void
     {
@@ -606,7 +604,7 @@ class CalendarSyncOrchestrator
         return match ($provider) {
             GoogleCalendarService::PROVIDER_KEY => $this->googleCalendarService,
             MicrosoftCalendarService::PROVIDER_KEY => $this->microsoftCalendarService,
-            default => throw new InvalidArgumentException(sprintf('Unsupported calendar provider "%s".', $provider)),
+            default => throw new \InvalidArgumentException(sprintf('Unsupported calendar provider "%s".', $provider)),
         };
     }
 
@@ -632,7 +630,7 @@ class CalendarSyncOrchestrator
                 json_encode(['status' => 'updated', 'provider' => $provider], JSON_THROW_ON_ERROR),
                 true,
             ));
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->warning('CalendarSyncOrchestrator: Failed publishing Mercure update', [
                 'userId' => $user->getId(),
                 'error' => $exception->getMessage(),

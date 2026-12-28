@@ -46,17 +46,17 @@ class LoginCheck extends DocsEntry
                                             'properties' => [
                                                 'code' => [
                                                     'type' => 'integer',
-                                                    'example' => 401
+                                                    'example' => 401,
                                                 ],
                                                 'message' => [
                                                     'type' => 'string',
-                                                    'example' => 'Missing JWT Refresh Token'
-                                                ]
-                                            ]
-                                        ]
-                                    ]
-                                ]
-                            ]
+                                                    'example' => 'Missing JWT Refresh Token',
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
                         ])
                 )
             );

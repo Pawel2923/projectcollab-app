@@ -16,7 +16,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -92,7 +91,7 @@ final class TagProcessorTest extends TestCase
         $project = $this->createProject(3);
 
         $tag = new Tag();
-        (new ReflectionProperty($tag, 'id'))->setValue($tag, 12);
+        new \ReflectionProperty($tag, 'id')->setValue($tag, 12);
         $tag->setTitle('renamed');
         $tag->setProject($project);
 
@@ -107,7 +106,7 @@ final class TagProcessorTest extends TestCase
         $project = $this->createProject(3);
 
         $tag = new Tag();
-        (new ReflectionProperty($tag, 'id'))->setValue($tag, 12);
+        new \ReflectionProperty($tag, 'id')->setValue($tag, 12);
         $tag->setTitle('renamed');
         $tag->setProject($project);
 
@@ -125,7 +124,7 @@ final class TagProcessorTest extends TestCase
 
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(
-            static fn(string $attribute): bool => match ($attribute) {
+            static fn (string $attribute): bool => match ($attribute) {
                 'ISSUE_EDIT' => $canEditIssue,
                 'PROJECT_EDIT' => $canEditProject,
                 default => false,
@@ -143,7 +142,7 @@ final class TagProcessorTest extends TestCase
     private function createProject(int $id): Project
     {
         $project = new Project();
-        (new ReflectionProperty($project, 'id'))->setValue($project, $id);
+        new \ReflectionProperty($project, 'id')->setValue($project, $id);
 
         return $project;
     }
@@ -151,7 +150,7 @@ final class TagProcessorTest extends TestCase
     private function createIssue(int $id, Project $project): Issue
     {
         $issue = new Issue();
-        (new ReflectionProperty($issue, 'id'))->setValue($issue, $id);
+        new \ReflectionProperty($issue, 'id')->setValue($issue, $id);
         $issue->setProject($project);
 
         return $issue;

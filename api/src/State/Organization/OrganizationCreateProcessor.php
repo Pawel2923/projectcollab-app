@@ -25,15 +25,14 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class OrganizationCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface         $entityManager,
-        private Security                       $security,
-        private OrganizationRoleRepository     $organizationRoleRepository,
-        private ChatRoleRepository             $chatRoleRepository,
-        private RoleCacheService               $roleCacheService,
+        private EntityManagerInterface $entityManager,
+        private Security $security,
+        private OrganizationRoleRepository $organizationRoleRepository,
+        private ChatRoleRepository $chatRoleRepository,
+        private RoleCacheService $roleCacheService,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /** @param Organization|object $data

@@ -20,14 +20,14 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/org_image_cleanup_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/org_image_cleanup_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            $files = glob($this->tempDir . '/*') ?: [];
+            $files = glob($this->tempDir.'/*') ?: [];
             foreach ($files as $file) {
                 @unlink($file);
             }
@@ -43,7 +43,7 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
         $recentOrphanFile = $storage->store('recent-orphan');
 
         // Backdate oldOrphanFile by 48 hours
-        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+        touch($this->tempDir.'/'.$oldOrphanFile, time() - (48 * 3600));
 
         $command = new CleanupOrphanedOrganizationImagesCommand(
             $this->makeEntityManager([$referencedFile]),
@@ -62,7 +62,7 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
     {
         $storage = new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $oldOrphanFile = $storage->store('old-orphan');
-        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+        touch($this->tempDir.'/'.$oldOrphanFile, time() - (48 * 3600));
 
         $command = new CleanupOrphanedOrganizationImagesCommand(
             $this->makeEntityManager([]),
@@ -82,7 +82,7 @@ final class CleanupOrphanedOrganizationImagesCommandTest extends TestCase
     private function makeEntityManager(array $referencedFilenames): EntityManagerInterface
     {
         $rows = array_map(
-            static fn(string $name): array => ['imagePath' => $name],
+            static fn (string $name): array => ['imagePath' => $name],
             $referencedFilenames,
         );
 

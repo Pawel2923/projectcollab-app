@@ -23,20 +23,20 @@ final class DownloadReportControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempProjectDir = sys_get_temp_dir() . '/download-report-test-' . bin2hex(random_bytes(6));
-        mkdir($this->tempProjectDir, 0750, true);
+        $this->tempProjectDir = sys_get_temp_dir().'/download-report-test-'.bin2hex(random_bytes(6));
+        mkdir($this->tempProjectDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
-        $privateDir = $this->tempProjectDir . '/var/storage/reports';
+        $privateDir = $this->tempProjectDir.'/var/storage/reports';
         if (is_dir($privateDir)) {
-            foreach (glob($privateDir . '/*') ?: [] as $file) {
+            foreach (glob($privateDir.'/*') ?: [] as $file) {
                 unlink($file);
             }
             rmdir($privateDir);
-            rmdir($this->tempProjectDir . '/var/storage');
-            rmdir($this->tempProjectDir . '/var');
+            rmdir($this->tempProjectDir.'/var/storage');
+            rmdir($this->tempProjectDir.'/var');
         }
         if (is_dir($this->tempProjectDir)) {
             rmdir($this->tempProjectDir);
@@ -64,7 +64,7 @@ final class DownloadReportControllerTest extends TestCase
     public function testThrowsAccessDeniedWhenUserCannotViewProject(): void
     {
         $project = new Project();
-        $report = (new Report())->setProject($project)->setName('r.pdf')->setFileUrl('r.pdf');
+        $report = new Report()->setProject($project)->setName('r.pdf')->setFileUrl('r.pdf');
 
         $repo = $this->createStub(EntityRepository::class);
         $repo->method('find')->willReturnMap([[5, $report]]);
@@ -83,8 +83,8 @@ final class DownloadReportControllerTest extends TestCase
 
     public function testThrowsNotFoundWhenProjectIsArchivedForNonAdmin(): void
     {
-        $project = (new Project())->setIsArchived(true);
-        $report = (new Report())->setProject($project)->setName('r.pdf')->setFileUrl('r.pdf');
+        $project = new Project()->setIsArchived(true);
+        $report = new Report()->setProject($project)->setName('r.pdf')->setFileUrl('r.pdf');
 
         $repo = $this->createStub(EntityRepository::class);
         $repo->method('find')->willReturnMap([[5, $report]]);
@@ -108,7 +108,7 @@ final class DownloadReportControllerTest extends TestCase
         file_put_contents($filePath, '%PDF-1.4');
 
         $project = new Project();
-        $report = (new Report())
+        $report = new Report()
             ->setProject($project)
             ->setName('activity_1_20261212.pdf')
             ->setFileUrl('activity_1_20261212.pdf');

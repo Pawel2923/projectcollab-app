@@ -47,14 +47,14 @@ final class LogoutControllerTest extends TestCase
         );
 
         $controller = new LogoutController($logger, 'localhost');
-        $response   = $controller($request, $em);
+        $response = $controller($request, $em);
 
         self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
 
         $cookies = $response->headers->getCookies();
-        $byKey   = [];
+        $byKey = [];
         foreach ($cookies as $cookie) {
-            $byKey[$cookie->getName() . '@' . $cookie->getPath()] = $cookie;
+            $byKey[$cookie->getName().'@'.$cookie->getPath()] = $cookie;
         }
 
         self::assertArrayHasKey('token@/', $byKey);
@@ -107,7 +107,7 @@ final class LogoutControllerTest extends TestCase
         );
 
         $controller = new LogoutController($logger);
-        $response   = $controller($request, $em);
+        $response = $controller($request, $em);
 
         self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
         self::assertCount(6, $response->headers->getCookies());
@@ -135,7 +135,7 @@ final class LogoutControllerTest extends TestCase
         );
 
         $controller = new LogoutController($logger);
-        $response   = $controller($request, $em);
+        $response = $controller($request, $em);
 
         self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
         self::assertCount(6, $response->headers->getCookies());

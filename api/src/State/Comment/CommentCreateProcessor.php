@@ -19,13 +19,12 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class CommentCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface         $entityManager,
-        private LoggerInterface                $logger,
-        private Security                       $security,
+        private EntityManagerInterface $entityManager,
+        private LoggerInterface $logger,
+        private Security $security,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /** @param Comment|object $data
@@ -41,7 +40,7 @@ readonly class CommentCreateProcessor implements ProcessorInterface
         }
 
         $issue = $data->getIssue();
-        if (!($issue instanceof Issue)) {
+        if (!$issue instanceof Issue) {
             $this->logger->error('CommentCreateProcessor: issue is not instance of Issue', [
                 'issue' => $issue,
             ]);
@@ -54,7 +53,7 @@ readonly class CommentCreateProcessor implements ProcessorInterface
 
         /** @var User|null $user */
         $user = $this->security->getUser();
-        if (!($user instanceof User)) {
+        if (!$user instanceof User) {
             $this->logger->error('CommentCreateProcessor: user is not logged in');
             throw new IncorrectProcessorDataException();
         }

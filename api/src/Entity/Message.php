@@ -17,8 +17,6 @@ use App\Repository\MessageRepository;
 use App\State\Message\MessageCreateProcessor;
 use App\State\Message\MessageUpdateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -51,7 +49,7 @@ use Symfony\Component\Serializer\Attribute\Ignore;
         ),
         new Delete(
             security: "is_granted('MESSAGE_DELETE', object)"
-        )
+        ),
     ],
     normalizationContext: ['groups' => ['message:read']],
     denormalizationContext: ['groups' => ['message:create']],
@@ -91,11 +89,11 @@ class Message
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['message:read'])]
-    private ?DateTimeImmutable $createdAt = null;
+    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['message:read'])]
-    private ?DateTimeImmutable $updatedAt = null;
+    private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column]
     #[Groups(['message:read', 'message:update'])]
@@ -184,24 +182,24 @@ class Message
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(DateTimeInterface $createdAt): static
+    public function setCreatedAt(\DateTimeInterface $createdAt): static
     {
         $this->createdAt = UtcDateTime::immutable($createdAt);
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?DateTimeImmutable
+    public function getUpdatedAt(): ?\DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(?DateTimeInterface $updatedAt): static
+    public function setUpdatedAt(?\DateTimeInterface $updatedAt): static
     {
         $this->updatedAt = UtcDateTime::nullable($updatedAt);
 

@@ -27,7 +27,6 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Serializer\SerializerInterface;
-use Throwable;
 
 #[AsController]
 readonly class OrganizationImageController
@@ -95,7 +94,7 @@ readonly class OrganizationImageController
 
         try {
             $this->entityManager->flush();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->imageStorage->deleteNonBlocking($newFilename, $organization->getId());
             throw $e;
         }
@@ -176,12 +175,12 @@ readonly class OrganizationImageController
 
     private function enforceRateLimits(User $user, Organization $organization): void
     {
-        $userLimiter = $this->userRateLimiter->create('org_image_user_' . $user->getId());
+        $userLimiter = $this->userRateLimiter->create('org_image_user_'.$user->getId());
         if (!$userLimiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many organization image requests. Please try again later.');
         }
 
-        $orgLimiter = $this->organizationRateLimiter->create('org_image_org_' . $organization->getId());
+        $orgLimiter = $this->organizationRateLimiter->create('org_image_org_'.$organization->getId());
         if (!$orgLimiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many image updates for this organization. Please try again later.');
         }
@@ -192,7 +191,7 @@ readonly class OrganizationImageController
         try {
             $json = $this->serializer->serialize($organization, 'jsonld', ['groups' => ['organization:read']]);
             $this->mercurePublisher->publishToOrganizationMembers($organization, '/organizations', $json);
-        } catch (Throwable) {
+        } catch (\Throwable) {
             // Mercure failure should not roll back a committed image mutation.
         }
     }

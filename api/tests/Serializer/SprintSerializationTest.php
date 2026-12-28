@@ -8,7 +8,6 @@ use App\Entity\Project;
 use App\Entity\Sprint;
 use App\Entity\SprintStatusEnum;
 use App\Entity\User;
-use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -74,11 +73,11 @@ final class SprintSerializationTest extends KernelTestCase
     {
         $project = new Project();
         $project->setName('Platform');
-        (new ReflectionProperty(Project::class, 'id'))->setValue($project, $projectId);
+        new \ReflectionProperty(Project::class, 'id')->setValue($project, $projectId);
 
         $user = new User();
         $user->setEmail('lead@example.com');
-        (new ReflectionProperty(User::class, 'id'))->setValue($user, 1);
+        new \ReflectionProperty(User::class, 'id')->setValue($user, 1);
 
         $sprint = new Sprint();
         $sprint->setName('Sprint 1');
@@ -87,7 +86,7 @@ final class SprintSerializationTest extends KernelTestCase
         $sprint->setProject($project);
         $sprint->setCreatedBy($user);
         $sprint->setCreatedAt();
-        (new ReflectionProperty(Sprint::class, 'id'))->setValue($sprint, $sprintId);
+        new \ReflectionProperty(Sprint::class, 'id')->setValue($sprint, $sprintId);
 
         return $sprint;
     }

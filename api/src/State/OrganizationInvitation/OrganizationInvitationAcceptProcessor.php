@@ -27,7 +27,6 @@ use App\Service\RoleCacheService;
 use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
-use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -45,20 +44,20 @@ use Symfony\Component\Validator\ConstraintViolationList;
 final readonly class OrganizationInvitationAcceptProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface           $entityManager,
+        private EntityManagerInterface $entityManager,
         private OrganizationInvitationRepository $invitationRepository,
-        private OrganizationMemberRepository     $organizationMemberRepository,
-        private OrganizationRoleRepository       $organizationRoleRepository,
-        private ChatRepository                   $chatRepository,
-        private ChatMemberRepository             $chatMemberRepository,
-        private ChatRoleRepository               $chatRoleRepository,
-        private InvitationCodeGenerator          $codeGenerator,
-        private RoleCacheService                 $roleCacheService,
-        private Security                         $security,
-        private MercureTopicPublisherInterface   $mercurePublisher,
-        private SerializerInterface              $serializer,
+        private OrganizationMemberRepository $organizationMemberRepository,
+        private OrganizationRoleRepository $organizationRoleRepository,
+        private ChatRepository $chatRepository,
+        private ChatMemberRepository $chatMemberRepository,
+        private ChatRoleRepository $chatRoleRepository,
+        private InvitationCodeGenerator $codeGenerator,
+        private RoleCacheService $roleCacheService,
+        private Security $security,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer,
         #[Autowire(service: 'limiter.organization_invitation_lookup')]
-        private RateLimiterFactoryInterface      $invitationLookupLimiter,
+        private RateLimiterFactoryInterface $invitationLookupLimiter,
     ) {
     }
 
@@ -77,7 +76,7 @@ final readonly class OrganizationInvitationAcceptProcessor implements ProcessorI
             throw new AccessDeniedHttpException('Authentication required.');
         }
 
-        $limiter = $this->invitationLookupLimiter->create('org_invite_lookup_' . $user->getId());
+        $limiter = $this->invitationLookupLimiter->create('org_invite_lookup_'.$user->getId());
         if (!$limiter->consume(1)->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Too many invitation redemption attempts. Please try again later.');
         }
@@ -94,7 +93,7 @@ final readonly class OrganizationInvitationAcceptProcessor implements ProcessorI
 
         $organization = $createdMembership->getOrganization();
         if (!$organization instanceof Organization || $organization->getId() === null) {
-            throw new RuntimeException('Organization membership created without organization.');
+            throw new \RuntimeException('Organization membership created without organization.');
         }
 
         $this->roleCacheService->invalidateAllUserMemberships($user->getId());
@@ -171,10 +170,10 @@ final readonly class OrganizationInvitationAcceptProcessor implements ProcessorI
         $roles = $this->organizationRoleRepository->findBy(['value' => 'MEMBER'], null, 1);
         $memberRole = $roles[0] ?? null;
         if (!$memberRole instanceof OrganizationRole) {
-            throw new RuntimeException('Default organization MEMBER role is missing.');
+            throw new \RuntimeException('Default organization MEMBER role is missing.');
         }
 
-        $membership = (new OrganizationMember())
+        $membership = new OrganizationMember()
             ->setOrganization($organization)
             ->setMember($user)
             ->setRole($memberRole)
@@ -215,7 +214,7 @@ final readonly class OrganizationInvitationAcceptProcessor implements ProcessorI
             return;
         }
 
-        $chatMember = (new ChatMember())
+        $chatMember = new ChatMember()
             ->setChat($generalChat)
             ->setMember($user)
             ->setRole($chatMemberRole);

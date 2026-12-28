@@ -5,7 +5,6 @@ namespace App\Repository;
 use App\Entity\Organization;
 use App\Entity\OrganizationInvitation;
 use App\Util\UtcDateTime;
-use DateTimeInterface;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
@@ -25,7 +24,7 @@ class OrganizationInvitationRepository extends ServiceEntityRepository
      */
     public function findActiveByOrganization(
         Organization $organization,
-        ?DateTimeInterface $now = null
+        ?\DateTimeInterface $now = null
     ): array {
         $utcNow = $now === null ? UtcDateTime::now() : UtcDateTime::immutable($now);
 

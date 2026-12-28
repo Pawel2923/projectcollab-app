@@ -10,7 +10,6 @@ use ApiPlatform\Metadata\Post;
 use App\Repository\AttachmentRepository;
 use App\State\Attachment\AttachmentCreateProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\HttpFoundation\File\File;
@@ -35,7 +34,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         ),
         new Delete(
             security: "is_granted('ISSUE_EDIT', object.getIssue())"
-        )
+        ),
     ],
     normalizationContext: ['groups' => ['attachment:read']],
     denormalizationContext: ['groups' => ['attachment:create']],
@@ -58,7 +57,7 @@ class Attachment
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['attachment:read', 'issue:read:item'])]
-    private ?DateTimeImmutable $uploadedAt = null;
+    private ?\DateTimeImmutable $uploadedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'attachments')]
     #[Groups(['attachment:read', 'attachment:create'])]
@@ -95,7 +94,7 @@ class Attachment
         return $this;
     }
 
-    public function getUploadedAt(): ?DateTimeImmutable
+    public function getUploadedAt(): ?\DateTimeImmutable
     {
         return $this->uploadedAt;
     }

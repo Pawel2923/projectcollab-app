@@ -19,21 +19,17 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class MessageCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                       $security,
-        private ChatMemberRepository           $chatMemberRepository,
-        private PersistProcessor               $processor,
+        private Security $security,
+        private ChatMemberRepository $chatMemberRepository,
+        private PersistProcessor $processor,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer
-    )
-    {
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param Message|object $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return Message
+     *
      * @throws ExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Message

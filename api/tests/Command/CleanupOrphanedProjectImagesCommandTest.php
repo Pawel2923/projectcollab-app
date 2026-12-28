@@ -20,8 +20,8 @@ final class CleanupOrphanedProjectImagesCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/project_image_cleanup_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/project_image_cleanup_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
@@ -36,7 +36,7 @@ final class CleanupOrphanedProjectImagesCommandTest extends TestCase
         $oldOrphanFile = $storage->store(12, 'old-orphan');
         $recentOrphanFile = $storage->store(12, 'recent-orphan');
 
-        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+        touch($this->tempDir.'/'.$oldOrphanFile, time() - (48 * 3600));
 
         $command = new CleanupOrphanedProjectImagesCommand(
             $this->makeEntityManager([$referencedFile]),
@@ -55,7 +55,7 @@ final class CleanupOrphanedProjectImagesCommandTest extends TestCase
     {
         $storage = new ProjectImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
         $oldOrphanFile = $storage->store(12, 'old-orphan');
-        touch($this->tempDir . '/' . $oldOrphanFile, time() - (48 * 3600));
+        touch($this->tempDir.'/'.$oldOrphanFile, time() - (48 * 3600));
 
         $command = new CleanupOrphanedProjectImagesCommand(
             $this->makeEntityManager([]),
@@ -75,7 +75,7 @@ final class CleanupOrphanedProjectImagesCommandTest extends TestCase
     private function makeEntityManager(array $referencedPaths): EntityManagerInterface
     {
         $rows = array_map(
-            static fn(string $path): array => ['imagePath' => $path],
+            static fn (string $path): array => ['imagePath' => $path],
             $referencedPaths,
         );
 
@@ -104,7 +104,7 @@ final class CleanupOrphanedProjectImagesCommandTest extends TestCase
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
-            $path = $dir . '/' . $entry;
+            $path = $dir.'/'.$entry;
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {

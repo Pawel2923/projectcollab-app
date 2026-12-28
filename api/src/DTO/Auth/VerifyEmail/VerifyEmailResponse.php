@@ -46,7 +46,7 @@ use App\State\Auth\VerifyEmail\VerifyEmailProvider;
                     required: true,
                 ),
             ]
-        )
+        ),
     ]
 )]
 class VerifyEmailResponse
@@ -57,9 +57,8 @@ class VerifyEmailResponse
 
     public function __construct(
         ?string $code = null,
-        ?bool   $isVerified = null
-    )
-    {
+        ?bool $isVerified = null
+    ) {
         $this->code = $code;
         $this->isVerified = $isVerified;
     }

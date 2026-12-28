@@ -87,7 +87,7 @@ final readonly class UpdateProjectCalendarSyncProcessor implements ProcessorInte
         $previousScope = $syncConfig?->getScope();
 
         if (!$syncConfig instanceof ProjectCalendarSync) {
-            $syncConfig = (new ProjectCalendarSync())
+            $syncConfig = new ProjectCalendarSync()
                 ->setUser($user)
                 ->setProject($project)
                 ->setUserOAuth($userOAuth)

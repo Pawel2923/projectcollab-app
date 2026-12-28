@@ -26,11 +26,11 @@ readonly class ReportStorage
         }
 
         $directory = $this->getPrivateDirectory();
-        if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
+        if (!is_dir($directory) && !mkdir($directory, 0o750, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Report storage directory "%s" could not be created.', $directory));
         }
 
-        return $directory . '/' . $safeFilename;
+        return $directory.'/'.$safeFilename;
     }
 
     public function resolveAbsolutePath(Report $report): ?string
@@ -45,13 +45,13 @@ readonly class ReportStorage
             return null;
         }
 
-        $privatePath = $this->getPrivateDirectory() . '/' . $filename;
+        $privatePath = $this->getPrivateDirectory().'/'.$filename;
         if (is_file($privatePath)) {
             return $privatePath;
         }
 
         if (str_starts_with($storedPath, '/reports/')) {
-            $legacyPath = $this->projectDir . self::LEGACY_PUBLIC_SUBDIR . '/' . $filename;
+            $legacyPath = $this->projectDir.self::LEGACY_PUBLIC_SUBDIR.'/'.$filename;
             if (is_file($legacyPath)) {
                 return $legacyPath;
             }
@@ -70,6 +70,6 @@ readonly class ReportStorage
 
     private function getPrivateDirectory(): string
     {
-        return $this->projectDir . self::PRIVATE_SUBDIR;
+        return $this->projectDir.self::PRIVATE_SUBDIR;
     }
 }

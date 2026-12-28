@@ -15,13 +15,9 @@ readonly class ProjectSoftDeleteService implements SoftDeleteInterface
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ProjectImageStorage $projectImageStorage,
-    )
-    {
+    ) {
     }
 
-    /**
-     * @inheritDoc
-     */
     public function softDelete(object $entity): void
     {
         assert($entity instanceof Project);

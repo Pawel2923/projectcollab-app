@@ -33,7 +33,7 @@ class ReportGenerateProcessorTest extends TestCase
 {
     private function createStorageMock(): ReportStorage
     {
-        return new ReportStorage(sys_get_temp_dir() . '/report-processor-test');
+        return new ReportStorage(sys_get_temp_dir().'/report-processor-test');
     }
 
     public function testProcessThrowsBadRequestWhenDataInvalid(): void
@@ -290,7 +290,7 @@ class ReportGenerateProcessorTest extends TestCase
     public function testProcessProgressReportExcludesArchivedSprintsAndCapsRows(): void
     {
         $project = new Project();
-        (new \ReflectionProperty(Project::class, 'id'))->setValue($project, 123);
+        new \ReflectionProperty(Project::class, 'id')->setValue($project, 123);
 
         $projectRepo = $this->createStub(ProjectRepository::class);
         $projectRepo->method('find')->willReturnMap([[123, $project]]);
@@ -335,10 +335,10 @@ class ReportGenerateProcessorTest extends TestCase
     public function testProcessEnforcesReportRateLimit(): void
     {
         $project = new Project();
-        (new \ReflectionProperty(Project::class, 'id'))->setValue($project, 123);
+        new \ReflectionProperty(Project::class, 'id')->setValue($project, 123);
 
-        $user = (new User())->setEmail('alice@example.com');
-        (new \ReflectionProperty(User::class, 'id'))->setValue($user, 9);
+        $user = new User()->setEmail('alice@example.com');
+        new \ReflectionProperty(User::class, 'id')->setValue($user, 9);
 
         $projectRepo = $this->createStub(ProjectRepository::class);
         $projectRepo->method('find')->willReturnMap([[123, $project]]);

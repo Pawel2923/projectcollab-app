@@ -6,8 +6,6 @@ use App\Enum\CalendarSyncScopeEnum;
 use App\Enum\CalendarSyncStatusEnum;
 use App\Repository\ProjectCalendarSyncRepository;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -47,7 +45,7 @@ class ProjectCalendarSync
     private CalendarSyncStatusEnum $syncStatus = CalendarSyncStatusEnum::IDLE;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?DateTimeImmutable $lastSyncedAt = null;
+    private ?\DateTimeImmutable $lastSyncedAt = null;
 
     #[ORM\Column(options: ['default' => 0])]
     private int $lastSyncedCount = 0;
@@ -56,7 +54,7 @@ class ProjectCalendarSync
     private ?string $lastErrorCode = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
-    private DateTimeImmutable $updatedAt;
+    private \DateTimeImmutable $updatedAt;
 
     public function __construct()
     {
@@ -155,12 +153,12 @@ class ProjectCalendarSync
         return $this;
     }
 
-    public function getLastSyncedAt(): ?DateTimeImmutable
+    public function getLastSyncedAt(): ?\DateTimeImmutable
     {
         return $this->lastSyncedAt;
     }
 
-    public function setLastSyncedAt(?DateTimeInterface $lastSyncedAt): static
+    public function setLastSyncedAt(?\DateTimeInterface $lastSyncedAt): static
     {
         $this->lastSyncedAt = UtcDateTime::nullable($lastSyncedAt);
         $this->touch();
@@ -194,7 +192,7 @@ class ProjectCalendarSync
         return $this;
     }
 
-    public function getUpdatedAt(): DateTimeImmutable
+    public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
     }

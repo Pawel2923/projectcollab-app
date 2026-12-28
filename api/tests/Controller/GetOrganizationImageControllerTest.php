@@ -15,7 +15,6 @@ use App\Service\Organization\InvitationCodeGenerator;
 use App\Service\Organization\OrganizationImageStorage;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,14 +26,14 @@ final class GetOrganizationImageControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->tempDir = sys_get_temp_dir() . '/org_image_get_test_' . bin2hex(random_bytes(6));
-        mkdir($this->tempDir, 0750, true);
+        $this->tempDir = sys_get_temp_dir().'/org_image_get_test_'.bin2hex(random_bytes(6));
+        mkdir($this->tempDir, 0o750, true);
     }
 
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            $files = glob($this->tempDir . '/*') ?: [];
+            $files = glob($this->tempDir.'/*') ?: [];
             foreach ($files as $file) {
                 @unlink($file);
             }
@@ -152,8 +151,9 @@ final class GetOrganizationImageControllerTest extends TestCase
         $org->setName('Acme');
         $org->setImagePath($imagePath);
         $org->setImageVersion($imageVersion);
-        $ref = new ReflectionProperty(Organization::class, 'id');
+        $ref = new \ReflectionProperty(Organization::class, 'id');
         $ref->setValue($org, $id);
+
         return $org;
     }
 }

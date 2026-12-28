@@ -14,8 +14,6 @@ use App\State\OrganizationInvitation\OrganizationInvitationCollectionProvider;
 use App\State\OrganizationInvitation\OrganizationInvitationCreateProcessor;
 use App\State\OrganizationInvitation\OrganizationInvitationRevokeProcessor;
 use App\Util\UtcDateTime;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -92,11 +90,11 @@ class OrganizationInvitation
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['organizationInvitation:read'])]
-    private ?DateTimeImmutable $createdAt = null;
+    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['organizationInvitation:read'])]
-    private ?DateTimeImmutable $expiresAt = null;
+    private ?\DateTimeImmutable $expiresAt = null;
 
     #[ORM\Column(nullable: true)]
     #[Groups(['organizationInvitation:read'])]
@@ -157,12 +155,12 @@ class OrganizationInvitation
         return $this;
     }
 
-    public function getCreatedAt(): ?DateTimeImmutable
+    public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(DateTimeInterface $createdAt): static
+    public function setCreatedAt(\DateTimeInterface $createdAt): static
     {
         $this->createdAt = UtcDateTime::immutable($createdAt);
 
@@ -177,12 +175,12 @@ class OrganizationInvitation
         }
     }
 
-    public function getExpiresAt(): ?DateTimeImmutable
+    public function getExpiresAt(): ?\DateTimeImmutable
     {
         return $this->expiresAt;
     }
 
-    public function setExpiresAt(?DateTimeInterface $expiresAt): static
+    public function setExpiresAt(?\DateTimeInterface $expiresAt): static
     {
         $this->expiresAt = UtcDateTime::nullable($expiresAt);
 
@@ -239,7 +237,7 @@ class OrganizationInvitation
         return $this;
     }
 
-    public function isExpired(?DateTimeInterface $now = null): bool
+    public function isExpired(?\DateTimeInterface $now = null): bool
     {
         $utcNow = $now === null ? UtcDateTime::now() : UtcDateTime::immutable($now);
 
@@ -251,7 +249,7 @@ class OrganizationInvitation
         return $this->maxUses !== null && $this->usesCount >= $this->maxUses;
     }
 
-    public function resolveStatus(?DateTimeInterface $now = null): string
+    public function resolveStatus(?\DateTimeInterface $now = null): string
     {
         $utcNow = $now === null ? UtcDateTime::now() : UtcDateTime::immutable($now);
 
@@ -270,7 +268,7 @@ class OrganizationInvitation
         return self::STATUS_VALID;
     }
 
-    public function isUsable(?DateTimeInterface $now = null): bool
+    public function isUsable(?\DateTimeInterface $now = null): bool
     {
         if ($this->organization?->isArchived()) {
             return false;

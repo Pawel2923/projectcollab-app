@@ -8,7 +8,6 @@ use App\Entity\OrganizationMember;
 use App\Entity\User;
 use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -19,13 +18,12 @@ final readonly class OrganizationMemberUpdateProcessor implements ProcessorInter
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
-        private ProcessorInterface             $processor,
-        private Security                       $security,
-        private EntityManagerInterface         $entityManager,
+        private ProcessorInterface $processor,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
         private MercureTopicPublisherInterface $mercurePublisher,
-        private SerializerInterface            $serializer,
-    )
-    {
+        private SerializerInterface $serializer,
+    ) {
     }
 
     /**
@@ -34,7 +32,7 @@ final readonly class OrganizationMemberUpdateProcessor implements ProcessorInter
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): OrganizationMember
     {
         if (!$data instanceof OrganizationMember) {
-            throw new InvalidArgumentException('Expected OrganizationMember entity');
+            throw new \InvalidArgumentException('Expected OrganizationMember entity');
         }
 
         $user = $this->security->getUser();

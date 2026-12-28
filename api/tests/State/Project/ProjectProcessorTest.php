@@ -27,7 +27,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -88,7 +87,7 @@ final class ProjectProcessorTest extends TestCase
 
         $user = new User();
         $user->setEmail('creator@example.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 1);
+        new \ReflectionProperty($user, 'id')->setValue($user, 1);
 
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
@@ -118,8 +117,8 @@ final class ProjectProcessorTest extends TestCase
 
         $translator = new Translator('pl');
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', dirname(__DIR__, 3) . '/translations/project_defaults.pl.yaml', 'pl', 'project_defaults');
-        $translator->addResource('yaml', dirname(__DIR__, 3) . '/translations/project_defaults.en.yaml', 'en', 'project_defaults');
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/project_defaults.pl.yaml', 'pl', 'project_defaults');
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/project_defaults.en.yaml', 'en', 'project_defaults');
         $translator->setFallbackLocales(['pl', 'en']);
 
         return new ProjectProcessor(
@@ -152,8 +151,10 @@ final class ProjectProcessorTest extends TestCase
 
     /**
      * @template T of object
-     * @param list<object> $entities
+     *
+     * @param list<object>    $entities
      * @param class-string<T> $className
+     *
      * @return list<string|null>
      */
     private function extractValues(array $entities, string $className): array

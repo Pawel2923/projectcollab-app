@@ -11,7 +11,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 #[Route('/core-api')]
 final class LogoutController extends AbstractController
@@ -39,7 +38,7 @@ final class LogoutController extends AbstractController
                     if (is_array($decoded) && is_string($decoded['refresh_token'] ?? null) && $decoded['refresh_token'] !== '') {
                         $refreshToken = $decoded['refresh_token'];
                     }
-                } catch (Throwable) {
+                } catch (\Throwable) {
                     // Ignore malformed JSON body during logout; still clear cookies.
                 }
             }
@@ -51,22 +50,22 @@ final class LogoutController extends AbstractController
                 $entityClass = class_exists(\App\Entity\RefreshToken::class)
                     ? \App\Entity\RefreshToken::class
                     : GesdinetRefreshToken::class;
-                $repo   = $em->getRepository($entityClass);
+                $repo = $em->getRepository($entityClass);
                 $entity = $repo->findOneBy(['refreshToken' => $refreshToken]);
 
                 if ($entity !== null) {
                     $em->remove($entity);
                     $em->flush();
                 }
-            } catch (Throwable $e) {
+            } catch (\Throwable $e) {
                 // For security, do not leak details. Proceed with cookie clearing regardless.
-                $this->logger->error('Error during logout: ' . $e->getMessage());
+                $this->logger->error('Error during logout: '.$e->getMessage());
             }
         }
 
         $response = new Response(null, Response::HTTP_NO_CONTENT);
         $isSecure = $request->isSecure();
-        $domain   = $this->cookieDomain !== '' ? $this->cookieDomain : null;
+        $domain = $this->cookieDomain !== '' ? $this->cookieDomain : null;
 
         // ── Clear access-token & Mercure cookies ──────────────────────────
         $response->headers->setCookie(

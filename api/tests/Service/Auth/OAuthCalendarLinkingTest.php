@@ -18,7 +18,6 @@ use App\Util\UrlManagerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use League\OAuth2\Client\Provider\ResourceOwnerInterface;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -44,7 +43,7 @@ final class OAuthCalendarLinkingTest extends TestCase
         };
 
         return new OAuthExchangedIdentity(
-            userData: (new OAuthUserdata())->fromResourceOwner($owner),
+            userData: new OAuthUserdata()->fromResourceOwner($owner),
             isEmailVerified: true,
             accessToken: 'plain-access-token',
             refreshToken: 'plain-refresh-token',
@@ -54,8 +53,8 @@ final class OAuthCalendarLinkingTest extends TestCase
 
     public function testLinkProviderToUserEncryptsTokensAndAllowsDifferentCalendarEmail(): void
     {
-        $user = (new User())->setEmail('work@company.com');
-        (new ReflectionProperty($user, 'id'))->setValue($user, 10);
+        $user = new User()->setEmail('work@company.com');
+        new \ReflectionProperty($user, 'id')->setValue($user, 10);
 
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('persist');
@@ -88,13 +87,13 @@ final class OAuthCalendarLinkingTest extends TestCase
 
     public function testLinkProviderToUserRejectsAccountAlreadyLinkedToDifferentUser(): void
     {
-        $currentUser = (new User())->setEmail('alice@company.com');
-        (new ReflectionProperty($currentUser, 'id'))->setValue($currentUser, 10);
+        $currentUser = new User()->setEmail('alice@company.com');
+        new \ReflectionProperty($currentUser, 'id')->setValue($currentUser, 10);
 
-        $otherUser = (new User())->setEmail('bob@company.com');
-        (new ReflectionProperty($otherUser, 'id'))->setValue($otherUser, 20);
+        $otherUser = new User()->setEmail('bob@company.com');
+        new \ReflectionProperty($otherUser, 'id')->setValue($otherUser, 20);
 
-        $existingOAuth = (new UserOAuth())
+        $existingOAuth = new UserOAuth()
             ->setUser($otherUser)
             ->setProvider('google')
             ->setProviderId('g-shared');
@@ -140,7 +139,7 @@ final class OAuthCalendarLinkingTest extends TestCase
         );
 
         $callbackRequest = Request::create(
-            '/core-api/auth/oauth/google/callback?state=' . urlencode($issued['state']),
+            '/core-api/auth/oauth/google/callback?state='.urlencode($issued['state']),
             'GET',
             [],
             [OAuthStateManager::COOKIE_NAME => $issued['cookie']->getValue()],

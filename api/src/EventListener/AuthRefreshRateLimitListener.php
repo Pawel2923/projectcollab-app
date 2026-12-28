@@ -32,7 +32,7 @@ final readonly class AuthRefreshRateLimitListener
         }
 
         $clientIp = $request->getClientIp() ?? 'unknown';
-        $limit = $this->authRefreshIpLimiter->create('auth_refresh_ip:' . $clientIp)->consume(1);
+        $limit = $this->authRefreshIpLimiter->create('auth_refresh_ip:'.$clientIp)->consume(1);
         if (!$limit->isAccepted()) {
             $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
             throw new TooManyRequestsHttpException($retryAfter, 'Too many token refresh attempts. Please try again later.');

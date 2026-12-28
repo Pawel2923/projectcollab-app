@@ -18,9 +18,7 @@ use App\Security\Voter\ChatVoter;
 use App\Service\RoleCacheService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
@@ -182,7 +180,7 @@ final class ChatVoterTest extends TestCase
     private function createChatWithMemberRole(string $type, string $roleValue): array
     {
         $chat = new Chat();
-        (new ReflectionProperty($chat, 'id'))->setValue($chat, 15);
+        new \ReflectionProperty($chat, 'id')->setValue($chat, 15);
         $chat->setName('Team Chat');
         $chat->setType($type);
 
@@ -192,7 +190,7 @@ final class ChatVoterTest extends TestCase
         $role->setValue($roleValue);
 
         $membership = new ChatMember();
-        (new ReflectionProperty($membership, 'id'))->setValue($membership, 100);
+        new \ReflectionProperty($membership, 'id')->setValue($membership, 100);
         $membership->setMember($user);
         $membership->setRole($role);
         $chat->addChatMember($membership);
@@ -203,7 +201,7 @@ final class ChatVoterTest extends TestCase
     private function createUser(int $id, string $email): User
     {
         $user = new User();
-        (new ReflectionProperty($user, 'id'))->setValue($user, $id);
+        new \ReflectionProperty($user, 'id')->setValue($user, $id);
         $user->setEmail($email);
 
         return $user;
