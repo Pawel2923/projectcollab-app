@@ -16,6 +16,15 @@ export {
 } from "./api-client"
 export { createApiError, isApiError, type ApiError } from "./api-error"
 export {
+  DEFAULT_MAX_COLLECTION_PAGES,
+  fetchAllHydraPages,
+  MAX_COLLECTION_PAGE_SIZE,
+  type FetchAllHydraPagesOptions,
+  type HydraCollectionPageDto,
+  type HydraPageClient,
+  type HydraViewDto,
+} from "./fetch-all-pages"
+export {
   buildMercureUrl,
   subscribeToMercure,
   type MercureEventSourceFactory,

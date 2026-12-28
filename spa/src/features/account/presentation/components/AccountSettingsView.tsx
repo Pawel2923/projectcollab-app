@@ -98,6 +98,9 @@ export function AccountSettingsView() {
   const [exportError, setExportError] = React.useState<string | null>(null)
   const [deleteError, setDeleteError] = React.useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const [deletePassword, setDeletePassword] = React.useState("")
+
+  const userHasPassword = user?.hasPassword !== false
 
   const pendingPreviewUrlRef = React.useRef<string | null>(null)
 
@@ -114,7 +117,14 @@ export function AccountSettingsView() {
     }
   }, [])
 
-  const schema = React.useMemo(() => createUpdateProfileSchema(), [])
+  const schema = React.useMemo(
+    () =>
+      createUpdateProfileSchema({
+        currentEmail: user?.email,
+        hasPassword: userHasPassword,
+      }),
+    [user?.email, userHasPassword]
+  )
 
   const {
     control,
@@ -127,15 +137,18 @@ export function AccountSettingsView() {
     defaultValues: {
       username: user?.username ?? "",
       email: user?.email ?? "",
+      currentPassword: "",
     },
   })
 
   const watchedUsername = useWatch({ control, name: "username" }) ?? ""
   const watchedEmail = useWatch({ control, name: "email" }) ?? ""
+  const hasEmailFieldChange =
+    watchedEmail.trim().toLowerCase() !==
+    (user?.email ?? "").trim().toLowerCase()
   const hasProfileFieldsChange =
     watchedUsername.trim() !== (user?.username ?? "").trim() ||
-    watchedEmail.trim().toLowerCase() !==
-      (user?.email ?? "").trim().toLowerCase()
+    hasEmailFieldChange
 
   const savedImageUrl =
     typeof user?.imageUrl === "string" && user.imageUrl.trim() !== ""
@@ -158,6 +171,7 @@ export function AccountSettingsView() {
       reset({
         username: user.username ?? "",
         email: user.email ?? "",
+        currentPassword: "",
       })
     }
   }, [user, reset])
@@ -196,12 +210,16 @@ export function AccountSettingsView() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: () => deleteAccountUseCase.execute(),
+    mutationFn: (currentPassword?: string) =>
+      deleteAccountUseCase.execute(
+        currentPassword ? { currentPassword } : undefined
+      ),
     onSuccess: (result) => {
       if (!result.ok) {
         setDeleteError(result.error.message || m.account_delete_error())
         return
       }
+      setDeletePassword("")
       setDeleteDialogOpen(false)
       queryClient.clear()
       void navigate({ to: "/signin", replace: true })
@@ -252,6 +270,9 @@ export function AccountSettingsView() {
       const result = await updateProfileUseCase.execute({
         username: values.username,
         email: values.email,
+        ...(hasEmailFieldChange && userHasPassword && values.currentPassword
+          ? { currentPassword: values.currentPassword }
+          : {}),
         locale,
       })
 
@@ -416,6 +437,30 @@ export function AccountSettingsView() {
                 </p>
               )}
             </div>
+
+            {hasEmailFieldChange && userHasPassword && (
+              <div className="space-y-2">
+                <Label htmlFor="account-current-password">
+                  {m.account_current_password_label()}
+                </Label>
+                <Input
+                  id="account-current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  disabled={isProfileSaving}
+                  aria-invalid={Boolean(errors.currentPassword)}
+                  {...register("currentPassword")}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {m.account_current_password_email_hint()}
+                </p>
+                {errors.currentPassword && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.currentPassword.message}
+                  </p>
+                )}
+              </div>
+            )}
 
             <ProfileImageField
               initials={generateUserInitials(user)}
@@ -583,6 +628,7 @@ export function AccountSettingsView() {
             className="h-auto min-h-9 w-full py-2 text-center whitespace-normal sm:w-auto"
             onClick={() => {
               setDeleteError(null)
+              setDeletePassword("")
               setDeleteDialogOpen(true)
             }}
           >
@@ -592,7 +638,15 @@ export function AccountSettingsView() {
         </CardContent>
       </Card>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <Dialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open)
+          if (!open) {
+            setDeletePassword("")
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{m.account_delete_confirm_title()}</DialogTitle>
@@ -600,12 +654,41 @@ export function AccountSettingsView() {
               {m.account_delete_confirm_description()}
             </DialogDescription>
           </DialogHeader>
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {deleteError}
+            </div>
+          )}
+          {userHasPassword && (
+            <div className="space-y-2">
+              <Label htmlFor="account-delete-current-password">
+                {m.account_current_password_label()}
+              </Label>
+              <Input
+                id="account-delete-current-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                disabled={deleteMutation.isPending}
+                onChange={(event) => setDeletePassword(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {m.account_current_password_delete_hint()}
+              </p>
+            </div>
+          )}
           <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button
               type="button"
               variant="outline"
               disabled={deleteMutation.isPending}
-              onClick={() => setDeleteDialogOpen(false)}
+              onClick={() => {
+                setDeletePassword("")
+                setDeleteDialogOpen(false)
+              }}
               className="w-full sm:w-auto"
             >
               {m.common_back()}
@@ -613,8 +696,15 @@ export function AccountSettingsView() {
             <Button
               type="button"
               variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
+              disabled={
+                deleteMutation.isPending ||
+                (userHasPassword && deletePassword.length === 0)
+              }
+              onClick={() =>
+                deleteMutation.mutate(
+                  userHasPassword ? deletePassword : undefined
+                )
+              }
               className="w-full sm:w-auto"
             >
               {deleteMutation.isPending && (

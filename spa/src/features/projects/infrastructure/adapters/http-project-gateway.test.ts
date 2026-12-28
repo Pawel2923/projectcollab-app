@@ -182,7 +182,9 @@ describe("HttpProjectGateway", () => {
       role: "VIEWER",
     })
 
-    expect(get).toHaveBeenCalledWith("/core-api/project_roles?pagination=false")
+    expect(get).toHaveBeenCalledWith(
+      "/core-api/project_roles?page=1&itemsPerPage=200"
+    )
     expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members/27", {
       method: "PATCH",
       headers: {
@@ -212,7 +214,7 @@ describe("HttpProjectGateway", () => {
     })
   })
 
-  it("fetches project issues, statuses, and sprints with pagination=false in parallel", async () => {
+  it("fetches project issues, statuses, and sprints with bounded pagination in parallel", async () => {
     const get = vi
       .fn()
       .mockResolvedValueOnce({
@@ -267,15 +269,15 @@ describe("HttpProjectGateway", () => {
 
     expect(get).toHaveBeenNthCalledWith(
       1,
-      "/core-api/issues?projectId=11&pagination=false"
+      "/core-api/issues?projectId=11&page=1&itemsPerPage=200"
     )
     expect(get).toHaveBeenNthCalledWith(
       2,
-      "/core-api/issue_statuses?project=11&pagination=false"
+      "/core-api/issue_statuses?project=11&page=1&itemsPerPage=200"
     )
     expect(get).toHaveBeenNthCalledWith(
       3,
-      "/core-api/sprints?project=11&pagination=false"
+      "/core-api/sprints?project=11&page=1&itemsPerPage=200"
     )
     expect(result.ok).toBe(true)
     if (result.ok) {
@@ -361,7 +363,9 @@ describe("HttpProjectGateway", () => {
       role: "DEVELOPER",
     })
 
-    expect(get).toHaveBeenCalledWith("/core-api/project_roles?pagination=false")
+    expect(get).toHaveBeenCalledWith(
+      "/core-api/project_roles?page=1&itemsPerPage=200"
+    )
     expect(apiFetch).toHaveBeenCalledWith("/core-api/project_members", {
       method: "POST",
       headers: {

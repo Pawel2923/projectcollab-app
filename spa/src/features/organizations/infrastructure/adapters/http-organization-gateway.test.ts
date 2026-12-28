@@ -76,7 +76,7 @@ describe("HttpOrganizationGateway", () => {
   })
 
   describe("listOrganizationMembers", () => {
-    it("fetches all members for an organization without pagination", async () => {
+    it("fetches all members for an organization with bounded pagination", async () => {
       const { apiClient, gateway } = createMockDependencies()
       apiClient.get.mockResolvedValue({
         member: [
@@ -95,7 +95,7 @@ describe("HttpOrganizationGateway", () => {
       const result = await gateway.listOrganizationMembers(5)
 
       expect(apiClient.get).toHaveBeenCalledWith(
-        "/core-api/organization_members?organizationId=5&pagination=false"
+        "/core-api/organization_members?organizationId=5&page=1&itemsPerPage=200"
       )
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -602,7 +602,7 @@ describe("HttpOrganizationGateway", () => {
 
       expect(apiClient.get).toHaveBeenCalledTimes(1)
       expect(apiClient.get).toHaveBeenCalledWith(
-        "/core-api/organization_roles?pagination=false"
+        "/core-api/organization_roles?page=1&itemsPerPage=200"
       )
       expect(apiClient.patch).toHaveBeenNthCalledWith(
         1,

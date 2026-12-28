@@ -1,4 +1,8 @@
-import { apiClient as defaultApiClient, isApiError } from "@/shared/api"
+import {
+  apiClient as defaultApiClient,
+  fetchAllHydraPages,
+  isApiError,
+} from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
 import {
   createChatMemberAlreadyExistsError,
@@ -187,8 +191,9 @@ export class HttpChatGateway implements ChatGatewayPort {
     params: ListUserOrganizationChatsParams
   ): Promise<Result<readonly Chat[], ChatError>> {
     try {
-      const response = await this.client.get<ApiHydraCollectionDto<ApiChatDto>>(
-        `/core-api/chats?organizationId=${params.organizationId}&chatMembers.member=${params.memberUserId}&pagination=false`
+      const response = await fetchAllHydraPages<ApiChatDto>(
+        this.client,
+        `/core-api/chats?organizationId=${params.organizationId}&chatMembers.member=${params.memberUserId}`
       )
       return ok(ChatMapper.toChats(response))
     } catch (error: unknown) {
@@ -290,11 +295,11 @@ export class HttpChatGateway implements ChatGatewayPort {
       if (params.createdBeforeIso) {
         searchParams.set("createdAt[before]", params.createdBeforeIso)
       }
-      searchParams.set("pagination", "false")
 
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiChatMessageDto>
-      >(`/core-api/messages?${searchParams.toString()}`)
+      const response = await fetchAllHydraPages<ApiChatMessageDto>(
+        this.client,
+        `/core-api/messages?${searchParams.toString()}`
+      )
 
       return ok(ChatMapper.toChatMessages(response))
     } catch (error: unknown) {

@@ -1,6 +1,7 @@
 import {
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
+  fetchAllHydraPages,
   isApiError,
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
@@ -210,9 +211,10 @@ export class HttpProjectGateway implements ProjectGatewayPort {
     projectId: number
   ): Promise<Result<readonly ProjectMember[], ProjectError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiProjectMemberDto>
-      >(`/core-api/project_members?projectId=${projectId}&pagination=false`)
+      const response = await fetchAllHydraPages<ApiProjectMemberDto>(
+        this.client,
+        `/core-api/project_members?projectId=${projectId}`
+      )
       return ok(ProjectMapper.toProjectMembers(response))
     } catch (error: unknown) {
       return err(mapCommonApiError(error, "Failed to load project members"))
@@ -295,9 +297,10 @@ export class HttpProjectGateway implements ProjectGatewayPort {
   private async resolveProjectRoleIri(
     roleValue: ProjectAssignableRole
   ): Promise<string | null> {
-    const rolesResponse = await this.client.get<
-      ApiHydraCollectionDto<ApiProjectRoleDto>
-    >("/core-api/project_roles?pagination=false")
+    const rolesResponse = await fetchAllHydraPages<ApiProjectRoleDto>(
+      this.client,
+      "/core-api/project_roles"
+    )
     const roles = rolesResponse.member ?? rolesResponse["hydra:member"] ?? []
     const role = roles.find((candidate) => candidate.value === roleValue)
     return typeof role?.["@id"] === "string" ? role["@id"] : null
@@ -448,14 +451,17 @@ export class HttpProjectGateway implements ProjectGatewayPort {
     try {
       const [issuesResponse, statusesResponse, sprintsResponse] =
         await Promise.all([
-          this.client.get<ApiHydraCollectionDto<ApiProjectIssueDto>>(
-            `/core-api/issues?projectId=${projectId}&pagination=false`
+          fetchAllHydraPages<ApiProjectIssueDto>(
+            this.client,
+            `/core-api/issues?projectId=${projectId}`
           ),
-          this.client.get<ApiHydraCollectionDto<ApiProjectIssueStatusDto>>(
-            `/core-api/issue_statuses?project=${projectId}&pagination=false`
+          fetchAllHydraPages<ApiProjectIssueStatusDto>(
+            this.client,
+            `/core-api/issue_statuses?project=${projectId}`
           ),
-          this.client.get<ApiHydraCollectionDto<ApiProjectSprintDto>>(
-            `/core-api/sprints?project=${projectId}&pagination=false`
+          fetchAllHydraPages<ApiProjectSprintDto>(
+            this.client,
+            `/core-api/sprints?project=${projectId}`
           ),
         ])
 
