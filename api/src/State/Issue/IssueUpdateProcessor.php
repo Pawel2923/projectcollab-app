@@ -11,6 +11,7 @@ use App\Entity\Tag;
 use App\Exception\IncorrectProcessorDataException;
 use App\Security\Voter\IssueVoter;
 use App\Service\Issue\IssueIntegrityValidator;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\SoftDelete\IssueSoftDeleteService;
 use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,8 +19,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -28,14 +27,14 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: PersistProcessor::class)]
-        private ProcessorInterface      $processor,
-        private EntityManagerInterface  $entityManager,
-        private LoggerInterface         $logger,
-        private IssueSoftDeleteService  $issueSoftDeleteService,
-        private HubInterface            $hub,
-        private SerializerInterface     $serializer,
-        private Security                $security,
-        private IssueIntegrityValidator $issueIntegrityValidator,
+        private ProcessorInterface             $processor,
+        private EntityManagerInterface         $entityManager,
+        private LoggerInterface                $logger,
+        private IssueSoftDeleteService         $issueSoftDeleteService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
+        private Security                       $security,
+        private IssueIntegrityValidator        $issueIntegrityValidator,
     )
     {
     }
@@ -109,6 +108,7 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
             $data->removeIssueTag($issueTag);
         }
 
+        $issueProjectId = $data->getProject()?->getId();
         $seenTagIds = [];
         foreach ($tags as $tagIri) {
             if (!is_string($tagIri)) {
@@ -116,21 +116,26 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
             }
 
             $tagId = basename($tagIri);
-            if ($tagId === '' || isset($seenTagIds[$tagId])) {
+            if ($tagId === '' || !ctype_digit($tagId) || isset($seenTagIds[$tagId])) {
                 continue;
             }
 
-            $tag = $this->entityManager->getRepository(Tag::class)->find($tagId);
-            if ($tag && !$tag->isArchived()) {
-                $seenTagIds[$tagId] = true;
-                $issueTag = new IssueTag();
-                $issueTag->setTag($tag);
-                $data->addIssueTag($issueTag);
-            } else {
+            $tag = $this->entityManager->getRepository(Tag::class)->find((int) $tagId);
+            if (!$tag instanceof Tag || $tag->isArchived()) {
                 $this->logger->error('[IssueUpdateProcessor] Tag not found or archived', [
                     'tagId' => $tagId,
                 ]);
+                continue;
             }
+
+            if ($issueProjectId === null || $tag->getProject()?->getId() !== $issueProjectId) {
+                throw new UnprocessableEntityHttpException('Tag must belong to the same project as the issue.');
+            }
+
+            $seenTagIds[$tagId] = true;
+            $issueTag = new IssueTag();
+            $issueTag->setTag($tag);
+            $data->addIssueTag($issueTag);
         }
     }
 
@@ -140,19 +145,17 @@ readonly class IssueUpdateProcessor implements ProcessorInterface
     private function publishMercureUpdate(Issue $issue): void
     {
         $project = $issue->getProject();
-        if (!$project) {
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
             return;
         }
 
-        $topic = "/projects/{$project->getId()}/issues";
         $json = $this->serializer->serialize($issue, 'jsonld', ['groups' => ['issue:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/issues', $projectId),
             $json,
-            true
         );
-
-        $this->hub->publish($update);
     }
 }

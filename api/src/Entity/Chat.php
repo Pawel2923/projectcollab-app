@@ -54,12 +54,13 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
         processor: ChatCreateProcessor::class
     ),
     new Patch(
+        denormalizationContext: ['groups' => ['chat:update']],
         security: "is_granted('CHAT_EDIT', object)"
     ),
     new Delete(
         security: "is_granted('CHAT_DELETE', object)"
     )
-], mercure: ['private' => true])]
+])]
 class Chat
 {
     #[ORM\Id]
@@ -69,7 +70,7 @@ class Chat
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['chat:create', 'chat:read'])]
+    #[Groups(['chat:create', 'chat:read', 'chat:update'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 20)]
@@ -119,6 +120,7 @@ class Chat
     private Collection $messages;
 
     #[ORM\Column(options: ['default' => false])]
+    #[Groups(['chat:update'])]
     private bool $isArchived = false;
 
     public function __construct()

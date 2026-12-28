@@ -46,8 +46,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('ORGANIZATION_ADMIN', object)",
             processor: OrganizationUpdateProcessor::class
         )
-    ],
-    mercure: ['private' => true]
+    ]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]
 class Organization
@@ -66,21 +65,18 @@ class Organization
      * @var Collection<int, Project>
      */
     #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'organization', cascade: ['persist', 'remove'])]
-    #[Groups(['organization:update'])]
     private Collection $projects;
 
     /**
      * @var Collection<int, Chat>
      */
     #[ORM\OneToMany(targetEntity: Chat::class, mappedBy: 'organization', cascade: ['persist', 'remove'])]
-    #[Groups(['organization:update'])]
     private Collection $chats;
 
     /**
      * @var Collection<int, OrganizationMember>
      */
     #[ORM\OneToMany(targetEntity: OrganizationMember::class, mappedBy: 'organization')]
-    #[Groups(['organization:update'])]
     private Collection $organizationMembers;
 
     #[ORM\Column(options: ['default' => false])]

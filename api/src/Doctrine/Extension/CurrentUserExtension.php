@@ -20,6 +20,7 @@ use App\Entity\Project;
 use App\Entity\ProjectMember;
 use App\Entity\Resolution;
 use App\Entity\Sprint;
+use App\Entity\Tag;
 use App\Entity\User;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\QueryBuilder;
@@ -123,30 +124,7 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
         }
 
         if ($resourceClass === Project::class) {
-            $queryBuilder
-                ->leftJoin("$rootAlias.projectMembers", 'pm_ext')
-                ->leftJoin("$rootAlias.organization", 'o_ext')
-                ->leftJoin('o_ext.organizationMembers', 'om_ext')
-                ->leftJoin('pm_ext.role', 'pr_ext')
-                ->leftJoin('om_ext.role', 'orgr_ext')
-                ->andWhere(
-                    $queryBuilder->expr()->orX(
-                        $queryBuilder->expr()->andX(
-                            'pm_ext.member = :currentUser',
-                            'pm_ext.isBlocked = :false',
-                            'pr_ext.value IN (:projectRoles)'
-                        ),
-                        $queryBuilder->expr()->andX(
-                            'om_ext.member = :currentUser',
-                            'om_ext.isBlocked = :false',
-                            'orgr_ext.value IN (:orgAdminRoles)'
-                        )
-                    )
-                )
-                ->setParameter('currentUser', $userId)
-                ->setParameter('false', false)
-                ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
+            $this->applyProjectAccessFilter($queryBuilder, $rootAlias, $userId);
         }
 
         if (in_array($resourceClass, [
@@ -156,81 +134,60 @@ final readonly class CurrentUserExtension implements QueryCollectionExtensionInt
             IssueStatus::class,
             IssueType::class,
             Resolution::class,
+            Tag::class,
         ], true)) {
-            $queryBuilder
-                ->join("$rootAlias.project", 'p_ext')
-                ->leftJoin("p_ext.projectMembers", 'pm_ext')
-                ->leftJoin("p_ext.organization", 'o_ext')
-                ->leftJoin('o_ext.organizationMembers', 'om_ext')
-                ->leftJoin('pm_ext.role', 'pr_ext')
-                ->leftJoin('om_ext.role', 'orgr_ext')
-                ->andWhere(
-                    $queryBuilder->expr()->orX(
-                        $queryBuilder->expr()->andX(
-                            'pm_ext.member = :currentUser',
-                            'pm_ext.isBlocked = :false',
-                            'pr_ext.value IN (:projectRoles)'
-                        ),
-                        $queryBuilder->expr()->andX(
-                            'om_ext.member = :currentUser',
-                            'om_ext.isBlocked = :false',
-                            'orgr_ext.value IN (:orgAdminRoles)'
-                        )
-                    )
-                )
-                ->setParameter('currentUser', $userId)
-                ->setParameter('false', false)
-                ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
+            $queryBuilder->join("$rootAlias.project", 'p_ext');
+            $this->applyProjectAccessFilter($queryBuilder, 'p_ext', $userId);
         }
 
         if ($resourceClass === Chat::class) {
             $queryBuilder
                 ->andWhere(\sprintf(
-                    'EXISTS (SELECT 1 FROM %s cm_ext WHERE cm_ext.chat = %s AND IDENTITY(cm_ext.member) = :currentUser)',
+                    'EXISTS (SELECT 1 FROM %1$s cm_ext WHERE cm_ext.chat = %3$s AND IDENTITY(cm_ext.member) = :currentUser)
+                     AND NOT EXISTS (SELECT 1 FROM %2$s om_blk_ext WHERE om_blk_ext.organization = %3$s.organization AND IDENTITY(om_blk_ext.member) = :currentUser AND om_blk_ext.isBlocked = :true)',
                     ChatMember::class,
+                    OrganizationMember::class,
                     $rootAlias
                 ))
-                ->setParameter('currentUser', $userId);
+                ->setParameter('currentUser', $userId)
+                ->setParameter('true', true);
         }
 
         if ($resourceClass === Message::class) {
             $queryBuilder
                 ->join("$rootAlias.chat", 'c_ext')
-                ->join('c_ext.chatMembers', 'cm_ext')
-                ->andWhere('cm_ext.member = :currentUser')
-                ->setParameter('currentUser', $userId);
+                ->andWhere(\sprintf(
+                    'EXISTS (SELECT 1 FROM %1$s cm_ext WHERE cm_ext.chat = c_ext AND IDENTITY(cm_ext.member) = :currentUser)
+                     AND NOT EXISTS (SELECT 1 FROM %2$s om_blk_ext WHERE om_blk_ext.organization = c_ext.organization AND IDENTITY(om_blk_ext.member) = :currentUser AND om_blk_ext.isBlocked = :true)',
+                    ChatMember::class,
+                    OrganizationMember::class
+                ))
+                ->setParameter('currentUser', $userId)
+                ->setParameter('true', true);
         }
 
         if ($resourceClass === Comment::class || $resourceClass === Attachment::class) {
-            // Comment / Attachment -> Issue -> Project ...
             $queryBuilder
                 ->join("$rootAlias.issue", 'i_ext')
-                ->join('i_ext.project', 'p_ext')
-                ->leftJoin("p_ext.projectMembers", 'pm_ext')
-                ->leftJoin("p_ext.organization", 'o_ext')
-                ->leftJoin('o_ext.organizationMembers', 'om_ext')
-                ->leftJoin('pm_ext.role', 'pr_ext')
-                ->leftJoin('om_ext.role', 'orgr_ext')
-                ->andWhere(
-                    $queryBuilder->expr()->orX(
-                        $queryBuilder->expr()->andX(
-                            'pm_ext.member = :currentUser',
-                            'pm_ext.isBlocked = :false',
-                            'pr_ext.value IN (:projectRoles)'
-                        ),
-                        $queryBuilder->expr()->andX(
-                            'om_ext.member = :currentUser',
-                            'om_ext.isBlocked = :false',
-                            'orgr_ext.value IN (:orgAdminRoles)'
-                        )
-                    )
-                )
-                ->setParameter('currentUser', $userId)
-                ->setParameter('false', false)
-                ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
-                ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
+                ->join('i_ext.project', 'p_ext');
+            $this->applyProjectAccessFilter($queryBuilder, 'p_ext', $userId);
         }
+    }
+
+    private function applyProjectAccessFilter(QueryBuilder $queryBuilder, string $projectAlias, int $userId): void
+    {
+        $queryBuilder
+            ->andWhere(\sprintf(
+                '((EXISTS (SELECT 1 FROM %1$s pm_ext JOIN pm_ext.role pr_ext WHERE pm_ext.project = %3$s AND IDENTITY(pm_ext.member) = :currentUser AND pm_ext.isBlocked = :false AND pr_ext.value IN (:projectRoles)) AND NOT EXISTS (SELECT 1 FROM %2$s om_blk_ext WHERE om_blk_ext.organization = %3$s.organization AND IDENTITY(om_blk_ext.member) = :currentUser AND om_blk_ext.isBlocked = :true)) OR EXISTS (SELECT 1 FROM %2$s om_ext JOIN om_ext.role orgr_ext WHERE om_ext.organization = %3$s.organization AND IDENTITY(om_ext.member) = :currentUser AND om_ext.isBlocked = :false AND orgr_ext.value IN (:orgAdminRoles)))',
+                ProjectMember::class,
+                OrganizationMember::class,
+                $projectAlias
+            ))
+            ->setParameter('currentUser', $userId)
+            ->setParameter('false', false)
+            ->setParameter('true', true)
+            ->setParameter('projectRoles', ['ADMIN', 'CREATOR', 'VIEWER', 'EDITOR', 'PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'MEMBER'])
+            ->setParameter('orgAdminRoles', ['ADMIN', 'CREATOR']);
     }
 
     /**

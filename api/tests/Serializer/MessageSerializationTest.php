@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\Patch;
 use App\Entity\Chat;
 use App\Entity\Message;
 use App\Entity\User;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\State\Message\MessageUpdateProcessor;
 use DateTimeImmutable;
 use Doctrine\Persistence\ManagerRegistry;
@@ -16,8 +17,6 @@ use Doctrine\Persistence\ObjectManager;
 use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -96,29 +95,36 @@ final class MessageSerializationTest extends KernelTestCase
         $managerRegistry->method('getManagerForClass')->willReturn($objectManager);
         $persistProcessor = new PersistProcessor($managerRegistry);
 
-        $publishedUpdate = null;
-        $hub = $this->createMock(HubInterface::class);
-        $hub->expects(self::once())
-            ->method('publish')
-            ->with(self::callback(static function (Update $update) use (&$publishedUpdate): bool {
-                $publishedUpdate = $update;
-                return true;
-            }))
-            ->willReturn('urn:uuid:test');
+        $publishedTopicSuffix = null;
+        $publishedData = null;
+        $publisher = $this->createMock(MercureTopicPublisherInterface::class);
+        $publisher->expects(self::once())
+            ->method('publishToChatMembers')
+            ->with(
+                $message->getChat(),
+                '/chats/7',
+                self::callback(static function (string $data) use (&$publishedData): bool {
+                    $publishedData = $data;
+                    return true;
+                }),
+            )
+            ->willReturnCallback(static function (Chat $chat, string $topicSuffix) use (&$publishedTopicSuffix): void {
+                $publishedTopicSuffix = $topicSuffix;
+            });
 
         $processor = new MessageUpdateProcessor(
             $security,
             $persistProcessor,
-            $hub,
+            $publisher,
             $serializer
         );
 
         $processor->process($message, new Patch());
 
-        self::assertInstanceOf(Update::class, $publishedUpdate);
-        self::assertSame(['/chats/7'], $publishedUpdate->getTopics());
+        self::assertSame('/chats/7', $publishedTopicSuffix);
+        self::assertIsString($publishedData);
 
-        $payload = json_decode($publishedUpdate->getData(), true, 512, \JSON_THROW_ON_ERROR);
+        $payload = json_decode($publishedData, true, 512, \JSON_THROW_ON_ERROR);
         self::assertArrayHasKey('isDeleted', $payload);
         self::assertTrue($payload['isDeleted']);
     }

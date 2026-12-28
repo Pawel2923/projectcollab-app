@@ -61,8 +61,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             security: "is_granted('ISSUE_EDIT', object)",
             processor: IssueUpdateProcessor::class
         )
-    ],
-    mercure: ['private' => true]
+    ]
 )]
 class Issue
 {

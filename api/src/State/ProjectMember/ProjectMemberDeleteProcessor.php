@@ -5,21 +5,21 @@ namespace App\State\ProjectMember;
 use ApiPlatform\Doctrine\Common\State\RemoveProcessor;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use App\Entity\Project;
 use App\Entity\ProjectMember;
 use App\Entity\User;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 
 readonly class ProjectMemberDeleteProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
-        private RemoveProcessor $removeProcessor,
-        private Security        $security,
-        private HubInterface    $hub,
+        private RemoveProcessor                $removeProcessor,
+        private Security                       $security,
+        private MercureTopicPublisherInterface $mercurePublisher,
     )
     {
     }
@@ -43,26 +43,41 @@ readonly class ProjectMemberDeleteProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You cannot remove the project creator');
         }
 
-        $projectId = $data->getProject()?->getId();
+        $project = $data->getProject();
+        $projectId = $project?->getId();
+        $organizationId = $project?->getOrganization()?->getId();
+        $memberId = $data->getId();
+        $removedUserId = $data->getMember()?->getId();
 
         $this->removeProcessor->process($data, $operation, $uriVariables, $context);
 
-        if ($projectId) {
-            $this->publishMercureUpdate($projectId, $data);
+        if ($project instanceof Project && $projectId !== null) {
+            $this->publishMercureUpdate($project, $projectId, $organizationId, $memberId, $removedUserId);
         }
     }
 
-    private function publishMercureUpdate(int $projectId, ProjectMember $member): void
-    {
-        $topic = "/project_members?projectId=$projectId";
-        $json = json_encode(['@id' => "/project_members/{$member->getId()}", 'status' => 'deleted']);
+    private function publishMercureUpdate(
+        Project $project,
+        int $projectId,
+        ?int $organizationId,
+        ?int $memberId,
+        ?int $removedUserId,
+    ): void {
+        $json = json_encode(['@id' => "/project_members/$memberId", 'status' => 'deleted'], JSON_THROW_ON_ERROR);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/members', $projectId),
             $json,
-            false
         );
 
-        $this->hub->publish($update);
+        if ($removedUserId !== null && $organizationId !== null) {
+            $removedPayload = json_encode(['@id' => "/core-api/projects/$projectId", 'status' => 'removed'], JSON_THROW_ON_ERROR);
+            $this->mercurePublisher->publishToUsers(
+                [$removedUserId],
+                sprintf('/organizations/%d/projects', $organizationId),
+                $removedPayload,
+            );
+        }
     }
 }

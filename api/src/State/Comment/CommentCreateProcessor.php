@@ -8,23 +8,22 @@ use App\Entity\Comment;
 use App\Entity\Issue;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class CommentCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private LoggerInterface        $logger,
-        private Security               $security,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer
+        private EntityManagerInterface         $entityManager,
+        private LoggerInterface                $logger,
+        private Security                       $security,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer
     )
     {
     }
@@ -75,17 +74,20 @@ readonly class CommentCreateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Comment $comment): void
     {
-        $issueId = $comment->getIssue()->getId();
-        $topic = '/comments?issueId=' . $issueId;
+        $issue = $comment->getIssue();
+        $project = $issue?->getProject();
+        $projectId = $project?->getId();
+        $issueId = $issue?->getId();
+        if ($project === null || $projectId === null || $issueId === null) {
+            return;
+        }
 
         $json = $this->serializer->serialize($comment, 'jsonld', ['groups' => ['comment:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/issues/%d/comments', $projectId, $issueId),
             $json,
-            true
         );
-
-        $this->hub->publish($update);
     }
 }

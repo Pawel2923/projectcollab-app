@@ -16,6 +16,7 @@ use App\Entity\ProjectSequence;
 use App\Entity\Resolution;
 use App\Entity\User;
 use App\Repository\ProjectRoleRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Project\ProjectDefaultsProvider;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,23 +24,21 @@ use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ProjectProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface  $entityManager,
-        private Security                $security,
-        private ProjectRoleRepository   $projectRoleRepository,
-        private LoggerInterface         $logger,
-        private PersistProcessor        $processor,
-        private RoleCacheService        $roleCacheService,
-        private HubInterface            $hub,
-        private SerializerInterface     $serializer,
-        private ProjectDefaultsProvider $projectDefaultsProvider,
+        private EntityManagerInterface         $entityManager,
+        private Security                       $security,
+        private ProjectRoleRepository          $projectRoleRepository,
+        private LoggerInterface                $logger,
+        private PersistProcessor               $processor,
+        private RoleCacheService               $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
+        private ProjectDefaultsProvider        $projectDefaultsProvider,
     )
     {
     }
@@ -201,15 +200,24 @@ readonly class ProjectProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Project $project): void
     {
-        $topic = '/projects';
+        $organizationId = $project->getOrganization()?->getId();
+        $projectId = $project->getId();
         $json = $this->serializer->serialize($project, 'jsonld', ['groups' => ['project:read']]);
 
-        $update = new Update(
-            $topic,
-            $json,
-            false
-        );
+        if ($organizationId !== null) {
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/organizations/%d/projects', $organizationId),
+                $json,
+            );
+        }
 
-        $this->hub->publish($update);
+        if ($projectId !== null) {
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/projects/%d', $projectId),
+                $json,
+            );
+        }
     }
 }

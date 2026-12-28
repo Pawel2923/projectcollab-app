@@ -55,13 +55,6 @@ use Symfony\Component\Serializer\Attribute\Ignore;
     ],
     normalizationContext: ['groups' => ['message:read']],
     denormalizationContext: ['groups' => ['message:create']],
-    mercure: [
-        'private' => true,
-        'topics' => [
-            '@= "/messages/" ~ object.getId()',
-            '@= "/chats/" ~ object.getChat().getId()',
-        ],
-    ],
 )]
 #[ApiFilter(OrderFilter::class, properties: ['createdAt' => 'DESC'])]
 #[ApiFilter(DateFilter::class, properties: ['createdAt'])]

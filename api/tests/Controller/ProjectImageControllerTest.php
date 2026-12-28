@@ -11,6 +11,7 @@ use App\Entity\ProjectImageAuditLog;
 use App\Entity\User;
 use App\Repository\ProjectRepository;
 use App\Security\Voter\ProjectVoter;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Project\ProjectImageProcessor;
 use App\Service\Project\ProjectImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,7 +24,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -188,7 +188,7 @@ final class ProjectImageControllerTest extends TestCase
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
 
-        $hub = $this->createStub(HubInterface::class);
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         $storage ??= new ProjectImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
 
@@ -198,7 +198,7 @@ final class ProjectImageControllerTest extends TestCase
             imageProcessor: new ProjectImageProcessor(),
             imageStorage: $storage,
             security: $security,
-            hub: $hub,
+            mercurePublisher: $publisher,
             serializer: $serializer,
             userRateLimiter: $this->makeLimiterFactory($userAllowed),
             projectRateLimiter: $this->makeLimiterFactory($projectAllowed),

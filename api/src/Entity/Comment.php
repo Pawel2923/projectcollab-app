@@ -41,8 +41,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             security: "is_granted('COMMENT_EDIT', object)",
             processor: CommentUpdateProcessor::class,
         )
-    ],
-    mercure: ['private' => true]
+    ]
 )]
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
 #[ORM\HasLifecycleCallbacks]

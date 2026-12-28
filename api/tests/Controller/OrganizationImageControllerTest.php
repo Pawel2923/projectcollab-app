@@ -10,6 +10,7 @@ use App\Entity\OrganizationImageAuditLog;
 use App\Entity\User;
 use App\Repository\OrganizationRepository;
 use App\Security\Voter\OrganizationVoter;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Organization\OrganizationImageProcessor;
 use App\Service\Organization\OrganizationImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,7 +23,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -194,7 +194,7 @@ final class OrganizationImageControllerTest extends TestCase
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
 
-        $hub = $this->createStub(HubInterface::class);
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         $storage ??= new OrganizationImageStorage($this->tempDir, $this->createStub(LoggerInterface::class));
 
@@ -204,7 +204,7 @@ final class OrganizationImageControllerTest extends TestCase
             imageProcessor: new OrganizationImageProcessor(),
             imageStorage: $storage,
             security: $security,
-            hub: $hub,
+            mercurePublisher: $publisher,
             serializer: $serializer,
             userRateLimiter: $this->makeLimiterFactory($userAllowed),
             organizationRateLimiter: $this->makeLimiterFactory($orgAllowed),
