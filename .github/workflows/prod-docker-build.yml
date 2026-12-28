@@ -1,8 +1,11 @@
 name: Build and Push Production Image
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: ["completed"]
     branches: ["main"]
+  push:
     tags: ["v*.*.*"]
   workflow_dispatch:
 
@@ -11,17 +14,26 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-push:
     name: Build & Push Production FrankenPHP + SPA Image
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -36,9 +48,9 @@ jobs:
         id: meta
         env:
           IMAGE_PREFIX: ${{ vars.IMAGES_PREFIX || secrets.DOCKERHUB_USERNAME }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          COMMIT_SHA: ${{ github.sha }}
+          REF_TYPE: ${{ github.event_name == 'workflow_run' && 'branch' || github.ref_type }}
+          REF_NAME: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
+          COMMIT_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           PREFIX="$(printf '%s' "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]' | sed 's:/*$::')"
           if [ -z "$PREFIX" ]; then
