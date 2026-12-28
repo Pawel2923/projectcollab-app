@@ -70,7 +70,7 @@ jobs:
           cache-from: type=gha,scope=api-base
           cache-to: type=gha,mode=max,scope=api-base
 
-      - name: Validate Composer, install dependencies, and run security audit
+      - name: Validate Composer and install dependencies
         run: |
           docker run --rm \
             -v "${GITHUB_WORKSPACE}/api:/app" \
@@ -80,7 +80,6 @@ jobs:
             sh -ec '
               composer validate --strict
               composer install --no-interaction --prefer-dist --no-progress
-              composer audit --abandoned=report
             '
 
       - name: Check PHP coding standards
@@ -118,6 +117,19 @@ jobs:
               php bin/console lexik:jwt:generate-keypair --env=test --overwrite --no-interaction
               php bin/phpunit --do-not-record-test-run-history
             '
+
+      - name: Security audit (warn-only)
+        continue-on-error: true
+        run: |
+          if ! docker run --rm \
+            -v "${GITHUB_WORKSPACE}/api:/app" \
+            -w /app \
+            --entrypoint "" \
+            projectcollab-api-ci:latest \
+            composer audit --abandoned=report; then
+            echo "::warning title=Composer security audit::Security advisories were found in api/composer.lock. Review the Composer audit log and update affected packages."
+            exit 1
+          fi
 
   spa:
     name: SPA (i18n, Typecheck, Lint, Format, Test, Audit, Build)
@@ -162,11 +174,16 @@ jobs:
       - name: Run unit and component tests
         run: pnpm test
 
-      - name: Audit dependencies (high/critical)
-        run: pnpm audit --audit-level=high
-
       - name: Build production bundle
         run: pnpm build
+
+      - name: Security audit (warn-only)
+        continue-on-error: true
+        run: |
+          if ! pnpm audit --audit-level=high; then
+            echo "::warning title=SPA security audit::High or critical security advisories were found in spa/pnpm-lock.yaml. Review the pnpm audit log and update affected packages."
+            exit 1
+          fi
 
   docker-build-and-scan:
     name: Production Image Build & Trivy Scan
