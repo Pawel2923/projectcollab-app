@@ -1,3 +1,9 @@
+x-logging: &prod-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   api:
     build:
@@ -7,12 +13,32 @@ services:
       additional_contexts:
         frankenphp: ./.docker/frankenphp
         spa: ./spa
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - jwt_keys_data:/app/config/jwt
     environment:
-      MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
-      MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
-      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:-localhost}}
-      MAILER_DSN: ${MAILER_DSN}
-      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET not set}
+      SERVER_NAME: ${SERVER_NAME:?SERVER_NAME not set}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${SERVER_NAME:?SERVER_NAME not set}}
+      BACKEND_URL: ${BACKEND_URL:-https://${SERVER_NAME:?SERVER_NAME not set}/core-api}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
+      MERCURE_URL: ${MERCURE_URL:-http://api:8080/.well-known/mercure}
+      MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-https://${SERVER_NAME:?SERVER_NAME not set}/.well-known/mercure}
+      MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:?CADDY_MERCURE_JWT_SECRET not set}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:?CADDY_MERCURE_JWT_SECRET not set}
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-${CADDY_MERCURE_JWT_SECRET:?CADDY_MERCURE_JWT_SECRET not set}}
+      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:?SERVER_NAME not set}}
+      MERCURE_CORS_ORIGINS: ${MERCURE_CORS_ORIGINS:-https://${SERVER_NAME:?SERVER_NAME not set}}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https://${SERVER_NAME:?SERVER_NAME not set}$$}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-^${SERVER_NAME:?SERVER_NAME not set}$$}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      OAUTH_TOKEN_ENCRYPTION_KEY: ${OAUTH_TOKEN_ENCRYPTION_KEY:?OAUTH_TOKEN_ENCRYPTION_KEY not set}
+      MAILER_DSN: ${MAILER_DSN:?MAILER_DSN not set}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?JWT_PASSPHRASE not set}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}
 
   api-worker:
     build:
@@ -22,11 +48,68 @@ services:
       additional_contexts:
         frankenphp: ./.docker/frankenphp
         spa: ./spa
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - jwt_keys_data:/app/config/jwt
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "php",
+          "-r",
+          "$$self = getmypid(); foreach (glob('/proc/[0-9]*/cmdline') ?: [] as $$f) { if ((int) basename(dirname($$f)) === $$self) continue; if (str_contains((string) @file_get_contents($$f), 'messenger:consume')) exit(0); } exit(1);",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     environment:
-      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:-localhost}}
-      MAILER_DSN: ${MAILER_DSN}
-      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET not set}
+      SERVER_NAME: ${SERVER_NAME:?SERVER_NAME not set}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${SERVER_NAME:?SERVER_NAME not set}}
+      BACKEND_URL: ${BACKEND_URL:-https://${SERVER_NAME:?SERVER_NAME not set}/core-api}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
+      MERCURE_URL: ${MERCURE_URL:-http://api:8080/.well-known/mercure}
+      MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-https://${SERVER_NAME:?SERVER_NAME not set}/.well-known/mercure}
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-${CADDY_MERCURE_JWT_SECRET:?CADDY_MERCURE_JWT_SECRET not set}}
+      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:?SERVER_NAME not set}}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      OAUTH_TOKEN_ENCRYPTION_KEY: ${OAUTH_TOKEN_ENCRYPTION_KEY:?OAUTH_TOKEN_ENCRYPTION_KEY not set}
+      MAILER_DSN: ${MAILER_DSN:?MAILER_DSN not set}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?JWT_PASSPHRASE not set}
+      RUN_MIGRATIONS: "0"
 
   database:
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *prod-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    command: ["tunnel", "--no-autoupdate", "run"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN not set}
+
+volumes:
+  jwt_keys_data:
