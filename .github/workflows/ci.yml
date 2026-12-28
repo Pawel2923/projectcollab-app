@@ -1,0 +1,244 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["dev", "main"]
+  push:
+    branches: ["dev", "main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (Composer, CS Fixer, Doctrine, PHPUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      database:
+        image: postgres:16.15-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci_test_password
+          TZ: UTC
+          PGTZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U app -d app"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7.4.12-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build FrankenPHP base image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./api
+          file: ./.docker/api/Dockerfile.prod
+          target: frankenphp_base
+          build-contexts: |
+            frankenphp=./.docker/frankenphp
+          load: true
+          push: false
+          tags: projectcollab-api-ci:latest
+          cache-from: type=gha,scope=api-base
+          cache-to: type=gha,mode=max,scope=api-base
+
+      - name: Validate Composer, install dependencies, and run security audit
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/api:/app" \
+            -w /app \
+            --entrypoint "" \
+            projectcollab-api-ci:latest \
+            sh -ec '
+              composer validate --strict
+              composer install --no-interaction --prefer-dist --no-progress
+              composer audit --abandoned=report
+            '
+
+      - name: Check PHP coding standards on changed files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            DIFF_RANGE="origin/${BASE_REF}...HEAD"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            DIFF_RANGE="${BEFORE_SHA}..${HEAD_SHA}"
+          else
+            DIFF_RANGE=""
+          fi
+
+          if [ -z "$DIFF_RANGE" ]; then
+            echo "No diff range available; skipping changed-file PHP-CS-Fixer check."
+            exit 0
+          fi
+
+          CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$DIFF_RANGE" -- 'api/src/*.php' 'api/src/**/*.php' 'api/tests/*.php' 'api/tests/**/*.php' | sed 's|^api/||')
+
+          if [ -z "$CHANGED_PHP" ]; then
+            echo "No PHP files changed in api/src or api/tests."
+            exit 0
+          fi
+
+          echo "Checking PHP-CS-Fixer on changed files:"
+          echo "$CHANGED_PHP"
+
+          # shellcheck disable=SC2086
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/api:/app" \
+            -w /app \
+            --entrypoint "" \
+            projectcollab-api-ci:latest \
+            vendor/bin/php-cs-fixer check --diff --path-mode=intersection -- $CHANGED_PHP
+
+      - name: Validate Doctrine schema and run PHPUnit suite
+        run: |
+          docker run --rm \
+            --network host \
+            -v "${GITHUB_WORKSPACE}/api:/app" \
+            -w /app \
+            --entrypoint "" \
+            -e APP_ENV=test \
+            -e DATABASE_URL="postgresql://app:ci_test_password@127.0.0.1:5432/app?serverVersion=16&charset=utf8" \
+            -e REDIS_DSN="redis://127.0.0.1:6379" \
+            -e LOCK_DSN="redis://127.0.0.1:6379" \
+            -e JWT_PASSPHRASE="ci_test_jwt_passphrase_not_for_production" \
+            -e MERCURE_URL="http://127.0.0.1/.well-known/mercure" \
+            -e MERCURE_PUBLIC_URL="https://localhost/.well-known/mercure" \
+            -e MERCURE_JWT_SECRET="ci_test_mercure_jwt_secret_at_least_32_bytes" \
+            -e MERCURE_TRUSTED_ISSUERS="https://localhost" \
+            -e OAUTH_TOKEN_ENCRYPTION_KEY="ci_test_oauth_encryption_key_32_bytes_min" \
+            -e MAILER_DSN="null://null" \
+            projectcollab-api-ci:latest \
+            sh -ec '
+              php bin/console doctrine:database:create --env=test --if-not-exists
+              php bin/console doctrine:migrations:migrate --env=test --no-interaction
+              php bin/console doctrine:schema:validate --env=test
+              php bin/console lexik:jwt:generate-keypair --env=test --overwrite --no-interaction
+              php bin/phpunit --do-not-record-test-run-history
+            '
+
+  spa:
+    name: SPA (i18n, Typecheck, Lint, Format, Test, Audit, Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: spa
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.25.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.13.1"
+          cache: "pnpm"
+          cache-dependency-path: "spa/pnpm-lock.yaml"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check i18n messages
+        run: pnpm check:i18n
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format-check
+
+      - name: Run unit and component tests
+        run: pnpm test
+
+      - name: Audit dependencies (high/critical)
+        run: pnpm audit --audit-level=high
+
+      - name: Build production bundle
+        run: pnpm build
+
+  docker-build-and-scan:
+    name: Production Image Build & Trivy Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build production image without runtime secrets
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./api
+          file: ./.docker/api/Dockerfile.prod
+          target: frankenphp_prod
+          build-contexts: |
+            frankenphp=./.docker/frankenphp
+            spa=./spa
+          load: true
+          push: false
+          tags: projectcollab-api:ci-scan
+          cache-from: type=gha,scope=prod-image
+          cache-to: type=gha,mode=max,scope=prod-image
+
+      - name: Verify production image hygiene
+        run: |
+          docker run --rm --entrypoint "" projectcollab-api:ci-scan sh -ec '
+            test -f /app/public/spa/index.html
+            test -f /app/public/spa/theme-init.js
+            ! grep -q "<script>" /app/public/spa/index.html
+            test ! -e /usr/local/bin/composer
+            test ! -e /usr/local/bin/pie
+            test "$(id -u)" = "1000"
+          '
+
+      - name: Scan production image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: projectcollab-api:ci-scan
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
