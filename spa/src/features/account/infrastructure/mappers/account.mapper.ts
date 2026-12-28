@@ -11,6 +11,7 @@ export interface UpdatedAccountProfileDto {
   readonly roles?: unknown
   readonly registeredAt?: unknown
   readonly isVerified?: unknown
+  readonly hasPassword?: unknown
   readonly emailChanged?: unknown
   readonly imageVersion?: unknown
   readonly imageUrl?: unknown
@@ -43,6 +44,9 @@ export function mapUpdatedAccountProfileDto(
       : [],
     registeredAt: typeof dto.registeredAt === "string" ? dto.registeredAt : "",
     isVerified: Boolean(dto.isVerified),
+    ...(typeof dto.hasPassword === "boolean"
+      ? { hasPassword: dto.hasPassword }
+      : {}),
     emailChanged: Boolean(dto.emailChanged),
     ...(dto.imageVersion !== undefined
       ? {

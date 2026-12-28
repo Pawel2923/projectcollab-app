@@ -6,6 +6,7 @@ use ApiPlatform\Metadata\Post;
 use App\DTO\ReportGenerateInput;
 use App\Entity\Project;
 use App\Entity\Report;
+use App\Entity\User;
 use App\Repository\IssueRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\SprintRepository;
@@ -21,6 +22,11 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\RateLimiter\LimiterInterface;
+use Symfony\Component\RateLimiter\RateLimit;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 class ReportGenerateProcessorTest extends TestCase
@@ -244,5 +250,129 @@ class ReportGenerateProcessorTest extends TestCase
 
         self::assertInstanceOf(\DateTimeImmutable::class, $capturedParams['dateTo']);
         self::assertSame('2026-11-30T23:59:59Z', $capturedParams['dateTo']->format('Y-m-d\TH:i:s\Z'));
+    }
+
+    public function testProcessRejectsUnsupportedTypeAndFormat(): void
+    {
+        $processor = new ReportGenerateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $this->createStub(ProjectRepository::class),
+            $this->createStub(IssueRepository::class),
+            $this->createStub(SprintRepository::class),
+            $this->createStub(ReportExportService::class),
+            $this->createStorageMock(),
+            $this->createStub(Security::class),
+            new LocaleResolver(),
+        );
+
+        $badType = new ReportGenerateInput();
+        $badType->projectId = 1;
+        $badType->type = 'evil';
+        $badType->format = 'pdf';
+
+        try {
+            $processor->process($badType, new Post());
+            self::fail('Expected UnprocessableEntityHttpException for invalid type');
+        } catch (UnprocessableEntityHttpException $e) {
+            self::assertSame('Unsupported report type.', $e->getMessage());
+        }
+
+        $badFormat = new ReportGenerateInput();
+        $badFormat->projectId = 1;
+        $badFormat->type = 'activity';
+        $badFormat->format = 'html';
+
+        $this->expectException(UnprocessableEntityHttpException::class);
+        $this->expectExceptionMessage('Unsupported report format.');
+        $processor->process($badFormat, new Post());
+    }
+
+    public function testProcessProgressReportExcludesArchivedSprintsAndCapsRows(): void
+    {
+        $project = new Project();
+        (new \ReflectionProperty(Project::class, 'id'))->setValue($project, 123);
+
+        $projectRepo = $this->createStub(ProjectRepository::class);
+        $projectRepo->method('find')->willReturnMap([[123, $project]]);
+
+        $sprintRepo = $this->createMock(SprintRepository::class);
+        $sprintRepo->expects(self::once())
+            ->method('findBy')
+            ->with(
+                ['project' => $project, 'isArchived' => false],
+                ['startDate' => 'DESC'],
+                ReportGenerateProcessor::MAX_EXPORT_ROWS,
+            )
+            ->willReturn([]);
+
+        $security = $this->createStub(Security::class);
+        $security->method('isGranted')->willReturnCallback(
+            fn (mixed $attr, mixed $subject = null): bool => $attr === ProjectVoter::EDIT && $subject === $project
+        );
+
+        $exportService = $this->createMock(ReportExportService::class);
+        $exportService->expects(self::once())->method('generateCsv');
+
+        $processor = new ReportGenerateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $projectRepo,
+            $this->createStub(IssueRepository::class),
+            $sprintRepo,
+            $exportService,
+            $this->createStorageMock(),
+            $security,
+            new LocaleResolver(),
+        );
+
+        $input = new ReportGenerateInput();
+        $input->projectId = 123;
+        $input->type = 'progress';
+        $input->format = 'csv';
+
+        $processor->process($input, new Post());
+    }
+
+    public function testProcessEnforcesReportRateLimit(): void
+    {
+        $project = new Project();
+        (new \ReflectionProperty(Project::class, 'id'))->setValue($project, 123);
+
+        $user = (new User())->setEmail('alice@example.com');
+        (new \ReflectionProperty(User::class, 'id'))->setValue($user, 9);
+
+        $projectRepo = $this->createStub(ProjectRepository::class);
+        $projectRepo->method('find')->willReturnMap([[123, $project]]);
+
+        $security = $this->createStub(Security::class);
+        $security->method('isGranted')->willReturnCallback(
+            fn (mixed $attr, mixed $subject = null): bool => $attr === ProjectVoter::EDIT && $subject === $project
+        );
+        $security->method('getUser')->willReturn($user);
+
+        $limiter = $this->createStub(LimiterInterface::class);
+        $limiter->method('consume')->willReturn(new RateLimit(0, new \DateTimeImmutable('+60 seconds'), false, 10));
+
+        $factory = $this->createStub(RateLimiterFactoryInterface::class);
+        $factory->method('create')->willReturn($limiter);
+
+        $processor = new ReportGenerateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $projectRepo,
+            $this->createStub(IssueRepository::class),
+            $this->createStub(SprintRepository::class),
+            $this->createStub(ReportExportService::class),
+            $this->createStorageMock(),
+            $security,
+            new LocaleResolver(),
+            $factory,
+        );
+
+        $input = new ReportGenerateInput();
+        $input->projectId = 123;
+        $input->type = 'activity';
+        $input->format = 'pdf';
+
+        $this->expectException(TooManyRequestsHttpException::class);
+        $processor->process($input, new Post());
     }
 }

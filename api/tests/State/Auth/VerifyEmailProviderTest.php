@@ -44,7 +44,7 @@ class VerifyEmailProviderTest extends TestCase
         $response = $provider->provide($operation);
 
         $this->assertInstanceOf(VerifyEmailResponse::class, $response);
-        $this->assertEquals('USER_NOT_FOUND', $response->getCode());
+        $this->assertEquals('EMAIL_NOT_VERIFIED', $response->getCode());
         $this->assertFalse($response->getIsVerified());
     }
 

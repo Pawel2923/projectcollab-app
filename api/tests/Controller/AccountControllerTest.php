@@ -26,13 +26,14 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 final class AccountControllerTest extends TestCase
 {
-    private function createUser(int $id, string $email, string $username, bool $isVerified = true): User
+    private function createUser(int $id, string $email, string $username, bool $isVerified = true, bool $hasPassword = true): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setUsername($username)
             ->setRoles(['ROLE_USER'])
-            ->setIsVerified($isVerified);
+            ->setIsVerified($isVerified)
+            ->setHasPassword($hasPassword);
 
         $idProperty = new \ReflectionProperty(User::class, 'id');
         $idProperty->setValue($user, $id);
@@ -104,6 +105,7 @@ final class AccountControllerTest extends TestCase
             json_encode([
                 'username' => 'Alice Updated',
                 'email' => 'NEW@example.com',
+                'currentPassword' => 'CorrectPassword!123',
                 'locale' => 'pl',
             ], \JSON_THROW_ON_ERROR),
         );
@@ -119,15 +121,23 @@ final class AccountControllerTest extends TestCase
                 return $jwtResponse;
             });
 
+        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
+        $passwordHasher->expects(self::once())
+            ->method('isPasswordValid')
+            ->with($user, 'CorrectPassword!123')
+            ->willReturn(true);
+
         $controller = new AccountController(
             new UserDataExportService($em),
-            new UserErasureService($em, $this->createStub(UserPasswordHasherInterface::class)),
+            new UserErasureService($em, $passwordHasher),
             $userRepository,
             $em,
             $emailVerifier,
             $authSuccessHandler,
             $this->createStub(LoggerInterface::class),
             'localhost',
+            null,
+            $passwordHasher,
         );
         $controller->setContainer($this->createControllerContainer($user));
 
@@ -253,5 +263,171 @@ final class AccountControllerTest extends TestCase
         self::assertSame('alice@example.com', $user->getEmail());
         self::assertTrue($user->isVerified());
         self::assertSame([], $response->headers->getCookies());
+    }
+
+    public function testUpdateProfileRejectsEmailChangeWhenCurrentPasswordIsMissingOrInvalid(): void
+    {
+        $user = $this->createUser(7, 'alice@example.com', 'Alice', true, hasPassword: true);
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects(self::never())->method('findOneBy');
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::never())->method('flush');
+
+        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
+        $passwordHasher->expects(self::once())
+            ->method('isPasswordValid')
+            ->with($user, 'WrongPassword')
+            ->willReturn(false);
+
+        $controller = new AccountController(
+            new UserDataExportService($em),
+            new UserErasureService($em, $passwordHasher),
+            $userRepository,
+            $em,
+            $this->createStub(EmailVerifierInterface::class),
+            $this->createStub(AuthenticationSuccessHandler::class),
+            $this->createStub(LoggerInterface::class),
+            'localhost',
+            null,
+            $passwordHasher,
+        );
+        $controller->setContainer($this->createControllerContainer($user));
+
+        $request = Request::create(
+            '/core-api/users/me',
+            'PATCH',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/merge-patch+json'],
+            json_encode([
+                'email' => 'new@example.com',
+                'currentPassword' => 'WrongPassword',
+            ], \JSON_THROW_ON_ERROR),
+        );
+
+        $response = $controller->updateProfile($request);
+
+        self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode());
+        self::assertSame('alice@example.com', $user->getEmail());
+        $payload = json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame('currentPassword', $payload['violations'][0]['propertyPath'] ?? null);
+    }
+
+    public function testUpdateProfileAllowsEmailChangeWithoutCurrentPasswordForOAuthOnlyUser(): void
+    {
+        $user = $this->createUser(7, 'oauth@example.com', 'OAuthUser', true, hasPassword: false);
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects(self::once())
+            ->method('findOneBy')
+            ->with(['email' => 'new-oauth@example.com'])
+            ->willReturn(null);
+
+        $refreshTokenRepo = $this->createStub(EntityRepository::class);
+        $refreshTokenRepo->method('findBy')->willReturn([]);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($refreshTokenRepo);
+        $em->expects(self::exactly(2))->method('flush');
+
+        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
+        $passwordHasher->expects(self::never())->method('isPasswordValid');
+
+        $authSuccessHandler = $this->createStub(AuthenticationSuccessHandler::class);
+        $authSuccessHandler->method('handleAuthenticationSuccess')->willReturn(new Response(null, Response::HTTP_NO_CONTENT));
+
+        $controller = new AccountController(
+            new UserDataExportService($em),
+            new UserErasureService($em, $passwordHasher),
+            $userRepository,
+            $em,
+            $this->createStub(EmailVerifierInterface::class),
+            $authSuccessHandler,
+            $this->createStub(LoggerInterface::class),
+            'localhost',
+            null,
+            $passwordHasher,
+        );
+        $controller->setContainer($this->createControllerContainer($user));
+
+        $request = Request::create(
+            '/core-api/users/me',
+            'PATCH',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/merge-patch+json'],
+            json_encode(['email' => 'new-oauth@example.com'], \JSON_THROW_ON_ERROR),
+        );
+
+        $response = $controller->updateProfile($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('new-oauth@example.com', $user->getEmail());
+    }
+
+    public function testDeleteAccountRequiresCurrentPasswordForPasswordEnabledUser(): void
+    {
+        $user = $this->createUser(7, 'alice@example.com', 'Alice', true, hasPassword: true);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::never())->method('wrapInTransaction');
+
+        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
+        $passwordHasher->expects(self::never())->method('isPasswordValid');
+
+        $controller = new AccountController(
+            new UserDataExportService($em),
+            new UserErasureService($em, $passwordHasher),
+            $this->createStub(UserRepository::class),
+            $em,
+            $this->createStub(EmailVerifierInterface::class),
+            $this->createStub(AuthenticationSuccessHandler::class),
+            $this->createStub(LoggerInterface::class),
+            'localhost',
+            null,
+            $passwordHasher,
+        );
+        $controller->setContainer($this->createControllerContainer($user));
+
+        $request = Request::create('/core-api/users/me', 'DELETE');
+        $response = $controller->deleteAccount($request);
+
+        self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode());
+        $payload = json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame('currentPassword', $payload['violations'][0]['propertyPath'] ?? null);
+    }
+
+    public function testDeleteAccountSucceedsWithoutPasswordForOAuthOnlyUser(): void
+    {
+        $user = $this->createUser(7, 'oauth@example.com', 'OAuthUser', true, hasPassword: false);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('wrapInTransaction');
+
+        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
+        $passwordHasher->expects(self::never())->method('isPasswordValid');
+
+        $controller = new AccountController(
+            new UserDataExportService($em),
+            new UserErasureService($em, $passwordHasher),
+            $this->createStub(UserRepository::class),
+            $em,
+            $this->createStub(EmailVerifierInterface::class),
+            $this->createStub(AuthenticationSuccessHandler::class),
+            $this->createStub(LoggerInterface::class),
+            'localhost',
+            null,
+            $passwordHasher,
+        );
+        $controller->setContainer($this->createControllerContainer($user));
+
+        $request = Request::create('/core-api/users/me', 'DELETE');
+        $response = $controller->deleteAccount($request);
+
+        self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
     }
 }

@@ -54,7 +54,7 @@ describe("HttpChatGateway", () => {
     })
 
     expect(mockClient.get).toHaveBeenCalledWith(
-      "/core-api/chats?organizationId=2&chatMembers.member=9&pagination=false"
+      "/core-api/chats?organizationId=2&chatMembers.member=9&page=1&itemsPerPage=200"
     )
     expect(result.ok).toBe(true)
     if (result.ok) {
@@ -80,7 +80,7 @@ describe("HttpChatGateway", () => {
 
     expect(mockClient.get).toHaveBeenNthCalledWith(
       1,
-      "/core-api/messages?chat=5&order%5BcreatedAt%5D=desc&createdAt%5Bafter%5D=2026-12-03T00%3A00%3A00.000Z&createdAt%5Bbefore%5D=2026-12-03T23%3A59%3A59.999Z&pagination=false"
+      "/core-api/messages?chat=5&order%5BcreatedAt%5D=desc&createdAt%5Bafter%5D=2026-12-03T00%3A00%3A00.000Z&createdAt%5Bbefore%5D=2026-12-03T23%3A59%3A59.999Z&page=1&itemsPerPage=200"
     )
     expect(mockClient.get).toHaveBeenNthCalledWith(
       2,

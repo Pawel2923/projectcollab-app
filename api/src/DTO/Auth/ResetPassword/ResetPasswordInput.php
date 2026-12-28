@@ -28,6 +28,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 class ResetPasswordInput
 {
     #[Assert\NotBlank]
+    #[Assert\Length(min: 8, max: 4096)]
     #[Assert\NotCompromisedPassword]
     #[Groups(['reset_password_input:write'])]
     private ?string $plainPassword = null;

@@ -156,6 +156,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
             'oid' => 'entra-oid-777',
             'preferred_username' => 'alice@contoso.onmicrosoft.com',
             'name' => 'Alice Contoso',
+            'email_verified' => true,
             'tid' => 'tenant-123',
         ], $this->createStub(AzureAccessToken::class));
 
@@ -204,6 +205,7 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
 
         $owner = new AzureResourceOwner([
             'oid' => 'entra-oid-888',
+            'xms_edov' => true,
             'tid' => 'tenant-123',
         ], $this->createStub(AzureAccessToken::class));
 
@@ -334,5 +336,88 @@ final class MicrosoftEntraOAuthProviderHandlerTest extends TestCase
         );
 
         self::assertFalse($identity->isEmailVerified);
+    }
+
+    public function testFailsClosedWhenEmailVerificationClaimsAreMissing(): void
+    {
+        $accessToken = new AccessToken([
+            'access_token' => 'ms-access-token',
+            'expires' => 1_800_000_000,
+        ]);
+
+        $azureProvider = $this->createStub(Azure::class);
+        $azureProvider->method('getAccessToken')->willReturn($accessToken);
+
+        $owner = new AzureResourceOwner([
+            'oid' => 'entra-oid-missing-claims',
+            'email' => 'unverified@example.com',
+            'tid' => 'tenant-123',
+        ], $this->createStub(AzureAccessToken::class));
+
+        $client = $this->createStub(OAuth2ClientInterface::class);
+        $client->method('getOAuth2Provider')->willReturn($azureProvider);
+        $client->method('fetchUserFromToken')->willReturn($owner);
+
+        $registry = $this->createStub(ClientRegistry::class);
+        $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
+
+        $handler = new MicrosoftEntraOAuthProviderHandler(
+            new ProviderService($registry, null, 'tenant-123'),
+            $this->createStub(HttpClientInterface::class),
+            $this->createStub(LoggerInterface::class),
+            clientId: 'ms-client',
+            clientSecret: 'ms-secret',
+            tenantId: 'tenant-123',
+        );
+
+        $identity = $handler->exchangeAuthorizationCode(
+            'ms-auth-code',
+            'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
+        );
+
+        self::assertFalse($identity->isEmailVerified);
+    }
+
+    public function testAcceptsNumericAndStringOneForXmsEdov(): void
+    {
+        foreach ([1, '1'] as $claimValue) {
+            $accessToken = new AccessToken([
+                'access_token' => 'ms-access-token',
+                'expires' => 1_800_000_000,
+            ]);
+
+            $azureProvider = $this->createStub(Azure::class);
+            $azureProvider->method('getAccessToken')->willReturn($accessToken);
+
+            $owner = new AzureResourceOwner([
+                'oid' => 'entra-oid-edov',
+                'email' => 'verified@example.com',
+                'xms_edov' => $claimValue,
+                'tid' => 'tenant-123',
+            ], $this->createStub(AzureAccessToken::class));
+
+            $client = $this->createStub(OAuth2ClientInterface::class);
+            $client->method('getOAuth2Provider')->willReturn($azureProvider);
+            $client->method('fetchUserFromToken')->willReturn($owner);
+
+            $registry = $this->createStub(ClientRegistry::class);
+            $registry->method('getClient')->willReturnMap([['microsoft-entra-id', $client]]);
+
+            $handler = new MicrosoftEntraOAuthProviderHandler(
+                new ProviderService($registry, null, 'tenant-123'),
+                $this->createStub(HttpClientInterface::class),
+                $this->createStub(LoggerInterface::class),
+                clientId: 'ms-client',
+                clientSecret: 'ms-secret',
+                tenantId: 'tenant-123',
+            );
+
+            $identity = $handler->exchangeAuthorizationCode(
+                'ms-auth-code',
+                'https://localhost/core-api/auth/oauth/microsoft-entra-id/callback',
+            );
+
+            self::assertTrue($identity->isEmailVerified);
+        }
     }
 }

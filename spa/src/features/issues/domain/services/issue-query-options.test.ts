@@ -100,7 +100,7 @@ describe("issue-query-options", () => {
     )
 
     expect(params.get("projectId")).toBe("11")
-    expect(params.get("pagination")).toBe("false")
+    expect(params.get("pagination")).toBeNull()
     expect(params.get("order[priority]")).toBe("desc")
     expect(params.get("order[createdAt]")).toBe("asc")
     expect(params.get("title")).toBe("Kanban")

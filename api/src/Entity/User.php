@@ -39,16 +39,21 @@ use Symfony\Component\Validator\Constraints as Assert;
             provider: CurrentUserProvider::class,
         ),
         new Post(
+            denormalizationContext: ['groups' => ['user:create']],
             validationContext: ['groups' => ['Default', 'user:create']],
             processor: UserCreateProcessor::class,
         ),
         new Put(
             requirements: ['id' => '\\d+'],
+            denormalizationContext: ['groups' => ['user:update']],
+            validationContext: ['groups' => ['Default', 'user:update']],
             security: "is_granted('ROLE_ADMIN') or object == user",
             processor: UserPasswordProcessor::class,
         ),
         new Patch(
             requirements: ['id' => '\\d+'],
+            denormalizationContext: ['groups' => ['user:update']],
+            validationContext: ['groups' => ['Default', 'user:update']],
             security: "is_granted('ROLE_ADMIN') or object == user",
             processor: UserPasswordProcessor::class,
         ),
@@ -58,9 +63,9 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
     ],
     normalizationContext: ['groups' => ['user:read']],
-    denormalizationContext: ['groups' => ['user:create', 'user:update']],
+    denormalizationContext: ['groups' => ['user:update']],
 )]
-#[UniqueEntity(fields: ['email'], message: 'User with this email already exists', groups: ['user:create', 'user:update'])]
+#[UniqueEntity(fields: ['email'], message: 'User with this email already exists', groups: ['user:create'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
@@ -96,10 +101,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?string $password = null;
 
-    #[Groups(['user:create'])]
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    #[Groups(['user:read'])]
+    private bool $hasPassword = true;
+
+    #[Groups(['user:create', 'user:update'])]
     #[Assert\NotBlank(groups: ['user:create'])]
+    #[Assert\Length(min: 8, max: 4096, groups: ['user:create', 'user:update'])]
     #[Assert\NotCompromisedPassword(groups: ['user:create', 'user:update'])]
     private ?string $plainPassword = null;
+
+    #[Groups(['user:update'])]
+    private ?string $currentPassword = null;
 
     #[Groups(['user:create'])]
     private ?string $locale = null;
@@ -145,6 +158,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups([
         'user:read',
         'user:create',
+        'user:update',
         'issue:read',
         'comment:read',
         'projectMember:read',
@@ -195,7 +209,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function setEmail(string $email): static
     {
-        $this->email = $email;
+        $this->email = mb_strtolower(trim($email));
 
         return $this;
     }
@@ -257,6 +271,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPlainPassword(?string $plainPassword): static
     {
         $this->plainPassword = $plainPassword;
+
+        return $this;
+    }
+
+    public function hasPassword(): bool
+    {
+        return $this->hasPassword;
+    }
+
+    public function setHasPassword(bool $hasPassword): static
+    {
+        $this->hasPassword = $hasPassword;
+
+        return $this;
+    }
+
+    public function getCurrentPassword(): ?string
+    {
+        return $this->currentPassword;
+    }
+
+    public function setCurrentPassword(?string $currentPassword): static
+    {
+        $this->currentPassword = $currentPassword;
 
         return $this;
     }
