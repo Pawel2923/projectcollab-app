@@ -4,7 +4,7 @@
 
 
 # Pinned base versions
-FROM dunglas/frankenphp:1.14.2-php8.6 AS frankenphp_upstream
+FROM dunglas/frankenphp:1.14.3-php8.6 AS frankenphp_upstream
 FROM node:26.13.1-alpine AS spa_builder
 
 WORKDIR /spa
