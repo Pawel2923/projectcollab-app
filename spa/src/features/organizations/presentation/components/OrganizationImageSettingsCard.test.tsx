@@ -39,7 +39,9 @@ describe("OrganizationImageSettingsCard", () => {
     const dropzoneIndex = html.indexOf(
       'data-testid="organization-image-dropzone"'
     )
-    const uploadButtonIndex = html.indexOf(m.org_settings_image_replace_button())
+    const uploadButtonIndex = html.indexOf(
+      m.org_settings_image_replace_button()
+    )
     const descriptionIndex = html.indexOf(
       m.org_settings_image_dropzone_description()
     )

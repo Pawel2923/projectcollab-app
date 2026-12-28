@@ -2,25 +2,39 @@
 <html lang="pl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ProjectCollab</title>
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem("theme")
-          var theme = stored || "auto"
-          var resolved = theme
-          if (theme === "auto" || theme === "system") {
-            resolved = window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light"
-          }
-          document.documentElement.classList.add(resolved)
-          document.documentElement.style.colorScheme = resolved
-        } catch (e) {}
-      })()
-    </script>
+    <meta
+      name="description"
+      content="ProjectCollab — collaborative workspace for organizations, projects, sprints, issue tracking, and team communication."
+    />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0a0a0a"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ProjectCollab" />
+    <meta property="og:title" content="ProjectCollab" />
+    <meta
+      property="og:description"
+      content="ProjectCollab — collaborative workspace for organizations, projects, sprints, issue tracking, and team communication."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="ProjectCollab" />
+    <meta
+      name="twitter:description"
+      content="ProjectCollab — collaborative workspace for organizations, projects, sprints, issue tracking, and team communication."
+    />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

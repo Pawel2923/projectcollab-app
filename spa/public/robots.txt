@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /policy
+Disallow: /core-api/
+Disallow: /.well-known/mercure
+Disallow: /organizations/
+Disallow: /account
+Disallow: /search
+Disallow: /signin
+Disallow: /signup
+Disallow: /logout
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /email-verified
