@@ -23,6 +23,19 @@ export {
   type SubscribeToMercureOptions,
 } from "./mercure"
 export {
+  buildUserCalendarSyncTopic,
+  buildUserChatMessagesTopic,
+  buildUserChatsTopic,
+  buildUserIssueCommentsTopic,
+  buildUserOrganizationMembersTopic,
+  buildUserOrganizationProjectsTopic,
+  buildUserOrganizationsTopic,
+  buildUserProjectIssuesTopic,
+  buildUserProjectMembersTopic,
+  buildUserProjectSprintsTopic,
+  buildUserProjectTopic,
+} from "./mercure-topics"
+export {
   useMercureSubscription,
   type UseMercureSubscriptionOptions,
 } from "./use-mercure-subscription"

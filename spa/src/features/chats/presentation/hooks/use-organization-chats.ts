@@ -248,7 +248,10 @@ export function useOrganizationChatsRealtimeSync(
   const queryClient = useQueryClient()
 
   const topics = React.useMemo(
-    () => (currentUserId !== null ? [`/users/${currentUserId}/chats`] : []),
+    () =>
+      currentUserId !== null && currentUserId > 0
+        ? [`/users/${currentUserId}/chats`]
+        : [],
     [currentUserId]
   )
 

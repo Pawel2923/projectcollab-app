@@ -6,8 +6,13 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
+import { useUserContext } from "@/features/authentication"
 import { projectKeys } from "@/features/projects"
-import { useMercureSubscription } from "@/shared/api"
+import {
+  buildUserProjectIssuesTopic,
+  buildUserProjectSprintsTopic,
+  useMercureSubscription,
+} from "@/shared/api"
 import type { Result } from "@/shared/result"
 import { issueKeys } from "../../application/issue-keys"
 import {
@@ -595,10 +600,17 @@ export function useProjectIssuesRealtimeSync(
   enabled: boolean = true
 ): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe = enabled && userId !== null && userId > 0
 
   useMercureSubscription({
-    topics: [`/projects/${projectId}/issues`, `/sprints?project=${projectId}`],
-    enabled,
+    topics: canSubscribe
+      ? [
+          buildUserProjectIssuesTopic(userId, projectId),
+          buildUserProjectSprintsTopic(userId, projectId),
+        ]
+      : [],
+    enabled: canSubscribe,
     onMessage: (payload) => {
       invalidateQueriesForProjectIssueEvent(queryClient, projectId, payload)
     },
