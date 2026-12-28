@@ -1,6 +1,15 @@
 {
+	auto_https off
 	skip_install_trust
 	{$CADDY_GLOBAL_OPTIONS}
+
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 120s
+		}
+	}
 
 	frankenphp {
 		{$FRANKENPHP_CONFIG}
@@ -31,6 +40,10 @@
 		}
 	}
 
+	request_body {
+		max_size 15MB
+	}
+
 	root * /app/public
 	@compressible not path /.well-known/mercure*
 	encode @compressible zstd br gzip
@@ -38,19 +51,22 @@
 	vulcain
 
 	header {
-		?Link `</docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation", </.well-known/mercure>; rel="mercure"`
-		?Permissions-Policy "browsing-topics=()"
+		-Server
+		-X-Powered-By
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), browsing-topics=()"
 		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		?X-Content-Type-Options "nosniff"
 		?X-Frame-Options "DENY"
 		?Referrer-Policy "strict-origin-when-cross-origin"
-		?Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 	}
 
 	handle /.well-known/mercure* {
 		mercure {
 			name default
 			transport bolt {$MERCURE_TRANSPORT_URL:bolt:///data/mercure.db}
+			heartbeat 30s
+			write_timeout 0
 			issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
 				publisher {
 					jwt {env.MERCURE_PUBLISHER_JWT_KEY}
@@ -64,10 +80,8 @@
 		}
 	}
 
-	@api path /core-api* /docs* /graphql* /bundles* /contexts* /_profiler* /_wdt*
+	@api path /core-api*
 	handle @api {
-		file_server
-
 		php_server {
 			try_files {path} index.php
 			resolve_root_symlink
@@ -76,16 +90,31 @@
 
 	handle {
 		root * /app/public/spa
+
+		@spa_assets path /assets/*
+		header @spa_assets Cache-Control "public, max-age=31536000, immutable"
+
+		@spa_entry not file
+		header @spa_entry Cache-Control "no-cache, must-revalidate"
+
+		@spa_index path / /index.html
+		header @spa_index Cache-Control "no-cache, must-revalidate"
+
 		try_files {path} /index.html
-		file_server
+		file_server {
+			hide .*
+		}
 	}
 }
 
-{$SERVER_NAME:localhost} {
-	tls {$CADDY_TLS:internal}
-	import app_config
-}
+:8080 {
+	@internal_mercure_only {
+		host api
+		not path /.well-known/mercure*
+	}
+	handle @internal_mercure_only {
+		respond 404
+	}
 
-api:80 {
 	import app_config
 }

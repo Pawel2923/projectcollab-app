@@ -22,8 +22,11 @@
 **/Dockerfile*
 **/Thumbs.db
 .github/
+config/jwt/
+config/secrets/
 docs/
 public/bundles/
+public/spa/
 tests/
 var/
 vendor/
@@ -32,3 +35,4 @@ vendor/
 .env.local
 .env.local.php
 .env.test
+.phpunit.cache/
