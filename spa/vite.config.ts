@@ -50,5 +50,40 @@ export default defineConfig(({ mode }) => {
         "@": resolve(import.meta.dirname, "./src"),
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "vendor-react",
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: "vendor-tanstack",
+                test: /node_modules[\\/]@tanstack[\\/]/,
+                priority: 25,
+              },
+              {
+                name: "vendor-ui",
+                test: /node_modules[\\/](@base-ui|lucide-react|@dnd-kit)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: "vendor-forms",
+                test: /node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/,
+                priority: 15,
+              },
+              {
+                name: "vendor-date",
+                test: /node_modules[\\/]date-fns[\\/]/,
+                priority: 10,
+              },
+            ],
+          },
+        },
+      },
+    },
   }
 })

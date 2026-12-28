@@ -19,12 +19,17 @@ describe("api-client helpers", () => {
     expect(formatApiUrl("/core-api/auth/login")).toBe("/core-api/auth/login")
   })
 
-  it("preserves absolute HTTP and HTTPS URLs", () => {
-    expect(formatApiUrl("https://example.com/api/test")).toBe(
-      "https://example.com/api/test"
-    )
-    expect(formatApiUrl("http://example.com/api/test")).toBe(
-      "http://example.com/api/test"
+  it("rejects absolute, protocol-relative, backslash-prefixed, and scheme URLs", () => {
+    expect(() => formatApiUrl("https://example.com/api/test")).toThrow()
+    expect(() => formatApiUrl("http://example.com/api/test")).toThrow()
+    expect(() => formatApiUrl("//evil.example/core-api/users")).toThrow()
+    expect(() => formatApiUrl("/\\evil.example/core-api/users")).toThrow()
+    expect(() => formatApiUrl("javascript:alert(1)")).toThrow()
+  })
+
+  it("does not mistake a path starting with /core-api-other for /core-api", () => {
+    expect(formatApiUrl("/core-api-other/test")).toBe(
+      "/core-api/core-api-other/test"
     )
   })
 
@@ -56,10 +61,10 @@ describe("api-client helpers", () => {
 
 describe("apiFetch auth failure and retry lifecycle", () => {
   let originalWindow: typeof window | undefined
-  let mockLocation: { pathname: string; href: string }
+  let mockLocation: { pathname: string; search?: string; href: string }
 
   beforeEach(() => {
-    mockLocation = { pathname: "/dashboard", href: "" }
+    mockLocation = { pathname: "/dashboard", search: "", href: "" }
     originalWindow = globalThis.window
     // @ts-expect-error Mocking window in node environment
     globalThis.window = { location: mockLocation }
@@ -208,6 +213,80 @@ describe("apiFetch auth failure and retry lifecycle", () => {
     expect(mockLocation.href).toBe("")
 
     unsubscribe()
+  })
+
+  it("preserves window.location.search in redirect target on auth failure", async () => {
+    mockLocation.pathname = "/organizations/4/projects/9/list"
+    mockLocation.search = "?status=open&page=2"
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 401,
+        ok: false,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ message: "Unauthorized" }),
+      })
+      .mockResolvedValueOnce({
+        status: 401,
+        ok: false,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ message: "Refresh failed" }),
+      })
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(apiFetch("/users/me")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 401,
+    })
+
+    expect(mockLocation.href).toBe(
+      "/signin?redirect=%2Forganizations%2F4%2Fprojects%2F9%2Flist%3Fstatus%3Dopen%26page%3D2"
+    )
+  })
+
+  it("does not redirect to /signin when already on a public route", async () => {
+    const publicPaths = [
+      "/",
+      "/signin",
+      "/signup",
+      "/logout",
+      "/verify-email",
+      "/verify-email/verify",
+      "/email-verified",
+      "/reset-password",
+      "/reset-password/form",
+      "/policy",
+      "/policy/privacy",
+    ]
+
+    for (const pathname of publicPaths) {
+      mockLocation.pathname = pathname
+      mockLocation.search = "?foo=bar"
+      mockLocation.href = ""
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 401,
+          ok: false,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ message: "Unauthorized" }),
+        })
+        .mockResolvedValueOnce({
+          status: 401,
+          ok: false,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ message: "Refresh failed" }),
+        })
+      vi.stubGlobal("fetch", fetchMock)
+
+      await expect(apiFetch("/users/me")).rejects.toMatchObject({
+        name: "ApiError",
+        status: 401,
+      })
+      expect(mockLocation.href).toBe("")
+    }
   })
 
   it("parses 422 application/problem+json responses into ApiError with violations and codes", async () => {

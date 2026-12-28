@@ -133,4 +133,44 @@ describe("Avatar", () => {
     expect(emptyHtml).not.toContain("<img")
     expect(emptyHtml).toContain("AB")
   })
+
+  it("allows https, relative path, and blob URLs for avatar src", () => {
+    const httpsHtml = renderToString(
+      <AppAvatar
+        initials="AB"
+        size="large"
+        src="https://cdn.example.com/avatar.webp"
+      />
+    )
+    const blobHtml = renderToString(
+      <AppAvatar
+        initials="AB"
+        size="large"
+        src="blob:https://example.com/550e8400-e29b-41d4-a716-446655440000"
+      />
+    )
+    expect(httpsHtml).toContain('src="https://cdn.example.com/avatar.webp"')
+    expect(blobHtml).toContain(
+      'src="blob:https://example.com/550e8400-e29b-41d4-a716-446655440000"'
+    )
+  })
+
+  it("rejects unsafe avatar src schemes and falls back to initials", () => {
+    const unsafeSources = [
+      "javascript:alert(1)",
+      "data:image/svg+xml,<svg onload=alert(1)>",
+      "http://insecure.example.com/avatar.png",
+      "//evil.example.com/avatar.png",
+      "/\\evil.example.com/avatar.png",
+      "vbscript:msgbox(1)",
+    ]
+
+    for (const src of unsafeSources) {
+      const html = renderToString(
+        <AppAvatar initials="AB" size="large" src={src} />
+      )
+      expect(html).not.toContain("<img")
+      expect(html).toContain("AB")
+    }
+  })
 })

@@ -36,9 +36,21 @@ export function buildAppUrl(path: string, baseUrl = "/"): string {
   return `${normalizedBase}${normalizedPath}`
 }
 
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/
+
+function normalizeRedirectPathname(path: string): string {
+  const withoutFragment = path.split("#", 1)[0] ?? path
+  const withoutQuery = withoutFragment.split("?", 1)[0] ?? withoutFragment
+  const collapsed =
+    withoutQuery.length > 1 ? withoutQuery.replace(/\/+$/, "") : withoutQuery
+  return (collapsed || "/").toLowerCase()
+}
+
 /**
  * Returns a safe, validated application redirect path after successful sign in.
- * Filters out external redirects, protocol-relative paths, and auth loop destinations.
+ * Filters out external redirects, protocol-relative paths, backslash prefixes,
+ * control characters, and auth loop destinations.
  */
 export function getPostLoginRedirect(redirectUrl?: string | null): string {
   if (!redirectUrl || typeof redirectUrl !== "string") {
@@ -49,8 +61,14 @@ export function getPostLoginRedirect(redirectUrl?: string | null): string {
   if (
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
-    INVALID_REDIRECT_URLS.includes(trimmed)
+    trimmed.startsWith("/\\") ||
+    CONTROL_CHAR_PATTERN.test(trimmed)
   ) {
+    return DEFAULT_POST_LOGIN_REDIRECT
+  }
+
+  const normalizedPathname = normalizeRedirectPathname(trimmed)
+  if (INVALID_REDIRECT_URLS.includes(normalizedPathname)) {
     return DEFAULT_POST_LOGIN_REDIRECT
   }
 

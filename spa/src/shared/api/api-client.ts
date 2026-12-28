@@ -69,12 +69,52 @@ export function notifyTokenRefreshed(_token: string): void {
   // no-op — kept for backward compatibility with existing imports
 }
 
+const URI_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/
+
+const PUBLIC_AUTH_REDIRECT_EXCLUSIONS: readonly string[] = Object.freeze([
+  "/",
+  "/signin",
+  "/signup",
+  "/logout",
+  "/verify-email",
+  "/email-verified",
+  "/reset-password",
+  "/policy",
+])
+
+function isPublicRoute(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1
+      ? pathname.replace(/\/+$/, "").toLowerCase()
+      : pathname.toLowerCase()
+
+  return PUBLIC_AUTH_REDIRECT_EXCLUSIONS.some(
+    (prefix) =>
+      normalized === prefix ||
+      (prefix !== "/" && normalized.startsWith(`${prefix}/`))
+  )
+}
+
 export function formatApiUrl(endpoint: string): string {
-  if (endpoint.startsWith("http://") || endpoint.startsWith("https://")) {
-    return endpoint
+  const trimmed = endpoint.trim()
+  if (
+    trimmed.length === 0 ||
+    URI_SCHEME_PATTERN.test(trimmed) ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    CONTROL_CHAR_PATTERN.test(trimmed)
+  ) {
+    throw new Error("API endpoints must be relative same-origin paths")
   }
-  const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`
-  if (cleanEndpoint.startsWith("/core-api")) {
+
+  const cleanEndpoint = trimmed.startsWith("/") ? trimmed : `/${trimmed}`
+  if (
+    cleanEndpoint === "/core-api" ||
+    cleanEndpoint.startsWith("/core-api/") ||
+    cleanEndpoint.startsWith("/core-api?")
+  ) {
     return cleanEndpoint
   }
   return `/core-api${cleanEndpoint}`
@@ -145,9 +185,13 @@ function handleAuthRedirection(skipAuthRedirect?: boolean): void {
     return
   }
   const currentPath = window.location.pathname
-  if (!currentPath.includes("/signin") && !currentPath.includes("/signup")) {
-    window.location.href = `/signin?redirect=${encodeURIComponent(currentPath)}`
+  if (isPublicRoute(currentPath)) {
+    return
   }
+  const currentSearch =
+    typeof window.location.search === "string" ? window.location.search : ""
+  const redirectTarget = `${currentPath}${currentSearch}`
+  window.location.href = `/signin?redirect=${encodeURIComponent(redirectTarget)}`
 }
 
 async function executeApiRequest(

@@ -13,7 +13,42 @@ interface AvatarBaseProps {
 }
 
 export type AvatarProps = AvatarBaseProps &
-  ({ initials: string; icon?: never } | { icon: React.ReactNode; initials?: never })
+  (
+    | { initials: string; icon?: never }
+    | { icon: React.ReactNode; initials?: never }
+  )
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/
+
+export function sanitizeAvatarSrc(src?: string | null): string | null {
+  if (typeof src !== "string") {
+    return null
+  }
+  const trimmed = src.trim()
+  if (trimmed === "" || CONTROL_CHAR_PATTERN.test(trimmed)) {
+    return null
+  }
+  if (
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.startsWith("/\\")
+  ) {
+    return trimmed
+  }
+  if (trimmed.startsWith("blob:")) {
+    return trimmed
+  }
+  if (trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed)
+      return parsed.protocol === "https:" ? trimmed : null
+    } catch {
+      return null
+    }
+  }
+  return null
+}
 
 export function AppAvatar({
   initials,
@@ -50,9 +85,8 @@ export function AppAvatar({
   const resolvedAriaLabel =
     ariaLabel || (initials ? `Avatar ${initials}` : "Avatar")
 
-  const trimmedUrl =
-    typeof src === "string" && src.trim() !== "" ? src.trim() : null
-  const showImage = trimmedUrl !== null && failedUrl !== trimmedUrl
+  const safeUrl = sanitizeAvatarSrc(src)
+  const showImage = safeUrl !== null && failedUrl !== safeUrl
 
   return (
     <PrimitiveAvatar
@@ -62,10 +96,10 @@ export function AppAvatar({
     >
       {showImage ? (
         <img
-          src={trimmedUrl}
+          src={safeUrl}
           alt={resolvedAriaLabel}
           className={cn("aspect-square size-full object-cover", rounding)}
-          onError={() => setFailedUrl(trimmedUrl)}
+          onError={() => setFailedUrl(safeUrl)}
         />
       ) : (
         <AvatarFallback
