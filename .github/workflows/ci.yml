@@ -82,43 +82,14 @@ jobs:
               composer audit --abandoned=report
             '
 
-      - name: Check PHP coding standards on changed files
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE_SHA: ${{ github.event.before }}
-          HEAD_SHA: ${{ github.sha }}
+      - name: Check PHP coding standards
         run: |
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            DIFF_RANGE="origin/${BASE_REF}...HEAD"
-          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-            DIFF_RANGE="${BEFORE_SHA}..${HEAD_SHA}"
-          else
-            DIFF_RANGE=""
-          fi
-
-          if [ -z "$DIFF_RANGE" ]; then
-            echo "No diff range available; skipping changed-file PHP-CS-Fixer check."
-            exit 0
-          fi
-
-          CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$DIFF_RANGE" -- 'api/src/*.php' 'api/src/**/*.php' 'api/tests/*.php' 'api/tests/**/*.php' | sed 's|^api/||')
-
-          if [ -z "$CHANGED_PHP" ]; then
-            echo "No PHP files changed in api/src or api/tests."
-            exit 0
-          fi
-
-          echo "Checking PHP-CS-Fixer on changed files:"
-          echo "$CHANGED_PHP"
-
-          # shellcheck disable=SC2086
           docker run --rm \
             -v "${GITHUB_WORKSPACE}/api:/app" \
             -w /app \
             --entrypoint "" \
             projectcollab-api-ci:latest \
-            vendor/bin/php-cs-fixer check --diff --path-mode=intersection -- $CHANGED_PHP
+            vendor/bin/php-cs-fixer check --config=.php-cs-fixer.dist.php --diff --using-cache=no -- src tests
 
       - name: Validate Doctrine schema and run PHPUnit suite
         run: |
