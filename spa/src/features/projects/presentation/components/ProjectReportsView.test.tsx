@@ -5,7 +5,10 @@ import { UserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 import type { UtcIsoString } from "@/shared/datetime"
 import { projectKeys } from "../../application/project-keys"
-import type { ProjectMember, ProjectRoleValue } from "../../domain/models/project"
+import type {
+  ProjectMember,
+  ProjectRoleValue,
+} from "../../domain/models/project"
 import type { ProjectReport } from "../../domain/models/report"
 import { ProjectReportsTable } from "./ProjectReportsTable"
 import { ProjectReportsView } from "./ProjectReportsView"
@@ -43,8 +46,8 @@ function renderView(queryClient: QueryClient) {
             username: "Member",
             roles: ["ROLE_USER"],
           },
+          setUser: () => {},
           isLoading: false,
-          isAuthenticated: true,
           isLoggingOut: false,
           logout: async () => undefined,
         }}

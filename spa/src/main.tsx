@@ -5,6 +5,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 
 import "./index.css"
 import { queryClient } from "@/shared/api"
+import { AppErrorBoundary, NotFoundView, RouteErrorView } from "@/shared/ui"
 import { routeTree } from "./routeTree.gen"
 
 const router = createRouter({
@@ -13,6 +14,8 @@ const router = createRouter({
     queryClient,
   },
   defaultPreload: "intent",
+  defaultErrorComponent: RouteErrorView,
+  defaultNotFoundComponent: NotFoundView,
 })
 
 declare module "@tanstack/react-router" {
@@ -26,9 +29,11 @@ if (rootElement && !rootElement.innerHTML) {
   const root = createRoot(rootElement)
   root.render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <AppErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </AppErrorBoundary>
     </StrictMode>
   )
 }

@@ -160,90 +160,90 @@ export function BoardSettingsDialog({
 
             {canManageMetadata && (
               <TabsContent value="statuses">
-              <BoardMetadataTab
-                items={orderedStatuses ?? statusesQuery.data ?? []}
-                schema={issueStatusNameSchema}
-                isBusy={isStatusBusy}
-                labels={{
-                  addHeading: m.board_settings_status_add_heading(),
-                  placeholder: m.board_settings_status_placeholder(),
-                  existingHeading: m.board_settings_status_existing_heading(),
-                  emptyMessage: m.board_settings_status_empty(),
-                  addAriaLabel: m.board_settings_status_add_aria(),
-                  editAriaLabel: (name) =>
-                    m.board_settings_status_edit_aria({ name }),
-                  deleteAriaLabel: (name) =>
-                    m.board_settings_status_delete_aria({ name }),
-                  dragAriaLabel: (name) =>
-                    m.board_settings_status_drag_aria({ name }),
-                  dragHint: m.board_settings_status_drag_hint(),
-                  genericError: m.board_settings_status_error(),
-                }}
-                onAdd={(value) =>
-                  createStatusMutation.mutateAsync({ projectId, value })
-                }
-                onUpdate={(statusId, value) =>
-                  updateStatusMutation.mutateAsync({ statusId, value })
-                }
-                onDelete={(statusId) =>
-                  deleteStatusMutation.mutateAsync(statusId)
-                }
-                onReorder={onReorderStatuses}
-              />
-            </TabsContent>
+                <BoardMetadataTab
+                  items={orderedStatuses ?? statusesQuery.data ?? []}
+                  schema={issueStatusNameSchema}
+                  isBusy={isStatusBusy}
+                  labels={{
+                    addHeading: m.board_settings_status_add_heading(),
+                    placeholder: m.board_settings_status_placeholder(),
+                    existingHeading: m.board_settings_status_existing_heading(),
+                    emptyMessage: m.board_settings_status_empty(),
+                    addAriaLabel: m.board_settings_status_add_aria(),
+                    editAriaLabel: (name) =>
+                      m.board_settings_status_edit_aria({ name }),
+                    deleteAriaLabel: (name) =>
+                      m.board_settings_status_delete_aria({ name }),
+                    dragAriaLabel: (name) =>
+                      m.board_settings_status_drag_aria({ name }),
+                    dragHint: m.board_settings_status_drag_hint(),
+                    genericError: m.board_settings_status_error(),
+                  }}
+                  onAdd={(value) =>
+                    createStatusMutation.mutateAsync({ projectId, value })
+                  }
+                  onUpdate={(statusId, value) =>
+                    updateStatusMutation.mutateAsync({ statusId, value })
+                  }
+                  onDelete={(statusId) =>
+                    deleteStatusMutation.mutateAsync(statusId)
+                  }
+                  onReorder={onReorderStatuses}
+                />
+              </TabsContent>
             )}
 
             {canManageMetadata && (
               <TabsContent value="types">
-              <BoardMetadataTab
-                items={typesQuery.data ?? []}
-                schema={issueTypeNameSchema}
-                isBusy={isTypeBusy}
-                labels={{
-                  addHeading: m.board_settings_type_add_heading(),
-                  placeholder: m.board_settings_type_placeholder(),
-                  existingHeading: m.board_settings_type_existing_heading(),
-                  emptyMessage: m.board_settings_type_empty(),
-                  addAriaLabel: m.board_settings_type_add_aria(),
-                  editAriaLabel: (name) =>
-                    m.board_settings_type_edit_aria({ name }),
-                  deleteAriaLabel: (name) =>
-                    m.board_settings_type_delete_aria({ name }),
-                  genericError: m.board_settings_type_error(),
-                }}
-                onAdd={(value) =>
-                  createTypeMutation.mutateAsync({ projectId, value })
-                }
-                onUpdate={(typeId, value) =>
-                  updateTypeMutation.mutateAsync({ typeId, value })
-                }
-                onDelete={(typeId) => deleteTypeMutation.mutateAsync(typeId)}
-              />
-            </TabsContent>
+                <BoardMetadataTab
+                  items={typesQuery.data ?? []}
+                  schema={issueTypeNameSchema}
+                  isBusy={isTypeBusy}
+                  labels={{
+                    addHeading: m.board_settings_type_add_heading(),
+                    placeholder: m.board_settings_type_placeholder(),
+                    existingHeading: m.board_settings_type_existing_heading(),
+                    emptyMessage: m.board_settings_type_empty(),
+                    addAriaLabel: m.board_settings_type_add_aria(),
+                    editAriaLabel: (name) =>
+                      m.board_settings_type_edit_aria({ name }),
+                    deleteAriaLabel: (name) =>
+                      m.board_settings_type_delete_aria({ name }),
+                    genericError: m.board_settings_type_error(),
+                  }}
+                  onAdd={(value) =>
+                    createTypeMutation.mutateAsync({ projectId, value })
+                  }
+                  onUpdate={(typeId, value) =>
+                    updateTypeMutation.mutateAsync({ typeId, value })
+                  }
+                  onDelete={(typeId) => deleteTypeMutation.mutateAsync(typeId)}
+                />
+              </TabsContent>
             )}
 
             {canManageSprints && (
               <TabsContent value="sprints">
-              <BoardSprintsTab
-                sprints={sprintsQuery.data ?? []}
-                isBusy={isSprintBusy}
-                onCreateSprint={(input) =>
-                  createSprintMutation.mutateAsync({
-                    projectId,
-                    name: input.name,
-                    goal: input.goal,
-                    startDate: input.startDate,
-                    endDate: input.endDate,
-                  })
-                }
-                onSelectActiveSprint={(targetSprintId) =>
-                  setActiveSprintMutation.mutateAsync({
-                    targetSprintId,
-                    existingSprints: sprintsQuery.data ?? [],
-                  })
-                }
-              />
-            </TabsContent>
+                <BoardSprintsTab
+                  sprints={sprintsQuery.data ?? []}
+                  isBusy={isSprintBusy}
+                  onCreateSprint={(input) =>
+                    createSprintMutation.mutateAsync({
+                      projectId,
+                      name: input.name,
+                      goal: input.goal,
+                      startDate: input.startDate,
+                      endDate: input.endDate,
+                    })
+                  }
+                  onSelectActiveSprint={(targetSprintId) =>
+                    setActiveSprintMutation.mutateAsync({
+                      targetSprintId,
+                      existingSprints: sprintsQuery.data ?? [],
+                    })
+                  }
+                />
+              </TabsContent>
             )}
           </Tabs>
         )}

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { TermsPolicyView } from "@/features/policy"
+import { sanitizePolicyReferer, TermsPolicyView } from "@/features/policy"
 
 interface PolicySearchParams {
   referer?: string
@@ -8,7 +8,10 @@ interface PolicySearchParams {
 export const Route = createFileRoute("/policy/terms")({
   validateSearch: (search: Record<string, unknown>): PolicySearchParams => {
     return {
-      referer: typeof search.referer === "string" ? search.referer : undefined,
+      referer:
+        typeof search.referer === "string"
+          ? sanitizePolicyReferer(search.referer)
+          : undefined,
     }
   },
   component: TermsPolicyRouteComponent,

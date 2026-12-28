@@ -115,8 +115,10 @@ describe("KanbanBoardView", () => {
             roles: ["ROLE_USER"],
             isVerified: true,
           },
+          setUser: vi.fn(),
           isLoading: false,
-          refetchUser: vi.fn(),
+          isLoggingOut: false,
+          logout: vi.fn(),
         }}
       >
         <QueryClientProvider client={queryClient}>
@@ -171,8 +173,10 @@ describe("KanbanBoardView", () => {
               roles: ["ROLE_USER"],
               isVerified: true,
             },
+            setUser: vi.fn(),
             isLoading: false,
-            refetchUser: vi.fn(),
+            isLoggingOut: false,
+            logout: vi.fn(),
           }}
         >
           <QueryClientProvider client={queryClient}>

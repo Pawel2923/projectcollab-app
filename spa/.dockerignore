@@ -3,6 +3,9 @@
 **/._*
 **/.dockerignore
 **/.DS_Store
+**/.env
+**/.env.*
+!**/.env.example
 **/.git/
 **/.gitattributes
 **/.gitignore
