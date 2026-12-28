@@ -111,8 +111,8 @@ final readonly class MicrosoftEntraOAuthProviderHandler implements OAuthProvider
                 $userData = $this->enrichFromMicrosoftGraph($userData, $accessToken->getToken());
             }
 
-            $isEmailVerified = ($rawData['email_verified'] ?? null) !== false
-                && ($rawData['xms_edov'] ?? null) !== false;
+            $isEmailVerified = ($rawData['email_verified'] ?? null) === true
+                || in_array($rawData['xms_edov'] ?? null, [true, 1, '1'], true);
 
             return new OAuthExchangedIdentity(
                 userData: $userData,

@@ -139,15 +139,49 @@ describe("account use cases", () => {
     expect(result.ok).toBe(true)
   })
 
-  it("deletes account via gateway", async () => {
+  it("deletes account via gateway and forwards optional currentPassword", async () => {
     const gateway = makeGateway({
       deleteAccount: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
     })
 
     const useCase = createDeleteAccountUseCase(gateway)
-    const result = await useCase.execute()
+    const result = await useCase.execute({
+      currentPassword: "SecretPassword!1",
+    })
 
-    expect(gateway.deleteAccount).toHaveBeenCalledTimes(1)
+    expect(gateway.deleteAccount).toHaveBeenCalledWith({
+      currentPassword: "SecretPassword!1",
+    })
     expect(result.ok).toBe(true)
+  })
+
+  it("forwards currentPassword when updating profile email", async () => {
+    const gateway = makeGateway({
+      updateProfile: vi.fn().mockResolvedValue({
+        ok: true,
+        value: {
+          id: 1,
+          email: "new@example.com",
+          username: "Alice",
+          roles: ["ROLE_USER"],
+          registeredAt: "2026-01-01T00:00:00Z",
+          isVerified: false,
+          emailChanged: true,
+        },
+      }),
+    })
+
+    const useCase = createUpdateProfileUseCase(gateway)
+    await useCase.execute({
+      username: "Alice",
+      email: "new@example.com",
+      currentPassword: "SecretPassword!1",
+    })
+
+    expect(gateway.updateProfile).toHaveBeenCalledWith({
+      username: "Alice",
+      email: "new@example.com",
+      currentPassword: "SecretPassword!1",
+    })
   })
 })

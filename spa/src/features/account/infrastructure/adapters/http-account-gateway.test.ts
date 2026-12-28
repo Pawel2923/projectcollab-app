@@ -125,4 +125,36 @@ describe("HttpAccountGateway profile image methods", () => {
       expect(result.error.kind).toBe("too_many_requests")
     }
   })
+
+  it("sends currentPassword in DELETE /users/me body when provided", async () => {
+    const deleteMock = vi.fn().mockResolvedValue(null)
+    const gateway = new HttpAccountGateway({
+      apiClient: {
+        delete: deleteMock,
+      } as never,
+    })
+
+    const result = await gateway.deleteAccount({
+      currentPassword: "SecretPassword!1",
+    })
+
+    expect(deleteMock).toHaveBeenCalledWith("/users/me", {
+      body: { currentPassword: "SecretPassword!1" },
+    })
+    expect(result).toEqual({ ok: true, value: undefined })
+  })
+
+  it("omits DELETE /users/me body for OAuth-only account deletion", async () => {
+    const deleteMock = vi.fn().mockResolvedValue(null)
+    const gateway = new HttpAccountGateway({
+      apiClient: {
+        delete: deleteMock,
+      } as never,
+    })
+
+    const result = await gateway.deleteAccount()
+
+    expect(deleteMock).toHaveBeenCalledWith("/users/me")
+    expect(result).toEqual({ ok: true, value: undefined })
+  })
 })

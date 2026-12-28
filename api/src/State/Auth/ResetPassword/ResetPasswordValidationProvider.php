@@ -7,18 +7,22 @@ use ApiPlatform\State\ProviderInterface;
 use App\DTO\Auth\ResetPassword\ResetPasswordValidation;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 
 final readonly class ResetPasswordValidationProvider implements ProviderInterface
 {
     public function __construct(
-        private RequestStack                 $requestStack,
+        private RequestStack $requestStack,
         private ResetPasswordHelperInterface $resetPasswordHelper,
-        private LoggerInterface              $logger,
-    )
-    {
+        private LoggerInterface $logger,
+        #[Autowire(service: 'limiter.reset_password_validate_ip')]
+        private ?RateLimiterFactoryInterface $resetPasswordValidateIpLimiter = null,
+    ) {
     }
 
     /**
@@ -31,6 +35,15 @@ final readonly class ResetPasswordValidationProvider implements ProviderInterfac
             throw new RuntimeException('No current request available');
         }
 
+        if ($this->resetPasswordValidateIpLimiter !== null) {
+            $clientIp = $request->getClientIp() ?? 'unknown';
+            $limit = $this->resetPasswordValidateIpLimiter->create('reset_password_validate_ip:' . $clientIp)->consume(1);
+            if (!$limit->isAccepted()) {
+                $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+                throw new TooManyRequestsHttpException($retryAfter, 'Too many password reset validation attempts. Please try again later.');
+            }
+        }
+
         // Accept both 'token' and 'reset_token' parameters for compatibility
         $token = $request->query->get('token') ?: $request->query->get('reset_token') ?: '';
         if (empty($token)) {
@@ -39,7 +52,6 @@ final readonly class ResetPasswordValidationProvider implements ProviderInterfac
         }
 
         $this->logger->info('Processing password reset token validation');
-        $this->logger->info('Token length: ' . strlen($token));
 
         // Validate the token
         $user = $this->resetPasswordHelper->validateTokenAndFetchUser($token);

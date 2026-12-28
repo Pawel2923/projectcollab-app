@@ -5,7 +5,10 @@ import { HttpChatMentionCatalogAdapter } from "./http-chat-mention-catalog"
 describe("HttpChatMentionCatalogAdapter", () => {
   it("fetches organization projects and loads issues and sprints across all accessible projects plus linkedProjectId", async () => {
     const get = vi.fn(async (endpoint: string) => {
-      if (endpoint === "/core-api/projects?organizationId=5&pagination=false") {
+      if (
+        endpoint ===
+        "/core-api/projects?organizationId=5&page=1&itemsPerPage=200"
+      ) {
         return {
           member: [
             {
@@ -16,7 +19,9 @@ describe("HttpChatMentionCatalogAdapter", () => {
           ],
         }
       }
-      if (endpoint === "/core-api/issues?projectId=10&pagination=false") {
+      if (
+        endpoint === "/core-api/issues?projectId=10&page=1&itemsPerPage=200"
+      ) {
         return {
           member: [
             {
@@ -28,7 +33,7 @@ describe("HttpChatMentionCatalogAdapter", () => {
           ],
         }
       }
-      if (endpoint === "/core-api/sprints?project=10&pagination=false") {
+      if (endpoint === "/core-api/sprints?project=10&page=1&itemsPerPage=200") {
         return {
           member: [
             {
@@ -41,7 +46,9 @@ describe("HttpChatMentionCatalogAdapter", () => {
           ],
         }
       }
-      if (endpoint === "/core-api/issues?projectId=99&pagination=false") {
+      if (
+        endpoint === "/core-api/issues?projectId=99&page=1&itemsPerPage=200"
+      ) {
         return {
           member: [
             {
@@ -53,7 +60,7 @@ describe("HttpChatMentionCatalogAdapter", () => {
           ],
         }
       }
-      if (endpoint === "/core-api/sprints?project=99&pagination=false") {
+      if (endpoint === "/core-api/sprints?project=99&page=1&itemsPerPage=200") {
         return { member: [] }
       }
       throw new Error(`Unexpected endpoint: ${endpoint}`)
@@ -79,7 +86,10 @@ describe("HttpChatMentionCatalogAdapter", () => {
 
   it("tolerates partial 403/404 sub-request failures without failing the whole mention catalog", async () => {
     const get = vi.fn(async (endpoint: string) => {
-      if (endpoint === "/core-api/projects?organizationId=5&pagination=false") {
+      if (
+        endpoint ===
+        "/core-api/projects?organizationId=5&page=1&itemsPerPage=200"
+      ) {
         return {
           member: [
             {
@@ -90,10 +100,12 @@ describe("HttpChatMentionCatalogAdapter", () => {
           ],
         }
       }
-      if (endpoint === "/core-api/issues?projectId=10&pagination=false") {
+      if (
+        endpoint === "/core-api/issues?projectId=10&page=1&itemsPerPage=200"
+      ) {
         throw createApiError(403, null, "Forbidden")
       }
-      if (endpoint === "/core-api/sprints?project=10&pagination=false") {
+      if (endpoint === "/core-api/sprints?project=10&page=1&itemsPerPage=200") {
         return {
           member: [
             {

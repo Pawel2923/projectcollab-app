@@ -41,7 +41,7 @@ describe("HttpIssueGateway", () => {
     })
 
     expect(deps.apiClient.get).toHaveBeenCalledWith(
-      "/core-api/issues?projectId=11&pagination=false&order%5Bpriority%5D=desc&priority=3"
+      "/core-api/issues?projectId=11&order%5Bpriority%5D=desc&priority=3&page=1&itemsPerPage=200"
     )
     expect(result.ok).toBe(true)
     if (result.ok) {
@@ -517,7 +517,7 @@ describe("HttpIssueGateway", () => {
 
     const listed = await gateway.listIssueComments(10)
     expect(deps.apiClient.get).toHaveBeenCalledWith(
-      "/core-api/comments?issueId=10&pagination=false"
+      "/core-api/comments?issueId=10&page=1&itemsPerPage=200"
     )
     expect(listed.ok).toBe(true)
 
@@ -622,7 +622,7 @@ describe("HttpIssueGateway", () => {
       "/core-api/sprints/7"
     )
     expect(deps.apiClient.get).toHaveBeenCalledWith(
-      "/core-api/issues?projectId=11&issueSprints.sprint=%2Fcore-api%2Fsprints%2F7&pagination=false"
+      "/core-api/issues?projectId=11&issueSprints.sprint=%2Fcore-api%2Fsprints%2F7&page=1&itemsPerPage=200"
     )
     expect(sprintIssues.ok).toBe(true)
     if (sprintIssues.ok) {
@@ -632,7 +632,7 @@ describe("HttpIssueGateway", () => {
 
     const backlogIssues = await gateway.listBacklogIssues(11)
     expect(deps.apiClient.get).toHaveBeenCalledWith(
-      "/core-api/issues?projectId=11&backlog=true&pagination=false"
+      "/core-api/issues?projectId=11&backlog=true&page=1&itemsPerPage=200"
     )
     expect(backlogIssues.ok).toBe(true)
     if (backlogIssues.ok) {

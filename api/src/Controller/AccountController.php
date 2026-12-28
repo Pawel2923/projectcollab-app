@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/core-api/users/me')]
@@ -36,6 +37,7 @@ final class AccountController extends AbstractController
         #[Autowire(env: 'COOKIE_DOMAIN')]
         private readonly string $cookieDomain = '',
         private readonly ?HubInterface $mercureHub = null,
+        private readonly ?UserPasswordHasherInterface $passwordHasher = null,
     ) {
     }
 
@@ -120,6 +122,16 @@ final class AccountController extends AbstractController
             }
 
             if ($email !== mb_strtolower((string) $previousEmail)) {
+                if ($user->hasPassword() && $this->passwordHasher !== null) {
+                    $currentPassword = is_string($body['currentPassword'] ?? null) ? $body['currentPassword'] : '';
+                    if ($currentPassword === '' || !$this->passwordHasher->isPasswordValid($user, $currentPassword)) {
+                        return new JsonResponse([
+                            'detail' => 'Current password is incorrect.',
+                            'violations' => [['propertyPath' => 'currentPassword', 'message' => 'Current password is incorrect.']],
+                        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+                    }
+                }
+
                 $existing = $this->userRepository->findOneBy(['email' => $email]);
                 if ($existing instanceof User && $existing->getId() !== $user->getId()) {
                     return new JsonResponse([
@@ -171,6 +183,7 @@ final class AccountController extends AbstractController
             'roles' => $user->getRoles(),
             'registeredAt' => $user->getRegisteredAt()?->format(\DateTimeInterface::ATOM),
             'isVerified' => $user->isVerified(),
+            'hasPassword' => $user->hasPassword(),
             'termsAcceptedAt' => $user->getTermsAcceptedAt()?->format(\DateTimeInterface::ATOM),
             'privacyPolicyVersion' => $user->getPrivacyPolicyVersion(),
             'imageVersion' => $user->getImageVersion(),
@@ -191,6 +204,32 @@ final class AccountController extends AbstractController
         $user = $this->getUser();
         if (!$user instanceof User) {
             return new JsonResponse(['detail' => 'Authentication required.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if ($user->hasPassword() && $this->passwordHasher !== null) {
+            $rawContent = $request->getContent();
+            $body = null;
+            if ($rawContent !== '') {
+                try {
+                    $decoded = json_decode($rawContent, true, 512, JSON_THROW_ON_ERROR);
+                    if (is_array($decoded)) {
+                        $body = $decoded;
+                    }
+                } catch (\Throwable) {
+                    return new JsonResponse(['detail' => 'Invalid JSON payload.'], Response::HTTP_BAD_REQUEST);
+                }
+            }
+
+            $currentPassword = is_array($body) && is_string($body['currentPassword'] ?? null)
+                ? $body['currentPassword']
+                : '';
+
+            if ($currentPassword === '' || !$this->passwordHasher->isPasswordValid($user, $currentPassword)) {
+                return new JsonResponse([
+                    'detail' => 'Current password is incorrect.',
+                    'violations' => [['propertyPath' => 'currentPassword', 'message' => 'Current password is incorrect.']],
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
         }
 
         $this->erasureService->erase($user);

@@ -1,6 +1,7 @@
 import {
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
+  fetchAllHydraPages,
   isApiError,
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
@@ -272,10 +273,9 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
     organizationId: number
   ): Promise<Result<readonly OrganizationMember[], OrganizationError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiOrganizationMemberDto>
-      >(
-        `/core-api/organization_members?organizationId=${organizationId}&pagination=false`
+      const response = await fetchAllHydraPages<ApiOrganizationMemberDto>(
+        this.client,
+        `/core-api/organization_members?organizationId=${organizationId}`
       )
       return ok(OrganizationMapper.toOrganizationMembers(response))
     } catch (error: unknown) {
@@ -746,9 +746,10 @@ export class HttpOrganizationGateway implements OrganizationGatewayPort {
   private async fetchOrganizationRoleIriMap(): Promise<
     ReadonlyMap<OrganizationRoleValue, string>
   > {
-    const response = await this.client.get<
-      ApiHydraCollectionDto<ApiOrganizationRoleDto>
-    >("/core-api/organization_roles?pagination=false")
+    const response = await fetchAllHydraPages<ApiOrganizationRoleDto>(
+      this.client,
+      "/core-api/organization_roles"
+    )
     const items = response.member ?? response["hydra:member"] ?? []
     const roleMap = new Map<OrganizationRoleValue, string>()
 

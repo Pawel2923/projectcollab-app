@@ -34,7 +34,7 @@ use Symfony\Component\Serializer\Attribute\Ignore;
         ),
         new GetCollection(
             paginationEnabled: true,
-            paginationClientEnabled: true,
+            paginationClientEnabled: false,
             paginationClientItemsPerPage: true,
             security: "is_granted('ROLE_USER')",
             parameters: [

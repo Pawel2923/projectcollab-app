@@ -226,6 +226,7 @@ final class AuthFirewallStaleJwtTest extends WebTestCase
                 json_encode([
                     'username' => 'UpdatedUser',
                     'email' => $newEmail,
+                    'currentPassword' => $plainPassword,
                     'locale' => 'pl',
                 ], \JSON_THROW_ON_ERROR),
             );

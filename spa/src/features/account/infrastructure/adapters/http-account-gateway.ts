@@ -25,6 +25,7 @@ import type {
 } from "../../domain/models/account"
 import type {
   AccountGateway,
+  DeleteAccountCommand,
   UpdateProfileCommand,
   UploadProfileImageCommand,
 } from "../../domain/ports/account-gateway"
@@ -100,9 +101,7 @@ function mapUploadProfileImageError(error: unknown): UploadProfileImageError {
   }
 
   return createUnexpectedProfileImageError(
-    error instanceof Error
-      ? error.message
-      : "Failed to upload profile image"
+    error instanceof Error ? error.message : "Failed to upload profile image"
   )
 }
 
@@ -190,9 +189,17 @@ export class HttpAccountGateway implements AccountGateway {
     }
   }
 
-  async deleteAccount(): Promise<AccountResult<void>> {
+  async deleteAccount(
+    command?: DeleteAccountCommand
+  ): Promise<AccountResult<void>> {
     try {
-      await this.client.delete("/users/me")
+      if (command?.currentPassword) {
+        await this.client.delete("/users/me", {
+          body: { currentPassword: command.currentPassword },
+        })
+      } else {
+        await this.client.delete("/users/me")
+      }
       return { ok: true, value: undefined }
     } catch (error) {
       return { ok: false, error: toAccountError(error) }

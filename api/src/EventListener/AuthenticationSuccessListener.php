@@ -47,7 +47,7 @@ readonly class AuthenticationSuccessListener
         }
 
         $userId = $user->getId();
-        $expiresAt = $now->modify('+1 hour');
+        $expiresAt = $now->modify('+15 minutes');
         $claims = [
             'exp' => $expiresAt,
             'sub' => 'user:' . $userId,
