@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "packageManager": "pnpm@10.25.0",
   "scripts": {
     "dev": "vite",
     "compile:i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --output-structure locale-modules --strategy localStorage globalVariable preferredLanguage baseLocale",
@@ -61,10 +62,5 @@
     "typescript-eslint": "^8",
     "vite": "^8.4.6",
     "vitest": "^5.1.1"
-  },
-  "pnpm": {
-    "overrides": {
-      "cross-spawn": ">=7.1.1"
-    }
   }
 }
