@@ -8,14 +8,13 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Comment;
 use App\Exception\IncorrectProcessorDataException;
 use App\Security\Voter\CommentVoter;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Util\UtcDateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -23,13 +22,13 @@ use Symfony\Component\Serializer\SerializerInterface;
 readonly class CommentUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private LoggerInterface        $logger,
+        private LoggerInterface                $logger,
         #[Autowire(service: PersistProcessor::class)]
-        private ProcessorInterface     $persistProcessor,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer,
-        private EntityManagerInterface $entityManager,
-        private Security               $security,
+        private ProcessorInterface             $persistProcessor,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
+        private EntityManagerInterface         $entityManager,
+        private Security                       $security,
     )
     {
     }
@@ -77,19 +76,20 @@ readonly class CommentUpdateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Comment $comment): void
     {
-        if ($comment->getIssue()) {
-            $issueId = $comment->getIssue()->getId();
-            $topic = '/comments?issueId=' . $issueId;
-
-            $json = $this->serializer->serialize($comment, 'jsonld', ['groups' => ['comment:read']]);
-
-            $update = new Update(
-                $topic,
-                $json,
-                true
-            );
-
-            $this->hub->publish($update);
+        $issue = $comment->getIssue();
+        $project = $issue?->getProject();
+        $projectId = $project?->getId();
+        $issueId = $issue?->getId();
+        if ($project === null || $projectId === null || $issueId === null) {
+            return;
         }
+
+        $json = $this->serializer->serialize($comment, 'jsonld', ['groups' => ['comment:read']]);
+
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/issues/%d/comments', $projectId, $issueId),
+            $json,
+        );
     }
 }

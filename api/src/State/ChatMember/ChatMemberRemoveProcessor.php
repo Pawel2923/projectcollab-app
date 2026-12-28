@@ -11,6 +11,7 @@ use App\Entity\Message;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
 use App\Repository\ChatMemberRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
@@ -18,22 +19,20 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ChatMemberRemoveProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security               $security,
-        private EntityManagerInterface $entityManager,
-        private ChatMemberRepository   $chatMemberRepository,
+        private Security                       $security,
+        private EntityManagerInterface         $entityManager,
+        private ChatMemberRepository           $chatMemberRepository,
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
-        private RemoveProcessor        $removeProcessor,
-        private RoleCacheService       $roleCacheService,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer,
+        private RemoveProcessor                $removeProcessor,
+        private RoleCacheService               $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
     )
     {
     }
@@ -159,17 +158,18 @@ readonly class ChatMemberRemoveProcessor implements ProcessorInterface
      */
     private function publishMessageUpdate(Message $message): void
     {
-        $chatId = $message->getChat()?->getId();
-        if ($chatId === null) {
+        $chat = $message->getChat();
+        $chatId = $chat?->getId();
+        if ($chat === null || $chatId === null) {
             return;
         }
 
         $json = $this->serializer->serialize($message, 'jsonld', ['groups' => ['message:read']]);
-        $this->hub->publish(new Update(
+        $this->mercurePublisher->publishToChatMembers(
+            $chat,
             sprintf('/chats/%d', $chatId),
             $json,
-            true
-        ));
+        );
     }
 
     /**
@@ -178,28 +178,19 @@ readonly class ChatMemberRemoveProcessor implements ProcessorInterface
     private function publishChatUpdates(Chat $chat, ?int $removedUserId): void
     {
         $json = $this->serializer->serialize($chat, 'jsonld', ['groups' => ['chat:read']]);
-        $notifiedUserIds = [];
+        $extraUserIds = [];
 
         foreach ($chat->getChatMembers() as $chatMember) {
             $memberId = $chatMember->getMember()?->getId();
-            if ($memberId === null || isset($notifiedUserIds[$memberId])) {
-                continue;
+            if ($memberId !== null) {
+                $extraUserIds[] = $memberId;
             }
-            $notifiedUserIds[$memberId] = true;
-
-            $this->hub->publish(new Update(
-                sprintf('/users/%d/chats', $memberId),
-                $json,
-                true
-            ));
         }
 
-        if ($removedUserId !== null && !isset($notifiedUserIds[$removedUserId])) {
-            $this->hub->publish(new Update(
-                sprintf('/users/%d/chats', $removedUserId),
-                $json,
-                true
-            ));
+        if ($removedUserId !== null) {
+            $extraUserIds[] = $removedUserId;
         }
+
+        $this->mercurePublisher->publishToChatMembers($chat, '/chats', $json, $extraUserIds);
     }
 }

@@ -9,8 +9,10 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Comment;
 use App\Entity\Issue;
+use App\Entity\Project;
 use App\Entity\User;
 use App\Security\Voter\CommentVoter;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\State\Comment\CommentCreateProcessor;
 use App\State\CommentUpdateProcessor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,7 +22,6 @@ use Psr\Log\NullLogger;
 use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -29,7 +30,9 @@ final class CommentProcessorsTest extends TestCase
     public function testCommentCreateProcessorReturnsPersistedComment(): void
     {
         $user = (new User())->setEmail('author@example.com');
-        $issue = (new Issue())->setTitle('Active issue');
+        $project = (new Project())->setName('Proj');
+        $this->setEntityId($project, 3);
+        $issue = (new Issue())->setTitle('Active issue')->setProject($project);
         $this->setEntityId($issue, 5);
         $comment = (new Comment())->setContent('Hello world')->setIssue($issue);
 
@@ -43,10 +46,12 @@ final class CommentProcessorsTest extends TestCase
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
 
-        $hub = $this->createMock(HubInterface::class);
-        $hub->expects(self::once())->method('publish')->willReturn('id');
+        $publisher = $this->createMock(MercureTopicPublisherInterface::class);
+        $publisher->expects(self::once())
+            ->method('publishToProjectMembers')
+            ->with($project, '/projects/3/issues/5/comments', '{}');
 
-        $processor = new CommentCreateProcessor($em, new NullLogger(), $security, $hub, $serializer);
+        $processor = new CommentCreateProcessor($em, new NullLogger(), $security, $publisher, $serializer);
         $result = $processor->process($comment, new Post());
 
         self::assertSame($comment, $result);
@@ -62,7 +67,7 @@ final class CommentProcessorsTest extends TestCase
             $this->createStub(EntityManagerInterface::class),
             new NullLogger(),
             $this->createStub(Security::class),
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class),
         );
 
@@ -91,7 +96,7 @@ final class CommentProcessorsTest extends TestCase
         $processor = new CommentUpdateProcessor(
             new NullLogger(),
             $this->createStub(ProcessorInterface::class),
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class),
             $em,
             $security,

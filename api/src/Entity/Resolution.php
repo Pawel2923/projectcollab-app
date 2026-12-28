@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\ResolutionRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 
@@ -23,10 +24,13 @@ use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
             security: "is_granted('PROJECT_VIEW', object.getProject())",
         ),
         new Post(
+            denormalizationContext: ['groups' => ['resolution:create']],
             securityPostDenormalize: "object.getProject() !== null && is_granted('PROJECT_ADMIN', object.getProject())",
         ),
         new Patch(
+            denormalizationContext: ['groups' => ['resolution:update']],
             security: "is_granted('PROJECT_ADMIN', object.getProject())",
+            securityPostDenormalize: "object.getProject() !== null && is_granted('PROJECT_ADMIN', object.getProject())",
         ),
         new Delete(
             security: "is_granted('PROJECT_ADMIN', object.getProject())",
@@ -42,10 +46,12 @@ class Resolution
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['resolution:create', 'resolution:update'])]
     private ?string $value = null;
 
     #[ORM\ManyToOne(targetEntity: Project::class)]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['resolution:create'])]
     private ?Project $project = null;
 
     public function getProject(): ?Project

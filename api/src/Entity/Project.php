@@ -39,8 +39,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('PROJECT_ADMIN', object)",
             processor: ProjectUpdateProcessor::class,
         ),
-    ],
-    mercure: ['private' => true]
+    ]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]
 class Project

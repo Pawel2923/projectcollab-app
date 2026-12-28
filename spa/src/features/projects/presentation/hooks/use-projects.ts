@@ -5,8 +5,16 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
+import { useUserContext } from "@/features/authentication"
 import { organizationKeys } from "@/features/organizations"
-import { useMercureSubscription } from "@/shared/api"
+import {
+  buildUserOrganizationProjectsTopic,
+  buildUserProjectIssuesTopic,
+  buildUserProjectMembersTopic,
+  buildUserProjectSprintsTopic,
+  buildUserProjectTopic,
+  useMercureSubscription,
+} from "@/shared/api"
 import type { Result } from "@/shared/result"
 import type {
   CreateProjectError,
@@ -210,10 +218,14 @@ export function useOrganizationProjectsRealtimeSync(
   enabled: boolean = true
 ): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe = enabled && userId !== null && userId > 0
 
   useMercureSubscription({
-    topics: ["/projects"],
-    enabled,
+    topics: canSubscribe
+      ? [buildUserOrganizationProjectsTopic(userId, organizationId)]
+      : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: projectKeys.lists(),
@@ -230,10 +242,18 @@ export function useProjectOverviewRealtimeSync(
   enabled: boolean = true
 ): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe = enabled && userId !== null && userId > 0
 
   useMercureSubscription({
-    topics: ["/projects", "/issues", "/sprints"],
-    enabled,
+    topics: canSubscribe
+      ? [
+          buildUserProjectTopic(userId, projectId),
+          buildUserProjectIssuesTopic(userId, projectId),
+          buildUserProjectSprintsTopic(userId, projectId),
+        ]
+      : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: projectKeys.detail(projectId),
@@ -250,10 +270,14 @@ export function useProjectMembersRealtimeSync(
   enabled: boolean = true
 ): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe = enabled && userId !== null && userId > 0
 
   useMercureSubscription({
-    topics: [`/project_members?projectId=${projectId}`],
-    enabled,
+    topics: canSubscribe
+      ? [buildUserProjectMembersTopic(userId, projectId)]
+      : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: projectKeys.members(projectId),
