@@ -97,7 +97,8 @@ export function useOrganizationsQuery(
 }
 
 export function useOrganizationMembersQuery(
-  organizationId: number
+  organizationId: number,
+  enabled: boolean = true
 ): UseQueryResult<readonly OrganizationMember[], OrganizationError> {
   return useQuery({
     queryKey: organizationKeys.members(organizationId),
@@ -109,6 +110,7 @@ export function useOrganizationMembersQuery(
       }
       return result.value
     },
+    enabled: enabled && organizationId > 0,
   })
 }
 

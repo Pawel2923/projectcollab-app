@@ -43,8 +43,7 @@ export type UploadProfileImageError =
   | UnexpectedProfileImageError
 
 export type RemoveProfileImageError =
-  | ProfileImageRateLimitedError
-  | UnexpectedProfileImageError
+  ProfileImageRateLimitedError | UnexpectedProfileImageError
 
 export function createInvalidProfileImageTypeError(
   message: string = "Please select a valid PNG, JPEG, or WebP image."
