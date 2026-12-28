@@ -23,6 +23,7 @@ use App\Repository\OrganizationRoleRepository;
 use App\Repository\ProjectMemberRepository;
 use App\Repository\ProjectRoleRepository;
 use App\Security\AssociationChecker\OrganizationAssociationChecker;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use App\State\ProjectMember\ProjectMemberCreateProcessor;
 use App\State\ProjectMember\ProjectMemberDeleteProcessor;
@@ -39,7 +40,6 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 final class ProjectMemberProcessorsTest extends KernelTestCase
@@ -103,7 +103,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
             new PersistProcessor($managerRegistry),
             new NullLogger(),
             $roleCache,
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class)
         );
 
@@ -154,7 +154,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
             new PersistProcessor($managerRegistry),
             new NullLogger(),
             $roleCache,
-            $this->createStub(HubInterface::class),
+            $this->createStub(MercureTopicPublisherInterface::class),
             $this->createStub(SerializerInterface::class)
         );
 
@@ -292,8 +292,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getUnitOfWork')->willReturn($unitOfWork);
 
-        $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')->willReturn('urn:uuid:project-member-update');
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
@@ -317,7 +316,7 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
             $orgAssociationChecker,
             $entityManager,
             new NullLogger(),
-            $hub,
+            $publisher,
             $serializer
         );
     }
@@ -330,13 +329,12 @@ final class ProjectMemberProcessorsTest extends KernelTestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($currentUser);
 
-        $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')->willReturn('urn:uuid:project-member-delete');
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         return new ProjectMemberDeleteProcessor(
             new RemoveProcessor($managerRegistry),
             $security,
-            $hub
+            $publisher
         );
     }
 

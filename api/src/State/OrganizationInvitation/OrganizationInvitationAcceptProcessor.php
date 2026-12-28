@@ -21,6 +21,7 @@ use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationInvitationRepository;
 use App\Repository\OrganizationMemberRepository;
 use App\Repository\OrganizationRoleRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Organization\InvitationCodeGenerator;
 use App\Service\RoleCacheService;
 use App\Util\UtcDateTime;
@@ -32,8 +33,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -56,7 +55,7 @@ final readonly class OrganizationInvitationAcceptProcessor implements ProcessorI
         private InvitationCodeGenerator          $codeGenerator,
         private RoleCacheService                 $roleCacheService,
         private Security                         $security,
-        private HubInterface                     $hub,
+        private MercureTopicPublisherInterface   $mercurePublisher,
         private SerializerInterface              $serializer,
         #[Autowire(service: 'limiter.organization_invitation_lookup')]
         private RateLimiterFactoryInterface      $invitationLookupLimiter,
@@ -239,18 +238,22 @@ final readonly class OrganizationInvitationAcceptProcessor implements ProcessorI
             'jsonld',
             ['groups' => ['organizationMember:read']]
         );
-        $this->hub->publish(new Update(
-            sprintf('/organization_members?organizationId=%d', $orgId),
+        $this->mercurePublisher->publishToOrganizationMembers(
+            $organization,
+            sprintf('/organizations/%d/members', $orgId),
             $memberJson,
-            false,
-        ));
+        );
 
         $orgJson = $this->serializer->serialize(
             $organization,
             'jsonld',
             ['groups' => ['organization:read']]
         );
-        $this->hub->publish(new Update('/organizations', $orgJson, false));
+        $this->mercurePublisher->publishToOrganizationMembers(
+            $organization,
+            '/organizations',
+            $orgJson,
+        );
     }
 
     private function throwCodeViolation(string $message, string $code, string $invalidValue): never

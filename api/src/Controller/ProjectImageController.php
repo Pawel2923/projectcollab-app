@@ -11,6 +11,7 @@ use App\Entity\User;
 use App\Exception\InvalidProjectImageException;
 use App\Repository\ProjectRepository;
 use App\Security\Voter\ProjectVoter;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Project\ProjectImageProcessor;
 use App\Service\Project\ProjectImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,8 +25,6 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -40,7 +39,7 @@ readonly class ProjectImageController
         private ProjectImageProcessor $imageProcessor,
         private ProjectImageStorage $imageStorage,
         private Security $security,
-        private HubInterface $hub,
+        private MercureTopicPublisherInterface $mercurePublisher,
         private SerializerInterface $serializer,
         #[Autowire(service: 'limiter.project_image_mutation_user')]
         private RateLimiterFactoryInterface $userRateLimiter,
@@ -210,8 +209,25 @@ readonly class ProjectImageController
     private function publishMercureUpdate(Project $project): void
     {
         try {
+            $organizationId = $project->getOrganization()?->getId();
+            $projectId = $project->getId();
             $json = $this->serializer->serialize($project, 'jsonld', ['groups' => ['project:read']]);
-            $this->hub->publish(new Update('/projects', $json, false));
+
+            if ($organizationId !== null) {
+                $this->mercurePublisher->publishToProjectMembers(
+                    $project,
+                    sprintf('/organizations/%d/projects', $organizationId),
+                    $json,
+                );
+            }
+
+            if ($projectId !== null) {
+                $this->mercurePublisher->publishToProjectMembers(
+                    $project,
+                    sprintf('/projects/%d', $projectId),
+                    $json,
+                );
+            }
         } catch (Throwable) {
             // Mercure failure should not roll back a committed image mutation.
         }

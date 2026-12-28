@@ -9,23 +9,22 @@ use App\Entity\Project;
 use App\Exception\IncorrectProcessorDataException;
 use App\Exception\ProjectAbbreviationNotSetException;
 use App\Service\Issue\IssueIntegrityValidator;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class IssueCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface  $entityManager,
-        private Security                $security,
-        private LoggerInterface         $logger,
-        private HubInterface            $hub,
-        private SerializerInterface     $serializer,
-        private IssueIntegrityValidator $issueIntegrityValidator,
+        private EntityManagerInterface         $entityManager,
+        private Security                       $security,
+        private LoggerInterface                $logger,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
+        private IssueIntegrityValidator        $issueIntegrityValidator,
     )
     {
     }
@@ -105,19 +104,17 @@ readonly class IssueCreateProcessor implements ProcessorInterface
     private function publishMercureUpdate(Issue $issue): void
     {
         $project = $issue->getProject();
-        if (!$project) {
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
             return;
         }
 
-        $topic = "/projects/{$project->getId()}/issues";
         $json = $this->serializer->serialize($issue, 'jsonld', ['groups' => ['issue:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/issues', $projectId),
             $json,
-            true
         );
-
-        $this->hub->publish($update);
     }
 }

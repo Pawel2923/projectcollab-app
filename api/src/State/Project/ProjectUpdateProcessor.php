@@ -7,19 +7,18 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Project;
 use App\Exception\IncorrectProcessorDataException;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\SoftDelete\ProjectSoftDeleteService;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ProjectUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private PersistProcessor         $processor,
-        private ProjectSoftDeleteService $softDeleteService,
-        private HubInterface             $hub,
-        private SerializerInterface      $serializer
+        private PersistProcessor               $processor,
+        private ProjectSoftDeleteService       $softDeleteService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer
     )
     {
     }
@@ -37,9 +36,12 @@ readonly class ProjectUpdateProcessor implements ProcessorInterface
             $this->softDeleteService->softDelete($data);
         }
 
-        $this->publishMercureUpdate($data);
+        /** @var Project $result */
+        $result = $this->processor->process($data, $operation, $uriVariables, $context);
 
-        return $this->processor->process($data, $operation, $uriVariables, $context);
+        $this->publishMercureUpdate($result);
+
+        return $result;
     }
 
     /**
@@ -47,15 +49,24 @@ readonly class ProjectUpdateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Project $project): void
     {
-        $topic = '/projects';
+        $organizationId = $project->getOrganization()?->getId();
+        $projectId = $project->getId();
         $json = $this->serializer->serialize($project, 'jsonld', ['groups' => ['project:read']]);
 
-        $update = new Update(
-            $topic,
-            $json,
-            false
-        );
+        if ($organizationId !== null) {
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/organizations/%d/projects', $organizationId),
+                $json,
+            );
+        }
 
-        $this->hub->publish($update);
+        if ($projectId !== null) {
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/projects/%d', $projectId),
+                $json,
+            );
+        }
     }
 }

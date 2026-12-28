@@ -6,13 +6,12 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\OrganizationMember;
 use App\Entity\User;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -20,11 +19,11 @@ final readonly class OrganizationMemberUpdateProcessor implements ProcessorInter
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
-        private ProcessorInterface     $processor,
-        private Security               $security,
-        private EntityManagerInterface $entityManager,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer,
+        private ProcessorInterface             $processor,
+        private Security                       $security,
+        private EntityManagerInterface         $entityManager,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
     )
     {
     }
@@ -84,20 +83,18 @@ final readonly class OrganizationMemberUpdateProcessor implements ProcessorInter
      */
     private function publishMercureUpdate(OrganizationMember $member): void
     {
-        if (!$member->getOrganization()) {
+        $organization = $member->getOrganization();
+        $orgId = $organization?->getId();
+        if ($organization === null || $orgId === null) {
             return;
         }
 
-        $orgId = $member->getOrganization()->getId();
-        $topic = "/organization_members?organizationId=$orgId";
-        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['organization_member:read']]);
+        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['organizationMember:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToOrganizationMembers(
+            $organization,
+            sprintf('/organizations/%d/members', $orgId),
             $json,
-            false
         );
-
-        $this->hub->publish($update);
     }
 }

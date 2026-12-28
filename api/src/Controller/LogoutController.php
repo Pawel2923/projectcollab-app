@@ -9,6 +9,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Throwable;
 
@@ -18,6 +19,7 @@ final class LogoutController extends AbstractController
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly string $cookieDomain = '',
+        private readonly ?HubInterface $mercureHub = null,
     ) {
     }
 
@@ -56,12 +58,18 @@ final class LogoutController extends AbstractController
         $response->headers->setCookie(
             Cookie::create('token', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)
         );
-        $response->headers->setCookie(
-            Cookie::create('mercure_access_token', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)
-        );
-        $response->headers->setCookie(
-            Cookie::create('mercureAuthorization', '', 1, '/', $domain, $isSecure, true, false, Cookie::SAMESITE_LAX)
-        );
+        $mercureCookieNames = array_unique(array_filter([
+            $this->mercureHub?->getCookieName(),
+            '__Secure-mercure_access_token',
+            'mercure_access_token',
+            'mercureAuthorization',
+        ]));
+        foreach ($mercureCookieNames as $cookieName) {
+            $cookieSecure = $isSecure || str_starts_with($cookieName, '__Secure-') || str_starts_with($cookieName, '__Host-');
+            $response->headers->setCookie(
+                Cookie::create($cookieName, '', 1, '/', $domain, $cookieSecure, true, false, Cookie::SAMESITE_LAX)
+            );
+        }
 
         // ── Clear refresh-token cookie ────────────────────────────────────
         // Must use the same path/domain as when the cookie was set.

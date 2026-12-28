@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -16,28 +17,31 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
-use Symfony\Component\Serializer\Attribute\MaxDepth;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Entity(repositoryClass: TagRepository::class)]
 #[ORM\Index(name: 'idx_tag_title', fields: ['title'])]
-#[UniqueEntity(fields: ['title'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_TAG_PROJECT_TITLE', fields: ['project', 'title'])]
+#[UniqueEntity(fields: ['project', 'title'], message: 'A tag with this title already exists in this project.')]
 #[ApiResource(
     operations: [
         new GetCollection(
             security: "is_granted('ROLE_USER')",
             parameters: [
-                'issueId' => new QueryParameter(filter: new IssueTagFilter())
+                'issueId' => new QueryParameter(filter: new IssueTagFilter()),
+                'projectId' => new QueryParameter(filter: new ExactFilter(), property: 'project'),
             ]
         ),
         new Get(
-            security: "is_granted('ROLE_USER')"
+            security: "object.getProject() !== null && is_granted('PROJECT_VIEW', object.getProject())"
         ),
         new Post(
+            denormalizationContext: ['groups' => ['tag:create']],
             security: "is_granted('ROLE_USER')"
         ),
         new Patch(
-            security: "is_granted('ROLE_USER')"
+            denormalizationContext: ['groups' => ['tag:update']],
+            security: "object.getProject() !== null && is_granted('PROJECT_EDIT', object.getProject())"
         )
     ],
     normalizationContext: ['groups' => ['tag:read']],
@@ -52,30 +56,34 @@ class Tag
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['tag:read', 'issue:read:item'])]
+    #[Groups(['tag:read', 'tag:create', 'tag:update', 'issue:read:item'])]
     private ?string $title = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['tag:read', 'issue:read:item'])]
+    #[Groups(['tag:read', 'tag:create', 'tag:update', 'issue:read:item'])]
     private ?string $backgroundColor = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['tag:read', 'issue:read:item'])]
+    #[Groups(['tag:read', 'tag:create', 'tag:update', 'issue:read:item'])]
     private ?string $textColor = null;
+
+    #[ORM\ManyToOne(targetEntity: Project::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Groups(['tag:read', 'tag:create'])]
+    private ?Project $project = null;
 
     /**
      * @var Collection<int, IssueTag>
      */
     #[ORM\OneToMany(targetEntity: IssueTag::class, mappedBy: 'tag', cascade: ['persist'])]
-    #[Groups(['tag:read'])]
-    #[MaxDepth(1)]
     private Collection $issueTags;
 
     #[SerializedName('issue')]
-    #[Groups(['tag:read'])]
+    #[Groups(['tag:create'])]
     private ?Issue $issue = null;
 
     #[ORM\Column]
+    #[Groups(['tag:update'])]
     private bool $isArchived = false;
 
     public function __construct()
@@ -124,6 +132,18 @@ class Tag
         return $this;
     }
 
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
+
+    public function setProject(?Project $project): static
+    {
+        $this->project = $project;
+
+        return $this;
+    }
+
     /**
      * @return Collection<int, IssueTag>
      */
@@ -145,7 +165,6 @@ class Tag
     public function removeIssueTag(IssueTag $issueTag): static
     {
         if ($this->issueTags->removeElement($issueTag)) {
-            // set the owning side to null (unless already changed)
             if ($issueTag->getTag() === $this) {
                 $issueTag->setTag(null);
             }

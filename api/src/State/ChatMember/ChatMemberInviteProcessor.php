@@ -13,29 +13,28 @@ use App\Exception\IncorrectProcessorDataException;
 use App\Repository\ChatMemberRepository;
 use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationMemberRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ChatMemberInviteProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                     $security,
-        private EntityManagerInterface       $entityManager,
-        private ChatMemberRepository         $chatMemberRepository,
-        private ChatRoleRepository           $chatRoleRepository,
-        private OrganizationMemberRepository $organizationMemberRepository,
-        private PersistProcessor             $processor,
-        private RoleCacheService             $roleCacheService,
-        private HubInterface                 $hub,
-        private SerializerInterface          $serializer
+        private Security                       $security,
+        private EntityManagerInterface         $entityManager,
+        private ChatMemberRepository           $chatMemberRepository,
+        private ChatRoleRepository             $chatRoleRepository,
+        private OrganizationMemberRepository   $organizationMemberRepository,
+        private PersistProcessor               $processor,
+        private RoleCacheService               $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer
     )
     {
     }
@@ -141,30 +140,16 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
     private function publishChatUpdates(Chat $chat, User $invitedUser): void
     {
         $json = $this->serializer->serialize($chat, 'jsonld', ['groups' => ['chat:read']]);
-        $notifiedUserIds = [];
+        $extraUserIds = $invitedUser->getId() !== null ? [$invitedUser->getId()] : [];
 
         foreach ($chat->getChatMembers() as $chatMember) {
             $memberId = $chatMember->getMember()?->getId();
-            if ($memberId === null || isset($notifiedUserIds[$memberId])) {
-                continue;
+            if ($memberId !== null) {
+                $extraUserIds[] = $memberId;
             }
-            $notifiedUserIds[$memberId] = true;
-
-            $this->hub->publish(new Update(
-                sprintf('/users/%d/chats', $memberId),
-                $json,
-                true
-            ));
         }
 
-        $invitedUserId = $invitedUser->getId();
-        if ($invitedUserId !== null && !isset($notifiedUserIds[$invitedUserId])) {
-            $this->hub->publish(new Update(
-                sprintf('/users/%d/chats', $invitedUserId),
-                $json,
-                true
-            ));
-        }
+        $this->mercurePublisher->publishToChatMembers($chat, '/chats', $json, $extraUserIds);
     }
 
     /**
@@ -172,17 +157,18 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
      */
     private function publishMessageUpdate(Message $message): void
     {
-        $chatId = $message->getChat()?->getId();
-        if ($chatId === null) {
+        $chat = $message->getChat();
+        $chatId = $chat?->getId();
+        if ($chat === null || $chatId === null) {
             return;
         }
 
         $json = $this->serializer->serialize($message, 'jsonld', ['groups' => ['message:read']]);
-        $this->hub->publish(new Update(
+        $this->mercurePublisher->publishToChatMembers(
+            $chat,
             sprintf('/chats/%d', $chatId),
             $json,
-            true
-        ));
+        );
     }
 
     private function createSystemMessage(Chat $chat, ChatMember $inviter, User $invitedUser): Message

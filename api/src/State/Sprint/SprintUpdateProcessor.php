@@ -7,22 +7,21 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Sprint;
 use App\Exception\IncorrectProcessorDataException;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\SoftDelete\SprintSoftDeleteService;
 use App\Util\UtcDateTime;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class SprintUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private LoggerInterface          $logger,
-        private PersistProcessor         $processor,
-        private HubInterface             $hub,
-        private SerializerInterface      $serializer,
-        private SprintSoftDeleteService  $softDeleteService
+        private LoggerInterface                $logger,
+        private PersistProcessor               $processor,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer,
+        private SprintSoftDeleteService        $softDeleteService
     )
     {
     }
@@ -58,19 +57,18 @@ readonly class SprintUpdateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Sprint $sprint): void
     {
-        if ($sprint->getProject()) {
-            $projectId = $sprint->getProject()->getId();
-            $topic = '/sprints?project=' . $projectId;
-
-            $json = $this->serializer->serialize($sprint, 'jsonld', ['groups' => ['sprint:read']]);
-
-            $update = new Update(
-                $topic,
-                $json,
-                false
-            );
-
-            $this->hub->publish($update);
+        $project = $sprint->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
+            return;
         }
+
+        $json = $this->serializer->serialize($sprint, 'jsonld', ['groups' => ['sprint:read']]);
+
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/sprints', $projectId),
+            $json,
+        );
     }
 }

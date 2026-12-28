@@ -5,21 +5,21 @@ namespace App\State\OrganizationMember;
 use ApiPlatform\Doctrine\Common\State\RemoveProcessor;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use App\Entity\Organization;
 use App\Entity\OrganizationMember;
 use App\Entity\User;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 
 readonly class OrganizationMemberDeleteProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
-        private RemoveProcessor $removeProcessor,
-        private Security        $security,
-        private HubInterface    $hub,
+        private RemoveProcessor                $removeProcessor,
+        private Security                       $security,
+        private MercureTopicPublisherInterface $mercurePublisher,
     )
     {
     }
@@ -43,26 +43,31 @@ readonly class OrganizationMemberDeleteProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You cannot remove the organization creator');
         }
 
-        $orgId = $data->getOrganization()?->getId();
+        $organization = $data->getOrganization();
+        $orgId = $organization?->getId();
+        $memberId = $data->getId();
+        $removedUserId = $data->getMember()?->getId();
 
         $this->removeProcessor->process($data, $operation, $uriVariables, $context);
 
-        if ($orgId) {
-            $this->publishMercureUpdate($orgId, $data);
+        if ($organization instanceof Organization && $orgId !== null) {
+            $this->publishMercureUpdate($organization, $orgId, $memberId, $removedUserId);
         }
     }
 
-    private function publishMercureUpdate(int $orgId, OrganizationMember $member): void
+    private function publishMercureUpdate(Organization $organization, int $orgId, ?int $memberId, ?int $removedUserId): void
     {
-        $topic = "/organization_members?organizationId=$orgId";
-        $json = json_encode(['@id' => "/organization_members/{$member->getId()}", 'status' => 'deleted']);
+        $json = json_encode(['@id' => "/organization_members/$memberId", 'status' => 'deleted'], JSON_THROW_ON_ERROR);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToOrganizationMembers(
+            $organization,
+            sprintf('/organizations/%d/members', $orgId),
             $json,
-            false
         );
 
-        $this->hub->publish($update);
+        if ($removedUserId !== null) {
+            $removedPayload = json_encode(['@id' => "/core-api/organizations/$orgId", 'status' => 'removed'], JSON_THROW_ON_ERROR);
+            $this->mercurePublisher->publishToUsers([$removedUserId], '/organizations', $removedPayload);
+        }
     }
 }

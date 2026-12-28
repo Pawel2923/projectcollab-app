@@ -8,6 +8,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\MaxDepth;
 
 #[ORM\Entity(repositoryClass: IssueTagRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_ISSUE_TAG', fields: ['issue', 'tag'])]
 class IssueTag
 {
     #[ORM\Id]
@@ -16,11 +17,12 @@ class IssueTag
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'issueTags')]
-    #[Groups(['tag:read'])]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Issue $issue = null;
 
     #[ORM\ManyToOne(inversedBy: 'issueTags')]
-    #[Groups(['issue:read:item', 'issue:update'])]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Groups(['issue:read:item'])]
     #[MaxDepth(1)]
     private ?Tag $tag = null;
 

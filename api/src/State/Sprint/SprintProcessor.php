@@ -8,23 +8,22 @@ use App\Entity\Sprint;
 use App\Entity\SprintStatusEnum;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class SprintProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private Security               $security,
-        private LoggerInterface        $logger,
-        private HubInterface           $hub,
-        private SerializerInterface    $serializer
+        private EntityManagerInterface         $entityManager,
+        private Security                       $security,
+        private LoggerInterface                $logger,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface            $serializer
     )
     {
     }
@@ -77,17 +76,18 @@ readonly class SprintProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Sprint $sprint): void
     {
-        $projectId = $sprint->getProject()->getId();
-        $topic = '/sprints?project=' . $projectId;
+        $project = $sprint->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
+            return;
+        }
 
         $json = $this->serializer->serialize($sprint, 'jsonld', ['groups' => ['sprint:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/sprints', $projectId),
             $json,
-            false
         );
-
-        $this->hub->publish($update);
     }
 }

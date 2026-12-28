@@ -18,6 +18,7 @@ use App\Repository\OrganizationMemberRepository;
 use App\Repository\ProjectMemberRepository;
 use App\Repository\ProjectRoleRepository;
 use App\Service\Locale\LocaleResolver;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\Project\ProjectDefaultsProvider;
 use App\Service\RoleCacheService;
 use App\State\Project\ProjectProcessor;
@@ -29,7 +30,6 @@ use Psr\Log\NullLogger;
 use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
@@ -111,7 +111,7 @@ final class ProjectProcessorTest extends TestCase
             $this->createStub(ChatMemberRepository::class),
             new NullLogger(),
         );
-        $hub = $this->createStub(HubInterface::class);
+        $publisher = $this->createStub(MercureTopicPublisherInterface::class);
 
         $serializer = $this->createStub(SerializerInterface::class);
         $serializer->method('serialize')->willReturn('{}');
@@ -129,7 +129,7 @@ final class ProjectProcessorTest extends TestCase
             new NullLogger(),
             $persistProcessor,
             $roleCacheService,
-            $hub,
+            $publisher,
             $serializer,
             new ProjectDefaultsProvider($translator, new LocaleResolver()),
         );

@@ -3,6 +3,7 @@
 namespace App\Security\Voter;
 
 use App\Entity\Chat;
+use App\Entity\OrganizationMember;
 use App\Entity\User;
 use App\Security\AssociationChecker\ChatAssociationChecker;
 use App\Security\RoleHierarchy;
@@ -61,6 +62,15 @@ final class ChatVoter extends Voter
             return true;
         }
 
+        if ($this->isBlockedInOrganization($user, $chat)) {
+            $this->logger->info('ChatVoter: Denied access because user is blocked in organization', [
+                'userId' => $user->getId(),
+                'chatId' => $chat->getId(),
+                'attribute' => $attribute,
+            ]);
+            return false;
+        }
+
         // Check if user is a member of the chat
         if (!$this->chatAssociationChecker->isMemberOf($user, $chat)) {
             $this->logger->info('ChatVoter: User is not a chat member', [
@@ -101,6 +111,20 @@ final class ChatVoter extends Voter
             self::DELETE => $this->canDelete($chat, $userRole),
             default => false,
         };
+    }
+
+    private function isBlockedInOrganization(User $user, Chat $chat): bool
+    {
+        $organization = $chat->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn(OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        return $organizationMember instanceof OrganizationMember && $organizationMember->isBlocked();
     }
 
     private function canInvite(Chat $chat, string $userRole): bool
