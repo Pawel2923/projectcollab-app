@@ -13,7 +13,10 @@ use App\Repository\OrganizationRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 readonly class SearchResultProvider implements ProviderInterface
 {
@@ -25,6 +28,8 @@ readonly class SearchResultProvider implements ProviderInterface
         private UserRepository $userRepository,
         private Security $security,
         private RequestStack $requestStack,
+        #[Autowire(service: 'limiter.search_user')]
+        private ?RateLimiterFactoryInterface $searchUserLimiter = null,
     ) {
     }
 
@@ -33,6 +38,14 @@ readonly class SearchResultProvider implements ProviderInterface
         $user = $this->security->getUser();
         if (!$user instanceof User) {
             throw new UserNotAuthenticatedException();
+        }
+
+        if ($this->searchUserLimiter !== null) {
+            $limit = $this->searchUserLimiter->create('search_user:' . $user->getId())->consume(1);
+            if (!$limit->isAccepted()) {
+                $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+                throw new TooManyRequestsHttpException($retryAfter, 'Too many search requests. Please wait before trying again.');
+            }
         }
 
         $searchResult = new SearchResult();

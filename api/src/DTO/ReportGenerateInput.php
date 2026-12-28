@@ -31,11 +31,16 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 class ReportGenerateInput
 {
+    public const array ALLOWED_TYPES = ['activity', 'progress', 'time'];
+    public const array ALLOWED_FORMATS = ['pdf', 'csv', 'xlsx'];
+
     #[Assert\NotNull(message: 'Project ID is required')]
     public ?int $projectId = null;
 
+    #[Assert\Choice(choices: self::ALLOWED_TYPES, message: 'Unsupported report type.')]
     public string $type = 'activity';
 
+    #[Assert\Choice(choices: self::ALLOWED_FORMATS, message: 'Unsupported report format.')]
     public string $format = 'pdf';
 
     public ?string $locale = null;

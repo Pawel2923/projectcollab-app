@@ -19,12 +19,18 @@ use App\Util\UtcDateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 readonly class ReportGenerateProcessor implements ProcessorInterface
 {
+    public const int MAX_EXPORT_ROWS = 5000;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ProjectRepository $projectRepository,
@@ -34,6 +40,8 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         private ReportStorage $reportStorage,
         private Security $security,
         private LocaleResolver $localeResolver = new LocaleResolver(),
+        #[Autowire(service: 'limiter.report_generate_user')]
+        private ?RateLimiterFactoryInterface $reportGenerateUserLimiter = null,
     ) {
     }
 
@@ -56,6 +64,14 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Project ID is required');
         }
 
+        if (!in_array($type, ReportGenerateInput::ALLOWED_TYPES, true)) {
+            throw new UnprocessableEntityHttpException('Unsupported report type.');
+        }
+
+        if (!in_array($format, ReportGenerateInput::ALLOWED_FORMATS, true)) {
+            throw new UnprocessableEntityHttpException('Unsupported report format.');
+        }
+
         $project = $this->projectRepository->find($projectId);
         if (!$project instanceof Project) {
             throw new NotFoundHttpException('Project not found');
@@ -70,6 +86,14 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
         }
 
         $user = $this->security->getUser();
+        if ($this->reportGenerateUserLimiter !== null && $user instanceof User && $user->getId() !== null) {
+            $limit = $this->reportGenerateUserLimiter->create('report_generate_user:' . $user->getId())->consume(1);
+            if (!$limit->isAccepted()) {
+                $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+                throw new TooManyRequestsHttpException($retryAfter, 'Too many report generation requests. Please wait before trying again.');
+            }
+        }
+
         $requestedLocale = $data->locale ?? ($user instanceof User ? $user->getLocale() : null);
         $resolvedLocale = $this->localeResolver->resolve($requestedLocale);
 
@@ -90,10 +114,6 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
             $this->reportExportService->generateCsv($filePath, $project, $type, $reportData, $resolvedLocale);
         } elseif ($format === 'xlsx') {
             $this->reportExportService->generateXlsx($filePath, $project, $type, $reportData, $resolvedLocale);
-        } else {
-            if (file_put_contents($filePath, "Unsupported format: $format") === false) {
-                throw new \RuntimeException(sprintf('Failed to write report file "%s".', $filePath));
-            }
         }
 
         $report = new Report();
@@ -118,6 +138,7 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
             case 'activity':
                 $qb = $this->issueRepository->createQueryBuilder('i')
                     ->where('i.project = :project')
+                    ->andWhere('i.isArchived = false')
                     ->setParameter('project', $project)
                     ->orderBy('i.updatedAt', 'DESC')
                     ->setMaxResults(50);
@@ -139,15 +160,21 @@ readonly class ReportGenerateProcessor implements ProcessorInterface
                 break;
 
             case 'progress':
-                $data = $this->sprintRepository->findBy(['project' => $project], ['startDate' => 'DESC']);
+                $data = $this->sprintRepository->findBy(
+                    ['project' => $project, 'isArchived' => false],
+                    ['startDate' => 'DESC'],
+                    self::MAX_EXPORT_ROWS,
+                );
                 break;
 
             case 'time':
                 $qb = $this->issueRepository->createQueryBuilder('i')
                     ->where('i.project = :project')
+                    ->andWhere('i.isArchived = false')
                     ->andWhere('i.loggedTime > 0')
                     ->setParameter('project', $project)
-                    ->orderBy('i.updatedAt', 'DESC');
+                    ->orderBy('i.updatedAt', 'DESC')
+                    ->setMaxResults(self::MAX_EXPORT_ROWS);
 
                 $data = $qb->getQuery()->getResult();
                 break;

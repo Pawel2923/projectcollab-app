@@ -2,6 +2,8 @@
 
 namespace App\Service\Auth;
 
+use App\Entity\RefreshToken;
+use App\Entity\ResetPasswordRequest;
 use App\Entity\User;
 use App\Entity\UserOAuth;
 use App\Exception\OAuthException;
@@ -28,7 +30,7 @@ final readonly class OAuthUserResolver
     public function resolveUser(string $provider, OAuthExchangedIdentity $identity): User
     {
         $providerId = trim($identity->userData->getId());
-        $email = trim((string) $identity->userData->getEmail());
+        $email = mb_strtolower(trim((string) $identity->userData->getEmail()));
 
         if ($providerId === '' || $email === '') {
             throw OAuthException::callbackFailed('OAuth provider did not return required user identity fields');
@@ -62,7 +64,16 @@ final readonly class OAuthUserResolver
             $user = new User();
             $user->setEmail($email);
             $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
+            $user->setHasPassword(false);
             $this->entityManager->persist($user);
+        } elseif (!$user->isVerified()) {
+            // Defend against pre-OAuth account takeover: if an attacker pre-registered
+            // an unverified password account for this email, invalidate their credentials,
+            // refresh tokens, and pending password reset requests before linking OAuth.
+            $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
+            $user->setPlainPassword(null);
+            $user->setHasPassword(false);
+            $this->revokeUnverifiedAccountCredentials($user, $email);
         }
 
         $this->ensureUserProfileDefaults($user, $email, $identity->userData->getName());
@@ -154,6 +165,26 @@ final readonly class OAuthUserResolver
 
         $userOAuth->setNeedsReauth(false);
         $userOAuth->setLastError(null);
+    }
+
+    private function revokeUnverifiedAccountCredentials(User $user, string $normalizedEmail): void
+    {
+        $usernames = array_values(array_unique(array_filter([
+            $user->getEmail(),
+            $normalizedEmail,
+        ], static fn (?string $value): bool => is_string($value) && $value !== '')));
+
+        $refreshTokenRepo = $this->entityManager->getRepository(RefreshToken::class);
+        foreach ($usernames as $username) {
+            foreach ($refreshTokenRepo->findBy(['username' => $username]) as $token) {
+                $this->entityManager->remove($token);
+            }
+        }
+
+        $resetRequestRepo = $this->entityManager->getRepository(ResetPasswordRequest::class);
+        foreach ($resetRequestRepo->findBy(['user' => $user]) as $resetRequest) {
+            $this->entityManager->remove($resetRequest);
+        }
     }
 
     private function ensureUserProfileDefaults(User $user, string $email, ?string $displayName): void

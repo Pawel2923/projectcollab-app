@@ -29,7 +29,21 @@ final class LogoutController extends AbstractController
         // ── Resolve refresh token ────────────────────────────────────────
         // SPA/browser clients send the refresh_token cookie automatically
         // because it is issued with Path=/core-api/auth (covering /auth/refresh and /auth/logout).
+        // Non-browser/API clients may pass refresh_token in the JSON body when the cookie is absent.
         $refreshToken = $request->cookies->get('refresh_token');
+        if (!is_string($refreshToken) || $refreshToken === '') {
+            $rawContent = $request->getContent();
+            if ($rawContent !== '') {
+                try {
+                    $decoded = json_decode($rawContent, true, 512, JSON_THROW_ON_ERROR);
+                    if (is_array($decoded) && is_string($decoded['refresh_token'] ?? null) && $decoded['refresh_token'] !== '') {
+                        $refreshToken = $decoded['refresh_token'];
+                    }
+                } catch (Throwable) {
+                    // Ignore malformed JSON body during logout; still clear cookies.
+                }
+            }
+        }
 
         // ── Revoke refresh token in database ─────────────────────────────
         if (is_string($refreshToken) && $refreshToken !== '') {

@@ -15,6 +15,7 @@ use App\Service\Organization\OrganizationImageProcessor;
 use App\Service\Organization\OrganizationImageStorage;
 use App\Util\UtcDateTime;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,8 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[AsController]
@@ -33,6 +36,8 @@ readonly class GetOrganizationImageController
         private InvitationCodeGenerator $codeGenerator,
         private OrganizationImageStorage $imageStorage,
         private Security $security,
+        #[Autowire(service: 'limiter.organization_invitation_lookup')]
+        private ?RateLimiterFactoryInterface $invitationLookupLimiter = null,
     ) {
     }
 
@@ -73,6 +78,14 @@ readonly class GetOrganizationImageController
         $user = $this->security->getUser();
         if (!$user instanceof User) {
             throw new AccessDeniedHttpException('Authentication required.');
+        }
+
+        if ($this->invitationLookupLimiter !== null) {
+            $limit = $this->invitationLookupLimiter->create('org_invite_lookup_' . $user->getId())->consume(1);
+            if (!$limit->isAccepted()) {
+                $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+                throw new TooManyRequestsHttpException($retryAfter, 'Too many invitation lookup attempts. Please try again later.');
+            }
         }
 
         $normalizedCode = $this->codeGenerator->normalize($code);

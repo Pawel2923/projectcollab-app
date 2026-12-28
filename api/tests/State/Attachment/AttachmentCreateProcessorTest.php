@@ -18,7 +18,11 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\RateLimiter\LimiterInterface;
+use Symfony\Component\RateLimiter\RateLimit;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 
@@ -240,6 +244,68 @@ final class AttachmentCreateProcessorTest extends TestCase
         $storageDir = $this->tempProjectDir . '/var/storage/attachments';
         $files = is_dir($storageDir) ? array_diff(scandir($storageDir) ?: [], ['.', '..']) : [];
         self::assertSame([], $files);
+    }
+
+    public function testRejectsDisallowedHtmlAndSvgAndPhpPayloadsEvenWithSpoofedClientMime(): void
+    {
+        $issue = new Issue();
+        $issueRepository = $this->createIssueRepositoryReturning(42, $issue);
+
+        $security = $this->createStub(Security::class);
+        $security->method('isGranted')->willReturn(true);
+
+        $storage = new AttachmentStorage($this->tempProjectDir, new AsciiSlugger());
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $issueRepository,
+            $storage,
+            $security,
+        );
+
+        $dangerousPayloads = [
+            ['evil.html', '<!DOCTYPE html><html><body><script>alert(1)</script></body></html>'],
+            ['evil.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
+            ['shell.php', "<?php echo 'pwned'; ?>"],
+        ];
+
+        foreach ($dangerousPayloads as [$filename, $content]) {
+            $tmpPath = $this->tempProjectDir . '/' . uniqid('danger-', true) . '.tmp';
+            file_put_contents($tmpPath, $content);
+            // Spoof client MIME as image/png to verify server-side MIME inspection
+            $uploadedFile = new UploadedFile($tmpPath, $filename, 'image/png', null, true);
+            $request = new Request([], ['issue' => '/core-api/issues/42'], [], [], ['file' => $uploadedFile]);
+
+            try {
+                $processor->process(null, new Post(), [], ['request' => $request]);
+                self::fail(sprintf('Expected UnprocessableEntityHttpException for %s', $filename));
+            } catch (UnprocessableEntityHttpException $e) {
+                self::assertSame('Unsupported attachment file type.', $e->getMessage());
+            }
+        }
+    }
+
+    public function testEnforcesUploadRateLimit(): void
+    {
+        $rateLimit = new RateLimit(0, new \DateTimeImmutable('+60 seconds'), false, 30);
+        $limiter = $this->createStub(LimiterInterface::class);
+        $limiter->method('consume')->willReturn($rateLimit);
+
+        $factory = $this->createStub(RateLimiterFactoryInterface::class);
+        $factory->method('create')->willReturn($limiter);
+
+        $processor = new AttachmentCreateProcessor(
+            $this->createStub(EntityManagerInterface::class),
+            $this->createStub(IssueRepository::class),
+            new AttachmentStorage($this->tempProjectDir, new AsciiSlugger()),
+            $this->createStub(Security::class),
+            $factory,
+        );
+
+        $uploadedFile = $this->createUploadedFile('spec.txt', 'hello');
+        $request = new Request([], ['issue' => '/core-api/issues/42'], [], [], ['file' => $uploadedFile]);
+
+        $this->expectException(TooManyRequestsHttpException::class);
+        $processor->process(null, new Post(), [], ['request' => $request]);
     }
 
     private function createIssueRepositoryReturning(int $id, ?Issue $issue): IssueRepository
