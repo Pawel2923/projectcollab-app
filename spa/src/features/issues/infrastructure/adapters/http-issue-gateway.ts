@@ -2,6 +2,7 @@ import {
   apiClient as defaultApiClient,
   apiFetch as defaultApiFetch,
   apiFetchBlob as defaultApiFetchBlob,
+  fetchAllHydraPages,
   isApiError,
 } from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
@@ -45,7 +46,6 @@ import { buildProjectIssuesSearchParams } from "../../domain/services/issue-quer
 import type {
   ApiAttachmentDto,
   ApiCommentDto,
-  ApiHydraCollectionDto,
   ApiIssueDto,
   ApiIssueSprintDto,
   ApiIssueStatusDto,
@@ -108,9 +108,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
         query.sortOptions,
         query.filterOptions
       )
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiIssueDto>
-      >(`/core-api/issues?${searchParams.toString()}`)
+      const response = await fetchAllHydraPages<ApiIssueDto>(
+        this.client,
+        `/core-api/issues?${searchParams.toString()}`
+      )
       return ok(IssueMapper.toBoardIssues(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load project issues"))
@@ -281,9 +282,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
     issueId: number
   ): Promise<Result<readonly IssueComment[], IssueError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiCommentDto>
-      >(`/core-api/comments?issueId=${issueId}&pagination=false`)
+      const response = await fetchAllHydraPages<ApiCommentDto>(
+        this.client,
+        `/core-api/comments?issueId=${issueId}`
+      )
       return ok(IssueMapper.toIssueComments(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load issue comments"))
@@ -355,9 +357,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
     projectId: number
   ): Promise<Result<readonly IssueStatus[], IssueError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiIssueStatusDto>
-      >(`/core-api/issue_statuses?project=${projectId}&pagination=false`)
+      const response = await fetchAllHydraPages<ApiIssueStatusDto>(
+        this.client,
+        `/core-api/issue_statuses?project=${projectId}`
+      )
       return ok(IssueMapper.toIssueStatuses(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load issue statuses"))
@@ -414,9 +417,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
     projectId: number
   ): Promise<Result<readonly IssueType[], IssueError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiIssueTypeDto>
-      >(`/core-api/issue_types?project=${projectId}&pagination=false`)
+      const response = await fetchAllHydraPages<ApiIssueTypeDto>(
+        this.client,
+        `/core-api/issue_types?project=${projectId}`
+      )
       return ok(IssueMapper.toIssueTypes(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load issue types"))
@@ -473,9 +477,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
     projectId: number
   ): Promise<Result<readonly IssueResolution[], IssueError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiResolutionDto>
-      >(`/core-api/resolutions?project=${projectId}&pagination=false`)
+      const response = await fetchAllHydraPages<ApiResolutionDto>(
+        this.client,
+        `/core-api/resolutions?project=${projectId}`
+      )
       return ok(IssueMapper.toIssueResolutions(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load issue resolutions"))
@@ -486,9 +491,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
     projectId: number
   ): Promise<Result<readonly ProjectSprint[], IssueError>> {
     try {
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiSprintDto>
-      >(`/core-api/sprints?project=${projectId}&pagination=false`)
+      const response = await fetchAllHydraPages<ApiSprintDto>(
+        this.client,
+        `/core-api/sprints?project=${projectId}`
+      )
       return ok(IssueMapper.toProjectSprints(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load project sprints"))
@@ -586,10 +592,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
       const params = new URLSearchParams()
       params.set("projectId", String(projectId))
       params.set("issueSprints.sprint", sprintIri)
-      params.set("pagination", "false")
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiIssueDto>
-      >(`/core-api/issues?${params.toString()}`)
+      const response = await fetchAllHydraPages<ApiIssueDto>(
+        this.client,
+        `/core-api/issues?${params.toString()}`
+      )
       return ok(IssueMapper.toBoardIssues(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load sprint issues"))
@@ -603,10 +609,10 @@ export class HttpIssueGateway implements IssueGatewayPort {
       const params = new URLSearchParams()
       params.set("projectId", String(projectId))
       params.set("backlog", "true")
-      params.set("pagination", "false")
-      const response = await this.client.get<
-        ApiHydraCollectionDto<ApiIssueDto>
-      >(`/core-api/issues?${params.toString()}`)
+      const response = await fetchAllHydraPages<ApiIssueDto>(
+        this.client,
+        `/core-api/issues?${params.toString()}`
+      )
       return ok(IssueMapper.toBoardIssues(response))
     } catch (error: unknown) {
       return err(mapApiError(error, "Failed to load backlog issues"))

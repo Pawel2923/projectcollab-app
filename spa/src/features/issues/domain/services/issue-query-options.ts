@@ -150,7 +150,6 @@ export function buildProjectIssuesSearchParams(
 ): URLSearchParams {
   const params = new URLSearchParams()
   params.set("projectId", String(projectId))
-  params.set("pagination", "false")
 
   for (const option of sortOptions) {
     params.append(`order[${option.sortBy}]`, option.sortOrder)

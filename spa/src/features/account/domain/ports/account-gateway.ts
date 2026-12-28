@@ -14,7 +14,12 @@ import type {
 export interface UpdateProfileCommand {
   readonly username: string
   readonly email: string
+  readonly currentPassword?: string
   readonly locale?: string
+}
+
+export interface DeleteAccountCommand {
+  readonly currentPassword?: string
 }
 
 export interface UploadProfileImageCommand {
@@ -31,7 +36,7 @@ export interface AccountGateway {
   ): Promise<Result<ProfileImageMetadata, UploadProfileImageError>>
   removeProfileImage(): Promise<Result<void, RemoveProfileImageError>>
   exportPersonalData(): Promise<AccountResult<PersonalDataExport>>
-  deleteAccount(): Promise<AccountResult<void>>
+  deleteAccount(command?: DeleteAccountCommand): Promise<AccountResult<void>>
   listOAuthConnections(): Promise<
     AccountResult<readonly AccountOAuthConnection[]>
   >

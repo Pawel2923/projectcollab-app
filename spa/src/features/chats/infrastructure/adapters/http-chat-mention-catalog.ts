@@ -1,4 +1,8 @@
-import { apiClient as defaultApiClient, isApiError } from "@/shared/api"
+import {
+  apiClient as defaultApiClient,
+  fetchAllHydraPages,
+  isApiError,
+} from "@/shared/api"
 import { err, ok, type Result } from "@/shared/result"
 import {
   createTooManyRequestsChatError,
@@ -16,7 +20,6 @@ import type {
   ChatMentionCatalogPort,
   FetchChatMentionResourcesParams,
 } from "../../domain/ports/chat-mention-catalog.port"
-import type { ApiHydraCollectionDto } from "../dto/chat-api.dto"
 import type {
   ApiMentionIssueDto,
   ApiMentionSprintDto,
@@ -59,10 +62,9 @@ export class HttpChatMentionCatalogAdapter implements ChatMentionCatalogPort {
     let projects: readonly ChatMentionProject[]
 
     try {
-      const projectsResponse = await this.client.get<
-        ApiHydraCollectionDto<ApiMentionProjectDto>
-      >(
-        `/core-api/projects?organizationId=${params.organizationId}&pagination=false`
+      const projectsResponse = await fetchAllHydraPages<ApiMentionProjectDto>(
+        this.client,
+        `/core-api/projects?organizationId=${params.organizationId}`
       )
       projects = ChatMentionMapper.toProjects(
         projectsResponse,
@@ -150,11 +152,13 @@ export class HttpChatMentionCatalogAdapter implements ChatMentionCatalogPort {
     readonly sprints: readonly ChatMentionSprint[]
   }> {
     const [issuesResult, sprintsResult] = await Promise.allSettled([
-      this.client.get<ApiHydraCollectionDto<ApiMentionIssueDto>>(
-        `/core-api/issues?projectId=${projectId}&pagination=false`
+      fetchAllHydraPages<ApiMentionIssueDto>(
+        this.client,
+        `/core-api/issues?projectId=${projectId}`
       ),
-      this.client.get<ApiHydraCollectionDto<ApiMentionSprintDto>>(
-        `/core-api/sprints?project=${projectId}&pagination=false`
+      fetchAllHydraPages<ApiMentionSprintDto>(
+        this.client,
+        `/core-api/sprints?project=${projectId}`
       ),
     ])
 

@@ -5,6 +5,7 @@ export interface UpdatedAccountProfile {
   readonly roles: readonly string[]
   readonly registeredAt: string
   readonly isVerified: boolean
+  readonly hasPassword?: boolean
   readonly emailChanged: boolean
   readonly imageVersion?: string | null
   readonly imageUrl?: string | null

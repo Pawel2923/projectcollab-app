@@ -94,4 +94,17 @@ describe("UserMapper", () => {
     expect(mapped.imageVersion).toBe("abcdef0123456789")
     expect(mapped.imageUrl).toBe("/core-api/users/4/image?v=abcdef0123456789")
   })
+
+  it("maps optional hasPassword boolean when present", () => {
+    const oauthOnlyDto: ApiUserDto = {
+      "@id": "/core-api/users/5",
+      "@type": "User",
+      id: 5,
+      email: "oauth@example.com",
+      roles: ["ROLE_USER"],
+      hasPassword: false,
+    }
+
+    expect(UserMapper.toDomain(oauthOnlyDto).hasPassword).toBe(false)
+  })
 })

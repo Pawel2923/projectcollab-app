@@ -6,6 +6,7 @@ import type {
 import type { ProfileImageMetadata } from "../../domain/models/account"
 import type {
   AccountGateway,
+  DeleteAccountCommand,
   UpdateProfileCommand,
   UploadProfileImageCommand,
 } from "../../domain/ports/account-gateway"
@@ -17,6 +18,9 @@ export function createUpdateProfileUseCase(gateway: AccountGateway) {
       return gateway.updateProfile({
         username: command.username.trim(),
         email: command.email.trim(),
+        ...(command.currentPassword
+          ? { currentPassword: command.currentPassword }
+          : {}),
         ...(command.locale ? { locale: command.locale } : {}),
       })
     },
@@ -56,7 +60,12 @@ export function createExportPersonalDataUseCase(gateway: AccountGateway) {
 
 export function createDeleteAccountUseCase(gateway: AccountGateway) {
   return {
-    execute() {
+    execute(command?: DeleteAccountCommand) {
+      if (command?.currentPassword) {
+        return gateway.deleteAccount({
+          currentPassword: command.currentPassword,
+        })
+      }
       return gateway.deleteAccount()
     },
   }
