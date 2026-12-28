@@ -4,7 +4,7 @@
 
 
 # Versions
-FROM dunglas/frankenphp:1.14.2-php8.6 AS frankenphp_upstream
+FROM dunglas/frankenphp:1.14.3-php8.6 AS frankenphp_upstream
 
 
 # Base FrankenPHP image
