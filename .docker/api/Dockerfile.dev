@@ -4,7 +4,7 @@
 
 
 # Versions
-FROM dunglas/frankenphp:1-php8.6 AS frankenphp_upstream
+FROM dunglas/frankenphp:1.14.2-php8.6 AS frankenphp_upstream
 
 
 # Base FrankenPHP image
@@ -12,27 +12,24 @@ FROM frankenphp_upstream AS frankenphp_base
 
 WORKDIR /app
 
-# persistent / runtime deps
+# persistent / runtime deps (dev entrypoint runs as root and drops privileges via gosu + setfacl)
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install --no-install-recommends -y \
 	acl \
-	file \
-	gettext \
-	git \
 	gosu \
 	&& rm -rf /var/lib/apt/lists/*
 
 # https://getcomposer.org/doc/03-cli.md#composer-allow-superuser
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
-
-RUN set -eux; \
+RUN --mount=from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
+	set -eux; \
 	install-php-extensions \
 	@composer \
 	gd \
 	intl \
 	mbstring \
+	pdo_pgsql \
 	zip \
 	; \
 	apt-get update && apt-get install --no-install-recommends -y \
@@ -40,14 +37,8 @@ RUN set -eux; \
 	unzip \
 	&& pie install apcu/apcu \
 	&& pie install phpredis/phpredis \
-	&& rm -rf /var/lib/apt/lists/*
-
-###> recipes ###
-###> doctrine/doctrine-bundle ###
-RUN set -eux; \
-	install-php-extensions pdo_pgsql
-###< doctrine/doctrine-bundle ###
-###< recipes ###
+	&& apt-get purge -y --auto-remove libzstd-dev unzip \
+	&& rm -rf /var/lib/apt/lists/* /root/.pie /root/.cache /tmp/pie*
 
 # Set up a non-root user
 RUN groupadd -g 1000 symfony && \
@@ -75,31 +66,14 @@ VOLUME /app/var/
 
 RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 
-# Install dev tools: zsh, vim, curl, wget, postgresql-client
-RUN apt-get update && apt-get install --no-install-recommends -y \
-	zsh \
-	vim \
-	curl \
-	wget \
-	postgresql-client \
-	&& rm -rf /var/lib/apt/lists/*
-
-# Change default shell for symfony user to zsh
-RUN chsh -s /bin/zsh symfony
-
-# Install Oh My Zsh for the root user
-RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-
-# Install Oh My Zsh for the symfony user
-USER symfony
-RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-USER root
-
-RUN set -eux; \
+RUN --mount=from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
+	set -eux; \
 	apt-get update && apt-get install --no-install-recommends -y \
 	libtool \
+	unzip \
 	&& pie install xdebug/xdebug:^3.6@alpha \
-	&& rm -rf /var/lib/apt/lists/*
+	&& apt-get purge -y --auto-remove libtool unzip \
+	&& rm -rf /var/lib/apt/lists/* /root/.pie /root/.cache /tmp/pie*
 
 COPY --link --from=frankenphp conf.d/app.dev.ini $PHP_INI_DIR/conf.d/
 

@@ -229,8 +229,9 @@ jobs:
             test -f /app/public/spa/index.html
             test -f /app/public/spa/theme-init.js
             ! grep -q "<script>" /app/public/spa/index.html
-            test ! -e /usr/local/bin/composer
-            test ! -e /usr/local/bin/pie
+            for bin in composer pie install-php-extensions git unzip gosu setfacl zsh vim wget psql; do
+              ! command -v "$bin" >/dev/null 2>&1
+            done
             test "$(id -u)" = "1000"
           '
 
