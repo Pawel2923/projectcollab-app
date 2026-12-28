@@ -124,4 +124,57 @@ describe("AccountSettingsView", () => {
     expect(html).not.toMatch(/\bRODO\b/i)
     expect(html).not.toMatch(/\bart\.\s*\d+/i)
   })
+
+  it("renders loading state for connected accounts while query is pending instead of empty state", () => {
+    const html = renderView()
+    expect(html).toContain("Loading connected accounts...")
+    expect(html).not.toContain("No external OAuth providers connected.")
+  })
+
+  it("renders error alert and retry button when connected accounts query has errored", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, retryOnMount: false } },
+    })
+    await queryClient
+      .fetchQuery({
+        queryKey: ["account", "oauth-connections"],
+        queryFn: async () => {
+          throw new Error("Server error")
+        },
+      })
+      .catch(() => {})
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <UserContext.Provider value={userContextValue}>
+            <AccountSettingsView />
+          </UserContext.Provider>
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain("Could not load connected accounts")
+    expect(html).toContain("Retry")
+    expect(html).not.toContain("No external OAuth providers connected.")
+  })
+
+  it("renders empty state when connected accounts query resolved with zero providers", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    queryClient.setQueryData(["account", "oauth-connections"], [])
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <UserContext.Provider value={userContextValue}>
+            <AccountSettingsView />
+          </UserContext.Provider>
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+
+    expect(html).toContain("No external OAuth providers connected.")
+  })
 })

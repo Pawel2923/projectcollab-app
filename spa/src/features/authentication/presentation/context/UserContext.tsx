@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { User } from "../../domain/models/user"
 import { getCurrentUserUseCase } from "../../application/use-cases/get-current-user.use-case"
 import {
@@ -40,12 +40,15 @@ export function UserProvider({
 }) {
   const [userState, setUserState] = React.useState<User | null>(initial)
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
+  const queryClient = useQueryClient()
 
   React.useEffect(() => {
     return authGateway.onAuthFailure(() => {
       setUserState(null)
+      void queryClient.cancelQueries({ queryKey: authKeys.currentUser() })
+      queryClient.setQueryData(authKeys.currentUser(), null)
     })
-  }, [])
+  }, [queryClient])
 
   const { data: fetchedUser, isLoading } = useQuery({
     queryKey: authKeys.currentUser(),

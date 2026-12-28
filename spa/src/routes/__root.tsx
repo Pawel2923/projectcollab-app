@@ -12,7 +12,7 @@ import { ThemeProvider } from "@/shared/theme"
 import { UserProvider } from "@/features/authentication"
 import { I18nProvider, useLocale } from "@/shared/i18n"
 import { resolveRouteTitle } from "@/shared/routing/resolve-route-title"
-import { TooltipProvider } from "@/shared/ui"
+import { NotFoundView, RouteErrorView, TooltipProvider } from "@/shared/ui"
 
 interface MyRouterContext {
   queryClient: QueryClient
@@ -20,6 +20,8 @@ interface MyRouterContext {
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   component: RootComponent,
+  errorComponent: RouteErrorView,
+  notFoundComponent: NotFoundView,
 })
 
 function RouteTitleSynchronizer() {

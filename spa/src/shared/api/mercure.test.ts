@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import {
   buildMercureUrl,
+  computeMercureRetryDelayMs,
   subscribeToMercure,
   type MercureEventSourceLike,
 } from "./mercure"
@@ -8,6 +9,7 @@ import {
 class MockEventSource implements MercureEventSourceLike {
   public readonly url: string
   public readonly withCredentials: boolean
+  public onopen: ((event: Event) => void) | null = null
   public onmessage: ((event: MessageEvent<string>) => void) | null = null
   public onerror: ((event: Event) => void) | null = null
   public close = vi.fn()
@@ -15,6 +17,10 @@ class MockEventSource implements MercureEventSourceLike {
   constructor(url: string, init?: { withCredentials?: boolean }) {
     this.url = url
     this.withCredentials = Boolean(init?.withCredentials)
+  }
+
+  public emitOpen(): void {
+    this.onopen?.(new Event("open"))
   }
 
   public emitMessage(data: string): void {
@@ -219,6 +225,134 @@ describe("subscribeToMercure", () => {
       await vi.runAllTimersAsync()
 
       expect(instances).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("computes exponential backoff with jitter capped at maxRetryDelayMs", () => {
+    const midRandom = () => 0.5
+    expect(computeMercureRetryDelayMs(1, 1000, 30_000, midRandom)).toBe(1000)
+    expect(computeMercureRetryDelayMs(2, 1000, 30_000, midRandom)).toBe(2000)
+    expect(computeMercureRetryDelayMs(3, 1000, 30_000, midRandom)).toBe(4000)
+    expect(computeMercureRetryDelayMs(4, 1000, 30_000, midRandom)).toBe(8000)
+    expect(computeMercureRetryDelayMs(5, 1000, 30_000, midRandom)).toBe(16_000)
+    expect(computeMercureRetryDelayMs(6, 1000, 30_000, midRandom)).toBe(30_000)
+
+    const low = computeMercureRetryDelayMs(3, 1000, 30_000, () => 0)
+    const high = computeMercureRetryDelayMs(3, 1000, 30_000, () => 1)
+    expect(low).toBeLessThan(4000)
+    expect(high).toBeGreaterThan(4000)
+    expect(high).toBeLessThanOrEqual(30_000)
+  })
+
+  it("resets retry count on open and on message", async () => {
+    vi.useFakeTimers()
+    try {
+      const instances: MockEventSource[] = []
+      const refreshTokens = vi.fn().mockResolvedValue(true)
+      const onError = vi.fn()
+
+      const unsubscribe = subscribeToMercure({
+        topics: ["/users/1/organizations"],
+        baseUrl: "https://localhost/.well-known/mercure",
+        maxRetries: 1,
+        retryDelayMs: 50,
+        randomFn: () => 0.5,
+        refreshTokens,
+        onMessage: vi.fn(),
+        onError,
+        eventSourceFactory: (url, init) => {
+          const instance = new MockEventSource(url, init)
+          instances.push(instance)
+          return instance
+        },
+      })
+
+      // First failure uses the 1 retry allowed
+      instances[0]?.emitError()
+      await vi.runAllTimersAsync()
+      expect(instances).toHaveLength(2)
+
+      // Connection opens -> resets retry count to 0
+      instances[1]?.emitOpen()
+
+      // Another failure gets a fresh retry instead of exhausting immediately
+      instances[1]?.emitError()
+      await vi.runAllTimersAsync()
+      expect(instances).toHaveLength(3)
+
+      // Receiving a message also resets retry count to 0
+      instances[2]?.emitMessage(JSON.stringify({ ok: true }))
+      instances[2]?.emitError()
+      await vi.runAllTimersAsync()
+      expect(instances).toHaveLength(4)
+      expect(onError).not.toHaveBeenCalled()
+
+      unsubscribe()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("resumes connection automatically when browser online event fires", async () => {
+    vi.useFakeTimers()
+    try {
+      const instances: MockEventSource[] = []
+      const listeners = new Map<string, Set<EventListener>>()
+      const windowTarget = {
+        addEventListener: vi.fn((type: string, listener: EventListener) => {
+          const set = listeners.get(type) ?? new Set()
+          set.add(listener)
+          listeners.set(type, set)
+        }),
+        removeEventListener: vi.fn((type: string, listener: EventListener) => {
+          listeners.get(type)?.delete(listener)
+        }),
+      }
+      const refreshTokens = vi
+        .fn()
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true)
+      const onError = vi.fn()
+
+      const unsubscribe = subscribeToMercure({
+        topics: ["/users/1/organizations"],
+        baseUrl: "https://localhost/.well-known/mercure",
+        maxRetries: 1,
+        retryDelayMs: 50,
+        randomFn: () => 0.5,
+        refreshTokens,
+        onMessage: vi.fn(),
+        onError,
+        windowTarget,
+        eventSourceFactory: (url, init) => {
+          const instance = new MockEventSource(url, init)
+          instances.push(instance)
+          return instance
+        },
+      })
+
+      // Drop while offline -> refresh fails -> connection stays closed
+      instances[0]?.emitError()
+      await vi.runAllTimersAsync()
+      expect(instances).toHaveLength(1)
+      expect(onError).toHaveBeenCalledTimes(1)
+
+      // Browser comes back online -> refreshes and reconnects
+      for (const listener of listeners.get("online") ?? []) {
+        listener(new Event("online"))
+      }
+      await vi.runAllTimersAsync()
+
+      expect(refreshTokens).toHaveBeenCalledTimes(2)
+      expect(instances).toHaveLength(2)
+
+      unsubscribe()
+      expect(windowTarget.removeEventListener).toHaveBeenCalledWith(
+        "online",
+        expect.any(Function)
+      )
     } finally {
       vi.useRealTimers()
     }

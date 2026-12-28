@@ -26,9 +26,11 @@ export {
 } from "./fetch-all-pages"
 export {
   buildMercureUrl,
+  computeMercureRetryDelayMs,
   subscribeToMercure,
   type MercureEventSourceFactory,
   type MercureEventSourceLike,
+  type MercureOnlineEventTarget,
   type SubscribeToMercureOptions,
 } from "./mercure"
 export {
@@ -48,7 +50,7 @@ export {
   useMercureSubscription,
   type UseMercureSubscriptionOptions,
 } from "./use-mercure-subscription"
-export { queryClient } from "./query-client"
+export { queryClient, shouldRetryQuery } from "./query-client"
 export {
   SYMFONY_VIOLATION_CODES,
   SYMFONY_VIOLATION_MESSAGE_MAP,

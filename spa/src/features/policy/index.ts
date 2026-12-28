@@ -1,3 +1,7 @@
+export {
+  DEFAULT_POLICY_REFERER,
+  sanitizePolicyReferer,
+} from "./domain/services/policy-navigation"
 export { PolicyHubView } from "./presentation/components/PolicyHubView"
 export {
   PrivacyPolicyView,

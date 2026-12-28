@@ -157,4 +157,39 @@ describe("HttpAccountGateway profile image methods", () => {
     expect(deleteMock).toHaveBeenCalledWith("/users/me")
     expect(result).toEqual({ ok: true, value: undefined })
   })
+
+  it("maps 5xx API failures to a safe server domain error without leaking internal details", async () => {
+    const gateway = new HttpAccountGateway({
+      apiClient: {
+        get: vi.fn().mockRejectedValue(
+          createApiError(503, {
+            detail: "SQLSTATE[08006] connection refused",
+          })
+        ),
+      } as never,
+    })
+
+    const result = await gateway.listOAuthConnections()
+    expect(result).toEqual({
+      ok: false,
+      error: { kind: "server", message: "" },
+    })
+  })
+
+  it("maps network TypeError failures to a network domain error", async () => {
+    const gateway = new HttpAccountGateway({
+      apiClient: {
+        patch: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+      } as never,
+    })
+
+    const result = await gateway.updateProfile({
+      username: "alice",
+      email: "alice@example.com",
+    })
+    expect(result).toEqual({
+      ok: false,
+      error: { kind: "network", message: "" },
+    })
+  })
 })

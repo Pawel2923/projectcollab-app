@@ -15,16 +15,31 @@ describe("getPostLoginRedirect", () => {
     expect(getPostLoginRedirect("/")).toBe("/organizations")
   })
 
-  it("defaults to /organizations for auth-related paths", () => {
+  it("defaults to /organizations for auth-related paths including query, hash, trailing slash, and case variants", () => {
     expect(getPostLoginRedirect("/signin")).toBe("/organizations")
+    expect(getPostLoginRedirect("/signin?redirect=/organizations")).toBe(
+      "/organizations"
+    )
+    expect(getPostLoginRedirect("/signin#section")).toBe("/organizations")
+    expect(getPostLoginRedirect("/signin/")).toBe("/organizations")
+    expect(getPostLoginRedirect("/SIGNIN")).toBe("/organizations")
     expect(getPostLoginRedirect("/signup")).toBe("/organizations")
     expect(getPostLoginRedirect("/logout")).toBe("/organizations")
     expect(getPostLoginRedirect("/verify-email")).toBe("/organizations")
+    expect(getPostLoginRedirect("/verify-email/verify?token=abc")).toBe(
+      "/organizations"
+    )
     expect(getPostLoginRedirect("/reset-password")).toBe("/organizations")
+    expect(getPostLoginRedirect("/reset-password/form?token=abc")).toBe(
+      "/organizations"
+    )
+    expect(getPostLoginRedirect("/?foo=bar")).toBe("/organizations")
   })
 
-  it("rejects protocol-relative and external URLs", () => {
+  it("rejects protocol-relative, backslash-prefixed, control-char, and external URLs", () => {
     expect(getPostLoginRedirect("//evil.com")).toBe("/organizations")
+    expect(getPostLoginRedirect("/\\evil.com")).toBe("/organizations")
+    expect(getPostLoginRedirect("/organizations\r\nfoo")).toBe("/organizations")
     expect(getPostLoginRedirect("https://evil.com")).toBe("/organizations")
     expect(getPostLoginRedirect("javascript:alert(1)")).toBe("/organizations")
   })
