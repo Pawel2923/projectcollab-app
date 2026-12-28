@@ -7,14 +7,13 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\ProjectMember;
 use App\Entity\User;
 use App\Security\AssociationChecker\OrganizationAssociationChecker;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -22,19 +21,19 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
-        private ProcessorInterface             $persistProcessor,
-        private Security                       $security,
+        private ProcessorInterface $persistProcessor,
+        private Security $security,
         private OrganizationAssociationChecker $organizationAssociationChecker,
-        private EntityManagerInterface         $entityManager,
-        private LoggerInterface                $logger,
-        private HubInterface                   $hub,
-        private SerializerInterface            $serializer,
-    )
-    {
+        private EntityManagerInterface $entityManager,
+        private LoggerInterface $logger,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer,
+    ) {
     }
 
     /**
      * @param ProjectMember $data
+     *
      * @throws ExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): ProjectMember
@@ -53,8 +52,8 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Project member has no associated project');
         }
 
-        // Check if current user has permission to edit project members
-        if (!$this->security->isGranted('PROJECT_EDIT', $project)) {
+        // Check if current user has permission to administer project members
+        if (!$this->security->isGranted('PROJECT_ADMIN', $project)) {
             $this->logger->warning('ProjectMemberUpdateProcessor: User does not have permission to edit project members', [
                 'userId' => $currentUser->getId(),
                 'projectId' => $project->getId(),
@@ -62,29 +61,39 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You do not have permission to update project members');
         }
 
-        // Get the original role to check if it's being changed from CREATOR
+        // Prevent users from changing their own project role
+        if ($data->getMember()?->getId() === $currentUser->getId()) {
+            $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to change their own project role', [
+                'userId' => $currentUser->getId(),
+                'projectId' => $project->getId(),
+            ]);
+            throw new AccessDeniedHttpException('You cannot change your own project role');
+        }
+
+        $newRole = $data->getRole();
+
+        // Get the original role to enforce CREATOR immutability and PRODUCT_OWNER rules
         $unitOfWork = $this->entityManager->getUnitOfWork();
         $originalData = $unitOfWork->getOriginalEntityData($data);
+        $originalRole = $originalData['role'] ?? null;
 
-        if ($originalData && isset($originalData['role'])) {
-            $originalRole = $originalData['role'];
-            $newRole = $data->getRole();
+        if ($originalRole?->getValue() === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role is read-only and cannot be changed');
+        }
 
-            // If changing from CREATOR or PRODUCT_OWNER role, verify user is Organization ADMIN
-            if (in_array($originalRole->getValue(), ['CREATOR', 'PRODUCT_OWNER'], true) && !in_array($newRole?->getValue(), ['CREATOR', 'PRODUCT_OWNER'], true)) {
-                $organization = $project->getOrganization();
-                if ($organization) {
-                    $orgRole = $this->organizationAssociationChecker->getRoleFromEntity($currentUser->getId(), $organization);
+        if ($newRole?->getValue() === 'CREATOR') {
+            throw new AccessDeniedHttpException('The CREATOR role cannot be assigned manually');
+        }
 
-                    if ($orgRole?->getValue() !== 'ADMIN' && $orgRole?->getValue() !== 'CREATOR') {
-                        $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade CREATOR without org admin permissions', [
-                            'userId' => $currentUser->getId(),
-                            'projectId' => $project->getId(),
-                            'organizationId' => $organization->getId(),
-                        ]);
-                        throw new AccessDeniedHttpException('Only organization administrators can change CREATOR role');
-                    }
-                }
+        if ($originalRole?->getValue() === 'PRODUCT_OWNER' && $newRole?->getValue() !== 'PRODUCT_OWNER') {
+            $organization = $project->getOrganization();
+            if ($organization && !$this->security->isGranted('ORGANIZATION_ADMIN', $organization)) {
+                $this->logger->warning('ProjectMemberUpdateProcessor: User attempted to downgrade PRODUCT_OWNER without org admin permissions', [
+                    'userId' => $currentUser->getId(),
+                    'projectId' => $project->getId(),
+                    'organizationId' => $organization->getId(),
+                ]);
+                throw new AccessDeniedHttpException('Only organization administrators can change PRODUCT_OWNER role');
             }
         }
 
@@ -109,20 +118,18 @@ readonly class ProjectMemberUpdateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(ProjectMember $member): void
     {
-        if (!$member->getProject()) {
+        $project = $member->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
             return;
         }
 
-        $projectId = $member->getProject()->getId();
-        $topic = "/project_members?projectId=$projectId";
-        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['project_member:read']]);
+        $json = $this->serializer->serialize($member, 'jsonld', ['groups' => ['projectMember:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToProjectMembers(
+            $project,
+            sprintf('/projects/%d/members', $projectId),
             $json,
-            false
         );
-
-        $this->hub->publish($update);
     }
 }

@@ -12,7 +12,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 readonly class CurrentUserProvider implements ProviderInterface
 {
     public function __construct(
-        private Security        $security,
+        private Security $security,
         private LoggerInterface $logger,
     ) {
     }
@@ -21,8 +21,8 @@ readonly class CurrentUserProvider implements ProviderInterface
     {
         $user = $this->security->getUser();
 
-        if (!($user instanceof User)) {
-            $this->logger->warning("GetCurrentUser: User not authenticated");
+        if (!$user instanceof User) {
+            $this->logger->warning('GetCurrentUser: User not authenticated');
             throw new UserNotAuthenticatedException();
         }
 

@@ -7,21 +7,19 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Organization;
 use App\Exception\IncorrectProcessorDataException;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\SoftDelete\OrganizationSoftDeleteService;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class OrganizationUpdateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private PersistProcessor              $processor,
+        private PersistProcessor $processor,
         private OrganizationSoftDeleteService $softDeleteService,
-        private HubInterface                  $hub,
-        private SerializerInterface           $serializer
-    )
-    {
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
@@ -37,9 +35,12 @@ readonly class OrganizationUpdateProcessor implements ProcessorInterface
             $this->softDeleteService->softDelete($data);
         }
 
-        $this->publishMercureUpdate($data);
+        /** @var Organization $result */
+        $result = $this->processor->process($data, $operation, $uriVariables, $context);
 
-        return $this->processor->process($data, $operation, $uriVariables, $context);
+        $this->publishMercureUpdate($result);
+
+        return $result;
     }
 
     /**
@@ -47,15 +48,8 @@ readonly class OrganizationUpdateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Organization $organization): void
     {
-        $topic = '/organizations';
         $json = $this->serializer->serialize($organization, 'jsonld', ['groups' => ['organization:read']]);
 
-        $update = new Update(
-            $topic,
-            $json,
-            false
-        );
-
-        $this->hub->publish($update);
+        $this->mercurePublisher->publishToOrganizationMembers($organization, '/organizations', $json);
     }
 }

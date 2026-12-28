@@ -1,50 +1,74 @@
-name: Build and Push Production Compose
+name: Build and Push Production Image
 
 on:
   push:
     branches: ["main"]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy-stack:
+  build-and-push:
+    name: Build & Push Production FrankenPHP + SPA Image
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - name: Log in to Docker Hub
-      uses: docker/login-action@v4
-      with:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-    - name: Recreate .env.prod.local file
-      run: |
-        echo "${{ secrets.PROD_ENV_FILE }}" > .env.prod.local
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-    - name: Build production images
-      env:
-        IMAGES_TAG: ${{ github.sha }}
+      - name: Resolve image tags
+        id: meta
+        env:
+          IMAGE_PREFIX: ${{ vars.IMAGES_PREFIX || secrets.DOCKERHUB_USERNAME }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          PREFIX="$(printf '%s' "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]' | sed 's:/*$::')"
+          if [ -z "$PREFIX" ]; then
+            echo "::error::Neither vars.IMAGES_PREFIX nor secrets.DOCKERHUB_USERNAME is set."
+            exit 1
+          fi
 
-      run:
-        docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod.local build --no-cache
+          IMAGE="${PREFIX}/projectcollab-api"
+          {
+            echo "tags<<EOF"
+            echo "${IMAGE}:${COMMIT_SHA}"
+            if [ "$REF_TYPE" = "tag" ]; then
+              echo "${IMAGE}:${REF_NAME}"
+            fi
+            if [ "$REF_NAME" = "main" ]; then
+              echo "${IMAGE}:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
-    - name: Tag images as latest
-      env:
-        IMAGE_TAG: ${{ github.sha }}
-      run: |
-        PREFIX=$(grep '^IMAGES_PREFIX=' .env.prod.local | cut -d'=' -f2)
-        PREFIX="${PREFIX%/}"
-
-        docker tag "$PREFIX/projectcollab-frontend:${{ github.sha }}" "$PREFIX/projectcollab-frontend:latest"
-        docker tag "$PREFIX/projectcollab-api:${{ github.sha }}" "$PREFIX/projectcollab-api:latest"
-
-    - name: Push images to Docker Hub
-      env:
-        IMAGES_TAG: ${{ github.sha }}
-      run: |
-        docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod.local push
-        IMAGES_TAG=latest docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod.local push
+      - name: Build and push production image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./api
+          file: ./.docker/api/Dockerfile.prod
+          target: frankenphp_prod
+          build-contexts: |
+            frankenphp=./.docker/frankenphp
+            spa=./spa
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=prod-image
+          cache-to: type=gha,mode=max,scope=prod-image

@@ -3,6 +3,8 @@
 namespace App\Security\Voter;
 
 use App\Entity\Comment;
+use App\Entity\OrganizationMember;
+use App\Entity\Project;
 use App\Entity\User;
 use App\Security\AssociationChecker\ProjectAssociationChecker;
 use App\Security\RoleHierarchy;
@@ -21,11 +23,10 @@ final class CommentVoter extends Voter
 
     public function __construct(
         private readonly ProjectAssociationChecker $projectAssociationChecker,
-        private readonly RoleHierarchy             $roleHierarchy,
-        private readonly LoggerInterface           $logger,
-        private readonly Security                  $security
-    )
-    {
+        private readonly RoleHierarchy $roleHierarchy,
+        private readonly LoggerInterface $logger,
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -50,6 +51,7 @@ final class CommentVoter extends Voter
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('CommentVoter: Granted access via ROLE_ADMIN');
+
             return true;
         }
 
@@ -59,6 +61,7 @@ final class CommentVoter extends Voter
             $this->logger->warning('CommentVoter: Comment has no associated issue', [
                 'commentId' => $comment->getId(),
             ]);
+
             return false;
         }
 
@@ -68,7 +71,28 @@ final class CommentVoter extends Voter
             $this->logger->warning('CommentVoter: Issue has no associated project', [
                 'issueId' => $issue->getId(),
             ]);
+
             return false;
+        }
+
+        if ($this->isBlockedInOrganization($user, $project)) {
+            $this->logger->info('CommentVoter: Denied access because user is blocked in organization', [
+                'userId' => $user->getId(),
+                'projectId' => $project->getId(),
+                'attribute' => $attribute,
+            ]);
+
+            return false;
+        }
+
+        if ($this->isOrganizationAdmin($user, $project)) {
+            $this->logger->info('CommentVoter: Granted access via organization ADMIN/CREATOR role', [
+                'userId' => $user->getId(),
+                'projectId' => $project->getId(),
+                'attribute' => $attribute,
+            ]);
+
+            return true;
         }
 
         // Check if user is a member of the project
@@ -78,6 +102,7 @@ final class CommentVoter extends Voter
                 'projectId' => $project->getId(),
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -90,6 +115,7 @@ final class CommentVoter extends Voter
                 'userId' => $user->getId(),
                 'projectId' => $project->getId(),
             ]);
+
             return false;
         }
 
@@ -107,6 +133,40 @@ final class CommentVoter extends Voter
             self::CREATE => $this->canCreate($userRole),
             default => false,
         };
+    }
+
+    private function isBlockedInOrganization(User $user, Project $project): bool
+    {
+        $organization = $project->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        return $organizationMember instanceof OrganizationMember && $organizationMember->isBlocked();
+    }
+
+    private function isOrganizationAdmin(User $user, Project $project): bool
+    {
+        $organization = $project->getOrganization();
+        if ($organization === null) {
+            return false;
+        }
+
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {
+            return false;
+        }
+
+        $orgRole = $organizationMember->getRole()?->getValue();
+
+        return $orgRole !== null && $this->roleHierarchy->hasPermission($orgRole, 'ADMIN');
     }
 
     private function canView(string $userRole): bool

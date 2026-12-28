@@ -16,17 +16,16 @@ readonly class OrganizationCollectionProvider implements ProviderInterface
 {
     public function __construct(
         private CollectionProvider $collectionProvider,
-        private Security           $security,
-        private RoleCacheService   $roleCacheService,
-        private RoleHierarchy      $roleHierarchy
-    )
-    {
+        private Security $security,
+        private RoleCacheService $roleCacheService,
+        private RoleHierarchy $roleHierarchy
+    ) {
     }
 
     /**
      * @throws InvalidArgumentException
      */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array|null|object
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array|object|null
     {
         /** @var User|null $user */
         $user = $this->security->getUser();
@@ -37,19 +36,14 @@ readonly class OrganizationCollectionProvider implements ProviderInterface
 
         $minRole = $context['filters']['minRole'] ?? null;
 
-        if ($minRole === null) {
+        if ($minRole === null || $this->security->isGranted('ROLE_ADMIN')) {
             return $this->collectionProvider->provide($operation, $uriVariables, $context);
         }
 
         // Validate minRole if provided
         $validRoles = $this->roleHierarchy->getAvailableRoles('organization');
         if (!in_array($minRole, $validRoles, true)) {
-            throw new BadRequestHttpException(
-                sprintf(
-                    'Invalid minRole value. Must be one of: %s',
-                    implode(', ', $validRoles)
-                )
-            );
+            throw new BadRequestHttpException(sprintf('Invalid minRole value. Must be one of: %s', implode(', ', $validRoles)));
         }
 
         // Get cached memberships for the user to filter by role

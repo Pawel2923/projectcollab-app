@@ -13,35 +13,34 @@ use App\Exception\IncorrectProcessorDataException;
 use App\Repository\ChatMemberRepository;
 use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationMemberRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ChatMemberInviteProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                     $security,
-        private EntityManagerInterface       $entityManager,
-        private ChatMemberRepository         $chatMemberRepository,
-        private ChatRoleRepository           $chatRoleRepository,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
+        private ChatMemberRepository $chatMemberRepository,
+        private ChatRoleRepository $chatRoleRepository,
         private OrganizationMemberRepository $organizationMemberRepository,
-        private PersistProcessor             $processor,
-        private RoleCacheService             $roleCacheService,
-        private HubInterface                 $hub,
-        private SerializerInterface          $serializer
-    )
-    {
+        private PersistProcessor $processor,
+        private RoleCacheService $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param ChatMember|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      * @throws InvalidArgumentException
@@ -62,12 +61,16 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Chat is required.');
         }
 
+        if ($chat->getType() !== Chat::TYPE_GROUP) {
+            throw new BadRequestHttpException('Members can only be invited to group chats.');
+        }
+
         $invitedUser = $data->getMember();
         if (!$invitedUser) {
             throw new BadRequestHttpException('Member is required.');
         }
 
-        // Check if current user is a member of the chat with appropriate role
+        // Check if current user is a participant of the group chat
         $currentUserChatMembers = $this->chatMemberRepository->findBy([
             'chat' => $chat,
             'member' => $user,
@@ -79,9 +82,9 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
         }
 
         $currentUserRole = $currentUserChatMember->getRole();
-        $allowedRoles = ['CREATOR', 'ADMIN', 'MODERATOR'];
+        $allowedRoles = ['CREATOR', 'ADMIN', 'MODERATOR', 'MEMBER'];
 
-        if (!$currentUserRole || !in_array($currentUserRole->getValue(), $allowedRoles)) {
+        if (!$currentUserRole || !in_array($currentUserRole->getValue(), $allowedRoles, true)) {
             throw new AccessDeniedHttpException('You do not have permission to invite members to this chat.');
         }
 
@@ -96,15 +99,15 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
             throw new BadRequestHttpException('User is already a member of this chat.');
         }
 
-        // Check if invited user is a member of the organization
+        // Check if invited user is an active member of the organization
         $organization = $chat->getOrganization();
         $isOrgMembers = $this->organizationMemberRepository->findBy([
             'organization' => $organization,
-            'member' => $invitedUser
+            'member' => $invitedUser,
         ], null, 1);
         $isOrgMember = $isOrgMembers[0] ?? null;
 
-        if (!$isOrgMember) {
+        if (!$isOrgMember || $isOrgMember->isBlocked()) {
             throw new BadRequestHttpException('User is not a member of this organization.');
         }
 
@@ -116,13 +119,17 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
         }
 
         $data->setRole($memberRole);
+        $chat->addChatMember($data);
         $result = $this->processor->process($data, $operation, $uriVariables, $context);
-        $this->createSystemMessage($chat, $currentUserChatMember, $invitedUser);
+        $systemMessage = $this->createSystemMessage($chat, $currentUserChatMember, $invitedUser);
 
         // Invalidate memberships cache for the invited user to reflect new chat membership
-        $this->roleCacheService->invalidateAllUserMemberships($invitedUser->getId());
+        if ($invitedUser->getId() !== null) {
+            $this->roleCacheService->invalidateAllUserMemberships($invitedUser->getId());
+        }
 
-        $this->publishMercureUpdate($chat, $invitedUser);
+        $this->publishMessageUpdate($systemMessage);
+        $this->publishChatUpdates($chat, $invitedUser);
 
         return $result;
     }
@@ -130,31 +137,59 @@ readonly class ChatMemberInviteProcessor implements ProcessorInterface
     /**
      * @throws ExceptionInterface
      */
-    private function publishMercureUpdate(Chat $chat, User $invitedUser): void
+    private function publishChatUpdates(Chat $chat, User $invitedUser): void
     {
-        $topic = sprintf('/users/%d/chats', $invitedUser->getId());
         $json = $this->serializer->serialize($chat, 'jsonld', ['groups' => ['chat:read']]);
+        $extraUserIds = $invitedUser->getId() !== null ? [$invitedUser->getId()] : [];
 
-        $update = new Update(
-            $topic,
-            $json,
-            true
-        );
+        foreach ($chat->getChatMembers() as $chatMember) {
+            $memberId = $chatMember->getMember()?->getId();
+            if ($memberId !== null) {
+                $extraUserIds[] = $memberId;
+            }
+        }
 
-        $this->hub->publish($update);
+        $this->mercurePublisher->publishToChatMembers($chat, '/chats', $json, $extraUserIds);
     }
 
-    private function createSystemMessage(Chat $chat, ChatMember $inviter, User $invitedUser): void
+    /**
+     * @throws ExceptionInterface
+     */
+    private function publishMessageUpdate(Message $message): void
     {
-        $username = $invitedUser->getUsername() ?? $invitedUser->getEmail();
-        $messageContent = "@$username dołączył(a) do czatu";
+        $chat = $message->getChat();
+        $chatId = $chat?->getId();
+        if ($chat === null || $chatId === null) {
+            return;
+        }
+
+        $json = $this->serializer->serialize($message, 'jsonld', ['groups' => ['message:read']]);
+        $this->mercurePublisher->publishToChatMembers(
+            $chat,
+            sprintf('/chats/%d', $chatId),
+            $json,
+        );
+    }
+
+    private function createSystemMessage(Chat $chat, ChatMember $inviter, User $invitedUser): Message
+    {
+        $displayName = $invitedUser->getUsername() ?? $invitedUser->getEmail();
+        $messageContent = "@$displayName joined the chat";
 
         $systemMessage = new Message();
         $systemMessage->setChat($chat);
         $systemMessage->setSender($inviter);
         $systemMessage->setContent($messageContent);
+        $systemMessage->setSystemType(Message::SYSTEM_MEMBER_JOINED);
+        $systemMessage->setSystemPayload([
+            'userId' => $invitedUser->getId(),
+            'username' => $invitedUser->getUsername(),
+            'email' => $invitedUser->getEmail(),
+        ]);
 
         $this->entityManager->persist($systemMessage);
         $this->entityManager->flush();
+
+        return $systemMessage;
     }
 }

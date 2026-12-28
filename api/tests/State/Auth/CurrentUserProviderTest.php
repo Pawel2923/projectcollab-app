@@ -15,9 +15,9 @@ class CurrentUserProviderTest extends TestCase
     public function testProvideReturnsUserWhenAuthenticated(): void
     {
         $user = new User();
-        $securityMock = $this->createMock(Security::class);
+        $securityMock = $this->createStub(Security::class);
         $securityMock->method('getUser')->willReturn($user);
-        $loggerMock = $this->createMock(LoggerInterface::class);
+        $loggerMock = $this->createStub(LoggerInterface::class);
 
         $provider = new CurrentUserProvider($securityMock, $loggerMock);
         $result = $provider->provide(new Get());
@@ -27,7 +27,7 @@ class CurrentUserProviderTest extends TestCase
 
     public function testProvideThrowsExceptionWhenNotAuthenticated(): void
     {
-        $securityMock = $this->createMock(Security::class);
+        $securityMock = $this->createStub(Security::class);
         $securityMock->method('getUser')->willReturn(null);
         $loggerMock = $this->createMock(LoggerInterface::class);
         $loggerMock->expects($this->once())->method('warning');

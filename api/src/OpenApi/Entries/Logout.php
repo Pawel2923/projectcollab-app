@@ -30,17 +30,17 @@ class Logout extends DocsEntry
                                             'properties' => [
                                                 'refresh_token' => [
                                                     'type' => 'string',
-                                                    'description' => 'Refresh token to invalidate'
-                                                ]
-                                            ]
-                                        ]
-                                    ]
+                                                    'description' => 'Refresh token to invalidate',
+                                                ],
+                                            ],
+                                        ],
+                                    ],
                                 ])
                             )
                         )
                         ->withResponses([
                             Response::HTTP_NO_CONTENT => [
-                                'description' => 'Logout successful'
+                                'description' => 'Logout successful',
                             ],
                             Response::HTTP_BAD_REQUEST => [
                                 'description' => 'Invalid request or missing refresh token',
@@ -51,13 +51,13 @@ class Logout extends DocsEntry
                                             'properties' => [
                                                 'error' => [
                                                     'type' => 'string',
-                                                    'example' => 'MISSING_REFRESH_TOKEN'
-                                                ]
-                                            ]
-                                        ]
-                                    ]
-                                ]
-                            ]
+                                                    'example' => 'MISSING_REFRESH_TOKEN',
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
                         ])
                 )
             );

@@ -24,11 +24,10 @@ final class ProjectVoter extends Voter
 
     public function __construct(
         private readonly OrganizationAssociationChecker $associationChecker,
-        private readonly RoleHierarchy                  $roleHierarchy,
-        private readonly LoggerInterface                $logger,
-        private readonly Security                       $security
-    )
-    {
+        private readonly RoleHierarchy $roleHierarchy,
+        private readonly LoggerInterface $logger,
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -38,6 +37,7 @@ final class ProjectVoter extends Voter
                 'attribute' => $attribute,
                 'organizationId' => $subject->getId(),
             ]);
+
             return true;
         }
 
@@ -62,6 +62,7 @@ final class ProjectVoter extends Voter
             $this->logger->warning('ProjectVoter: No authenticated user found', [
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
@@ -73,12 +74,13 @@ final class ProjectVoter extends Voter
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('ProjectVoter: Granted access via ROLE_ADMIN');
+
             return true;
         }
 
         $result = match ($attribute) {
             self::EDIT, self::VIEW, self::ADMIN => $this->isMemberPermitted($subject, $user, $attribute),
-            self::CREATE => $this->associationChecker->belongsTo($user, $subject),
+            self::CREATE => $this->canCreateProject($subject, $user),
             default => false,
         };
 
@@ -92,7 +94,7 @@ final class ProjectVoter extends Voter
     }
 
     /**
-     * Check if user is a member of the project with a non-blocked status
+     * Check if user is a member of the project with a non-blocked status.
      */
     private function isMemberPermitted(Project $subject, User $user, string $attribute): bool
     {
@@ -102,34 +104,46 @@ final class ProjectVoter extends Voter
             'attribute' => $attribute,
         ]);
 
-        $organizationMember = $subject->getOrganization()->getOrganizationMembers()
-            ->filter(fn(OrganizationMember $member) => $member->getMember()->getId() === $user->getId())
+        $organization = $subject->getOrganization();
+        $organizationMember = $organization?->getOrganizationMembers()
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
             ->first();
 
-        if ($organizationMember instanceof OrganizationMember && !$organizationMember->isBlocked()) {
+        if ($organizationMember instanceof OrganizationMember) {
+            if ($organizationMember->isBlocked()) {
+                $this->logger->info('ProjectVoter: Denied access because user is blocked in organization', [
+                    'userId' => $user->getId(),
+                    'organizationId' => $organization->getId(),
+                    'projectId' => $subject->getId(),
+                ]);
+
+                return false;
+            }
+
             $orgRole = $organizationMember->getRole()?->getValue();
             $this->logger->debug('ProjectVoter: Found organization membership', [
-                'organizationId' => $subject->getOrganization()->getId(),
+                'organizationId' => $organization->getId(),
                 'orgRole' => $orgRole,
                 'isBlocked' => $organizationMember->isBlocked(),
             ]);
 
-            if ($this->roleHierarchy->hasPermission($orgRole, 'ADMIN')) {
+            if ($orgRole !== null && $this->roleHierarchy->hasPermission($orgRole, 'ADMIN')) {
                 $this->logger->info('ProjectVoter: Granted access via organization ADMIN/CREATOR role', [
                     'userId' => $user->getId(),
                     'projectId' => $subject->getId(),
                 ]);
+
                 return true;
             }
         } else {
-            $this->logger->debug('ProjectVoter: User is not an organization member or is blocked', [
+            $this->logger->debug('ProjectVoter: User is not an organization member', [
                 'userId' => $user->getId(),
-                'organizationId' => $subject->getOrganization()->getId(),
+                'organizationId' => $organization?->getId(),
             ]);
         }
 
         $member = $subject->getProjectMembers()
-            ->filter(fn(ProjectMember $member) => $member->getMember()->getId() === $user->getId())
+            ->filter(fn (ProjectMember $member) => $member->getMember()->getId() === $user->getId())
             ->first();
 
         if (!$member instanceof ProjectMember || $member->isBlocked()) {
@@ -139,6 +153,7 @@ final class ProjectVoter extends Voter
                 'isMember' => $member instanceof ProjectMember,
                 'isBlocked' => $member instanceof ProjectMember ? $member->isBlocked() : null,
             ]);
+
             return false;
         }
 
@@ -154,6 +169,7 @@ final class ProjectVoter extends Voter
                 'userId' => $user->getId(),
                 'projectId' => $subject->getId(),
             ]);
+
             return false;
         }
 
@@ -174,5 +190,26 @@ final class ProjectVoter extends Voter
         ]);
 
         return $permitted;
+    }
+
+    /**
+     * Check if user is a non-blocked organization CREATOR or ADMIN.
+     */
+    private function canCreateProject(Organization $organization, User $user): bool
+    {
+        $organizationMember = $organization->getOrganizationMembers()
+            ->filter(fn (OrganizationMember $member) => $member->getMember()?->getId() === $user->getId())
+            ->first();
+
+        if (!$organizationMember instanceof OrganizationMember || $organizationMember->isBlocked()) {
+            return false;
+        }
+
+        $orgRole = $organizationMember->getRole()?->getValue();
+        if (!$orgRole) {
+            return false;
+        }
+
+        return $this->roleHierarchy->hasPermission($orgRole, 'ADMIN');
     }
 }

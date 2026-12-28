@@ -31,6 +31,8 @@ class ProjectRepository extends ServiceEntityRepository
             ->leftJoin('o.organizationMembers', 'om')
             ->leftJoin('om.role', 'omr')
             ->where('LOWER(p.name) LIKE :query')
+            ->andWhere('p.isArchived = false')
+            ->andWhere('o.isArchived = false')
             ->andWhere('
                 (pm.member = :user AND pm.isBlocked = false)
                 OR

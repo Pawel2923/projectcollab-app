@@ -4,7 +4,75 @@ framework:
       policy: 'fixed_window'
       limit: 1
       interval: '30 seconds'
+    verify_email_send_ip:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '15 minutes'
+    verify_email_ip:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '5 minutes'
     reset_password:
       policy: 'fixed_window'
       limit: 1
       interval: '1 hour'
+    reset_password_send_ip:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '15 minutes'
+    reset_password_validate_ip:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '15 minutes'
+    reset_password_reset_ip:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '15 minutes'
+    user_registration_ip:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '15 minutes'
+    auth_refresh_ip:
+      policy: 'sliding_window'
+      limit: 60
+      interval: '1 minute'
+    organization_invitation_lookup:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '1 minute'
+    calendar_manual_sync:
+      policy: 'sliding_window'
+      limit: 5
+      interval: '1 minute'
+    attachment_upload_user:
+      policy: 'sliding_window'
+      limit: 30
+      interval: '1 minute'
+    report_generate_user:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '5 minutes'
+    search_user:
+      policy: 'sliding_window'
+      limit: 60
+      interval: '1 minute'
+    organization_image_mutation_user:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '1 minute'
+    organization_image_mutation_org:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '1 minute'
+    profile_image_mutation_user:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '1 minute'
+    project_image_mutation_user:
+      policy: 'sliding_window'
+      limit: 10
+      interval: '1 minute'
+    project_image_mutation_project:
+      policy: 'sliding_window'
+      limit: 20
+      interval: '1 minute'

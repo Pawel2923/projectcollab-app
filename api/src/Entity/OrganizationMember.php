@@ -8,13 +8,11 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
-use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\OrganizationMemberRepository;
-use App\State\OrganizationMember\OrganizationMemberCreateProcessor;
 use App\State\OrganizationMember\OrganizationMemberDeleteProcessor;
 use App\State\OrganizationMember\OrganizationMemberUpdateProcessor;
-use DateTimeImmutable;
+use App\Util\UtcDateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -30,18 +28,16 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ApiResource(
     operations: [
         new Get(
+            security: "is_granted('ORGANIZATION_VIEW', object.getOrganization())",
             parameters: [
-                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization')
+                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization'),
             ]
         ),
         new GetCollection(
+            security: "is_granted('ROLE_USER')",
             parameters: [
-                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization')
+                'organizationId' => new QueryParameter(filter: new ExactFilter(), property: 'organization'),
             ]
-        ),
-        new Post(
-            denormalizationContext: ['groups' => ['organizationMember:create']],
-            processor: OrganizationMemberCreateProcessor::class
         ),
         new Patch(
             denormalizationContext: ['groups' => ['organizationMember:update']],
@@ -49,9 +45,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: OrganizationMemberUpdateProcessor::class
         ),
         new Delete(
-            security: "is_granted('ORGANIZATION_EDIT', object.getOrganization())",
+            security: "is_granted('ORGANIZATION_ADMIN', object.getOrganization())",
             processor: OrganizationMemberDeleteProcessor::class
-        )
+        ),
     ],
     normalizationContext: ['groups' => 'organizationMember:read'],
 )]
@@ -65,11 +61,11 @@ class OrganizationMember
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[Groups(['organizationMember:read', 'organizationMember:create'])]
+    #[Groups(['organizationMember:read'])]
     private ?User $member = null;
 
     #[ORM\ManyToOne(inversedBy: 'organizationMembers')]
-    #[Groups(['organizationMember:read', 'organizationMember:create'])]
+    #[Groups(['organizationMember:read'])]
     private ?Organization $organization = null;
 
     #[ORM\ManyToOne]
@@ -86,7 +82,7 @@ class OrganizationMember
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['organizationMember:read'])]
-    private ?DateTimeImmutable $joinedAt = null;
+    private ?\DateTimeImmutable $joinedAt = null;
 
     public function getId(): ?int
     {
@@ -153,7 +149,7 @@ class OrganizationMember
         return $this;
     }
 
-    public function getJoinedAt(): ?DateTimeImmutable
+    public function getJoinedAt(): ?\DateTimeImmutable
     {
         return $this->joinedAt;
     }
@@ -162,7 +158,7 @@ class OrganizationMember
     public function setJoinedAt(): void
     {
         if ($this->joinedAt === null) {
-            $this->joinedAt = new DateTimeImmutable();
+            $this->joinedAt = UtcDateTime::now();
         }
     }
 }

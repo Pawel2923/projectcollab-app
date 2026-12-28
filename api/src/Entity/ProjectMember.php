@@ -13,7 +13,7 @@ use App\Repository\ProjectMemberRepository;
 use App\State\ProjectMember\ProjectMemberCreateProcessor;
 use App\State\ProjectMember\ProjectMemberDeleteProcessor;
 use App\State\ProjectMember\ProjectMemberUpdateProcessor;
-use DateTimeImmutable;
+use App\Util\UtcDateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -23,12 +23,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(
             normalizationContext: ['groups' => ['projectMember:read']],
+            security: "is_granted('ROLE_USER')",
             parameters: [
                 'projectId' => new QueryParameter(filter: new ExactFilter(), property: 'project'),
             ]
         ),
         new Post(
             denormalizationContext: ['groups' => ['projectMember:create']],
+            security: "is_granted('ROLE_USER')",
             processor: ProjectMemberCreateProcessor::class
         ),
         new Patch(
@@ -37,7 +39,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: ProjectMemberUpdateProcessor::class
         ),
         new Delete(
-            security: "is_granted('PROJECT_EDIT', object.getProject())",
+            security: "is_granted('PROJECT_ADMIN', object.getProject())",
             processor: ProjectMemberDeleteProcessor::class
         ),
     ]
@@ -69,7 +71,7 @@ class ProjectMember
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['projectMember:read'])]
-    private ?DateTimeImmutable $joinedAt = null;
+    private ?\DateTimeImmutable $joinedAt = null;
 
     #[ORM\ManyToOne]
     #[Groups(['projectMember:read', 'projectMember:create', 'projectMember:update'])]
@@ -128,7 +130,7 @@ class ProjectMember
         return $this;
     }
 
-    public function getJoinedAt(): ?DateTimeImmutable
+    public function getJoinedAt(): ?\DateTimeImmutable
     {
         return $this->joinedAt;
     }
@@ -137,7 +139,7 @@ class ProjectMember
     public function setJoinedAt(): void
     {
         if ($this->joinedAt === null) {
-            $this->joinedAt = new DateTimeImmutable();
+            $this->joinedAt = UtcDateTime::now();
         }
     }
 

@@ -5,6 +5,7 @@ namespace App\Security\Voter;
 use App\Entity\Message;
 use App\Entity\User;
 use App\Repository\OrganizationMemberRepository;
+use App\Security\RoleHierarchy;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -17,9 +18,9 @@ class MessageVoter extends Voter
 
     public function __construct(
         private readonly OrganizationMemberRepository $organizationMemberRepository,
-        private readonly Security $security
-    )
-    {
+        private readonly Security $security,
+        private readonly RoleHierarchy $roleHierarchy,
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -58,8 +59,13 @@ class MessageVoter extends Voter
         }
 
         if ($attribute === self::EDIT) {
+            if ($message->getSystemType() !== null) {
+                return false;
+            }
+
             // User can edit (soft delete) their own message
-            return $message->getSender()->getMember() === $user;
+            return $message->getSender()?->getMember() === $user
+                || $message->getSenderUser() === $user;
         }
 
         if ($attribute === self::DELETE) {
@@ -75,20 +81,16 @@ class MessageVoter extends Voter
             ], null, 1);
             $member = $members[0] ?? null;
 
-            if (!$member) {
+            if (!$member || $member->isBlocked()) {
                 return false;
             }
 
-            $role = $member->getRole();
+            $role = $member->getRole()?->getValue();
             if (!$role) {
                 return false;
             }
 
-            // Assuming 'ADMIN', 'OWNER', 'CREATOR' have permission
-            // Adjust these values based on actual Role values in database
-            $privilegedRoles = ['ADMIN', 'OWNER', 'CREATOR'];
-
-            return in_array($role->getValue(), $privilegedRoles, true);
+            return $this->roleHierarchy->hasPermission($role, 'ADMIN');
         }
 
         return false;

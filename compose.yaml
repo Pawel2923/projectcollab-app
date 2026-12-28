@@ -1,73 +1,156 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   api:
     image: ${IMAGES_PREFIX:-}projectcollab-api:${IMAGES_TAG:-latest}
+    build:
+      context: ./api
+      dockerfile: ../.docker/api/Dockerfile.dev
+      additional_contexts:
+        frankenphp: ./.docker/frankenphp
     depends_on:
-      - database
-      - redis
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
     environment:
+      TZ: UTC
       APP_SECRET: ${APP_SECRET:?APP_SECRET not set}
-      FRONTEND_UPSTREAM: frontend:3000
       SERVER_NAME: ${SERVER_NAME:-localhost}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${SERVER_NAME:-localhost}}
+      BACKEND_URL: ${BACKEND_URL:-https://${SERVER_NAME:-localhost}/core-api}
       MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
       MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:-localhost}}
+      MERCURE_CORS_ORIGINS: ${MERCURE_CORS_ORIGINS:-https://${SERVER_NAME:-localhost}}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       TRUSTED_HOSTS: ${TRUSTED_HOSTS:-^${SERVER_NAME:-example\.com|localhost}|api$$}
+      TRUSTED_HEADERS: ${TRUSTED_HEADERS:-x-forwarded-for,x-forwarded-proto,x-forwarded-host}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$$}
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
-      MERCURE_URL: ${CADDY_MERCURE_URL:-http://api/.well-known/mercure}
-      MERCURE_PUBLIC_URL: ${CADDY_MERCURE_PUBLIC_URL:-https://${SERVER_NAME:-localhost}/.well-known/mercure}
-      MERCURE_JWT_SECRET: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+      REDIS_DSN: ${REDIS_DSN:-redis://redis:6379}
+      MERCURE_URL: ${MERCURE_URL:-${CADDY_MERCURE_URL:-http://api/.well-known/mercure}}
+      MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-${CADDY_MERCURE_PUBLIC_URL:-https://${SERVER_NAME:-localhost}/.well-known/mercure}}
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-%kernel.project_dir%/config/jwt/private.pem}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-%kernel.project_dir%/config/jwt/public.pem}
       JWT_PASSPHRASE: ${JWT_PASSPHRASE:-!ChangeThisJWTKeyPassphrase!}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-localhost}
+      LOCK_DSN: ${LOCK_DSN:-redis://redis:6379}
+      OAUTH_TOKEN_ENCRYPTION_KEY: ${OAUTH_TOKEN_ENCRYPTION_KEY:-}
       MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
       MAILER_DSN: ${MAILER_DSN:-null://null}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
-      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
-      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
-      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_AUTH_CONFIG: ${GOOGLE_AUTH_CONFIG:-%kernel.project_dir%/path/to/file.json}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
       CADDY_TLS: ${CADDY_TLS:-internal}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-      - ./api/frankenphp/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./api/frankenphp/tls:/etc/caddy/tls:ro
-    ports:
-      - target: 80
-        published: ${HTTP_PORT:-80}
-        protocol: tcp
-      - target: 443
-        published: ${HTTPS_PORT:-443}
-        protocol: tcp
-      - target: 443
-        published: ${HTTP3_PORT:-443}
-        protocol: udp
+      - organization_images_data:/var/storage/organizations
+      - profile_images_data:/var/storage/profiles
+      - attachments_data:/app/var/storage/attachments
+      - reports_data:/app/var/storage/reports
 
-  frontend:
-    image: ${IMAGES_PREFIX:-}projectcollab-frontend:${IMAGES_TAG:-latest}
+  api-worker:
+    image: ${IMAGES_PREFIX:-}projectcollab-api:${IMAGES_TAG:-latest}
     build:
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://localhost/core-api}
-        NEXT_PUBLIC_API_ROUTE_PREFIX: ${NEXT_PUBLIC_API_ROUTE_PREFIX:-/core-api}
-        NEXT_PUBLIC_MERCURE_URL: ${NEXT_PUBLIC_MERCURE_URL:-https://localhost/.well-known/mercure}
+      context: ./api
+      dockerfile: ../.docker/api/Dockerfile.dev
+      additional_contexts:
+        frankenphp: ./.docker/frankenphp
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600", "--memory-limit=256M", "--sleep=1"]
+    volumes:
+      - organization_images_data:/var/storage/organizations
+      - profile_images_data:/var/storage/profiles
+      - attachments_data:/app/var/storage/attachments
+      - reports_data:/app/var/storage/reports
     environment:
-      AUTH_URL: ${AUTH_URL:-https://localhost}
-      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET not set}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
-      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
-      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
-      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID}
-      API_URL: ${API_URL:-http://api/core-api}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://localhost/core-api}
-      NEXT_PUBLIC_API_ROUTE_PREFIX: ${NEXT_PUBLIC_API_ROUTE_PREFIX:-/core-api}
-      NEXT_PUBLIC_MERCURE_URL: ${NEXT_PUBLIC_MERCURE_URL:-https://localhost/.well-known/mercure}
+      TZ: UTC
+      APP_SECRET: ${APP_SECRET:?APP_SECRET not set}
+      SERVER_NAME: ${SERVER_NAME:-localhost}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${SERVER_NAME:-localhost}}
+      BACKEND_URL: ${BACKEND_URL:-https://${SERVER_NAME:-localhost}/core-api}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
+      REDIS_DSN: ${REDIS_DSN:-redis://redis:6379}
+      MERCURE_URL: ${MERCURE_URL:-${CADDY_MERCURE_URL:-http://api/.well-known/mercure}}
+      MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-${CADDY_MERCURE_PUBLIC_URL:-https://${SERVER_NAME:-localhost}/.well-known/mercure}}
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}}
+      MERCURE_TRUSTED_ISSUERS: ${MERCURE_TRUSTED_ISSUERS:-https://${SERVER_NAME:-localhost}}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-%kernel.project_dir%/config/jwt/private.pem}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-%kernel.project_dir%/config/jwt/public.pem}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-!ChangeThisJWTKeyPassphrase!}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-localhost}
+      LOCK_DSN: ${LOCK_DSN:-redis://redis:6379}
+      OAUTH_TOKEN_ENCRYPTION_KEY: ${OAUTH_TOKEN_ENCRYPTION_KEY:-}
+      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      RUN_MIGRATIONS: "0"
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_AUTH_CONFIG: ${GOOGLE_AUTH_CONFIG:-%kernel.project_dir%/path/to/file.json}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
 
   ###> doctrine/doctrine-bundle ###
   database:
-    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    image: postgres:${POSTGRES_VERSION:-16.15}-alpine
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+    command: ["postgres", "-c", "timezone=UTC"]
     environment:
+      TZ: UTC
+      PGTZ: UTC
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
       POSTGRES_USER: ${POSTGRES_USER:-app}
@@ -89,8 +172,24 @@ services:
   ###< doctrine/doctrine-bundle ###
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       timeout: 3s
@@ -112,3 +211,7 @@ volumes:
   ###> symfony/mercure-bundle ###
   ###< symfony/mercure-bundle ###
   redis_data:
+  organization_images_data:
+  profile_images_data:
+  attachments_data:
+  reports_data:

@@ -22,11 +22,11 @@ use App\State\Search\SearchResultProvider;
                         required: false,
                         schema: ['type' => 'string'],
                         description: 'Search query string'
-                    )
+                    ),
                 ]
             ),
             provider: SearchResultProvider::class,
-        )
+        ),
     ]
 )]
 class SearchResult

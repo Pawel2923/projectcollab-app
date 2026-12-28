@@ -19,11 +19,10 @@ final class OrganizationVoter extends Voter
     public const string VIEW = 'ORGANIZATION_VIEW';
 
     public function __construct(
-        private readonly RoleHierarchy   $roleHierarchy,
+        private readonly RoleHierarchy $roleHierarchy,
         private readonly LoggerInterface $logger,
-        private readonly Security        $security
-    )
-    {
+        private readonly Security $security
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -49,18 +48,19 @@ final class OrganizationVoter extends Voter
             $this->logger->warning('OrganizationVoter: No authenticated user found', [
                 'attribute' => $attribute,
             ]);
+
             return false;
         }
 
         $this->logger->info('OrganizationVoter: Voting on attribute', [
             'attribute' => $attribute,
             'userId' => $user->getId(),
-            'userEmail' => $user->getEmail(),
             'organizationId' => $subject->getId(),
         ]);
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $this->logger->info('OrganizationVoter: Granted access via ROLE_ADMIN');
+
             return true;
         }
 
@@ -80,7 +80,7 @@ final class OrganizationVoter extends Voter
     }
 
     /**
-     * Check if user is a member of the organization with required permissions
+     * Check if user is a member of the organization with required permissions.
      */
     private function isMemberPermitted(Organization $subject, User $user, string $attribute): bool
     {
@@ -92,7 +92,7 @@ final class OrganizationVoter extends Voter
 
         $members = $subject->getOrganizationMembers();
 
-        $member = $members->filter(fn(OrganizationMember $member) => $member->getMember()->getId() === $user->getId())
+        $member = $members->filter(fn (OrganizationMember $member) => $member->getMember()->getId() === $user->getId())
             ->first();
 
         if (!$member instanceof OrganizationMember) {
@@ -100,6 +100,7 @@ final class OrganizationVoter extends Voter
                 'userId' => $user->getId(),
                 'organizationId' => $subject->getId(),
             ]);
+
             return false;
         }
 
@@ -108,6 +109,7 @@ final class OrganizationVoter extends Voter
                 'userId' => $user->getId(),
                 'organizationId' => $subject->getId(),
             ]);
+
             return false;
         }
 
@@ -123,6 +125,7 @@ final class OrganizationVoter extends Voter
                 'userId' => $user->getId(),
                 'organizationId' => $subject->getId(),
             ]);
+
             return false;
         }
 

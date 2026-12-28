@@ -11,34 +11,34 @@ use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
 use App\Repository\ChatRoleRepository;
 use App\Repository\OrganizationMemberRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use App\Service\RoleCacheService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class ChatCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security                     $security,
-        private EntityManagerInterface       $entityManager,
-        private ChatRoleRepository           $chatRoleRepository,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
+        private ChatRoleRepository $chatRoleRepository,
         private OrganizationMemberRepository $organizationMemberRepository,
-        private PersistProcessor             $persistProcessor,
-        private RoleCacheService             $roleCacheService,
-        private HubInterface                 $hub,
-        private SerializerInterface          $serializer
-    )
-    {
+        private PersistProcessor $persistProcessor,
+        private RoleCacheService $roleCacheService,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param Chat|object $data
+     *
      * @throws ExceptionInterface
      * @throws InvalidArgumentException
      * @throws InvalidArgumentException
@@ -62,12 +62,14 @@ readonly class ChatCreateProcessor implements ProcessorInterface
 
         $orgMember = $this->organizationMemberRepository->findOneBy([
             'organization' => $organization,
-            'member' => $user
+            'member' => $user,
         ]);
 
-        if (!$orgMember) {
-            throw new AccessDeniedHttpException('You are not a member of this organization.');
+        if (!$orgMember || $orgMember->isBlocked()) {
+            throw new AccessDeniedHttpException('You are not an active member of this organization.');
         }
+
+        $this->assertScopedRelationsBelongToOrganization($data, $organization->getId());
 
         $ownerRole = $this->chatRoleRepository->findOneBy(['value' => 'CREATOR']);
         if (!$ownerRole) {
@@ -101,7 +103,6 @@ readonly class ChatCreateProcessor implements ProcessorInterface
         return $result;
     }
 
-
     private function handleInitialMembers(Chat $chat, User $user): void
     {
         $memberRole = $this->chatRoleRepository->findOneBy(['value' => 'MEMBER']);
@@ -120,10 +121,10 @@ readonly class ChatCreateProcessor implements ProcessorInterface
 
             $isOrgMember = $this->organizationMemberRepository->findOneBy([
                 'organization' => $chat->getOrganization(),
-                'member' => $memberUser
+                'member' => $memberUser,
             ]);
 
-            if ($isOrgMember) {
+            if ($isOrgMember && !$isOrgMember->isBlocked()) {
                 $newMember = new ChatMember();
                 $newMember->setChat($chat);
                 $newMember->setMember($memberUser);
@@ -135,27 +136,70 @@ readonly class ChatCreateProcessor implements ProcessorInterface
         }
     }
 
+    private function assertScopedRelationsBelongToOrganization(Chat $chat, ?int $organizationId): void
+    {
+        if ($organizationId === null) {
+            return;
+        }
+
+        $project = $chat->getProject();
+        if ($project !== null) {
+            if ($project->getOrganization()?->getId() !== $organizationId) {
+                throw new UnprocessableEntityHttpException('Project must belong to the chat organization.');
+            }
+            if (!$this->security->isGranted('PROJECT_VIEW', $project)) {
+                throw new AccessDeniedHttpException('You do not have access to this project.');
+            }
+        }
+
+        $issue = $chat->getIssue();
+        if ($issue !== null) {
+            $issueProject = $issue->getProject();
+            if ($issueProject?->getOrganization()?->getId() !== $organizationId) {
+                throw new UnprocessableEntityHttpException('Issue must belong to the chat organization.');
+            }
+            if ($project !== null && $issueProject->getId() !== $project->getId()) {
+                throw new UnprocessableEntityHttpException('Issue must belong to the selected project.');
+            }
+            if (!$this->security->isGranted('ISSUE_VIEW', $issue)) {
+                throw new AccessDeniedHttpException('You do not have access to this issue.');
+            }
+        }
+
+        $sprint = $chat->getSprint();
+        if ($sprint !== null) {
+            $sprintProject = $sprint->getProject();
+            if ($sprintProject?->getOrganization()?->getId() !== $organizationId) {
+                throw new UnprocessableEntityHttpException('Sprint must belong to the chat organization.');
+            }
+            if ($project !== null && $sprintProject->getId() !== $project->getId()) {
+                throw new UnprocessableEntityHttpException('Sprint must belong to the selected project.');
+            }
+            if (!$this->security->isGranted('SPRINT_VIEW', $sprint)) {
+                throw new AccessDeniedHttpException('You do not have access to this sprint.');
+            }
+        }
+    }
+
     /**
      * @throws ExceptionInterface
      */
     private function publishMercureUpdates(Chat $chat): void
     {
+        $recipientIds = [];
         foreach ($chat->getChatMembers() as $chatMember) {
-            $member = $chatMember->getMember();
-            if (!$member) {
-                continue;
+            $memberId = $chatMember->getMember()?->getId();
+            if ($memberId !== null) {
+                $recipientIds[] = $memberId;
             }
-
-            $topic = sprintf('/users/%d/chats', $member->getId());
-            $json = $this->serializer->serialize($chat, 'jsonld', ['groups' => ['chat:read']]);
-
-            $update = new Update(
-                $topic,
-                $json,
-                true
-            );
-
-            $this->hub->publish($update);
         }
+
+        if ($recipientIds === []) {
+            return;
+        }
+
+        $json = $this->serializer->serialize($chat, 'jsonld', ['groups' => ['chat:read']]);
+
+        $this->mercurePublisher->publishToUsers($recipientIds, '/chats', $json);
     }
 }

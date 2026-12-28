@@ -13,21 +13,47 @@ security:
     dev:
       pattern: ^/(_(profiler|wdt)|css|images|js)/
       security: false
-    main:
-      lazy: true
-      provider: app_user_provider
-      entry_point: jwt
+    health:
+      pattern: ^/core-api/health$
+      methods: [GET]
+      security: false
+    login:
+      pattern: ^/core-api/auth/login$
       stateless: true
+      provider: app_user_provider
       json_login:
         check_path: /core-api/auth/login
         username_path: email
         password_path: password
         success_handler: lexik_jwt_authentication.handler.authentication_success
         failure_handler: lexik_jwt_authentication.handler.authentication_failure
-      jwt: ~
+      login_throttling:
+        max_attempts: 5
+        interval: '15 minutes'
+    refresh:
+      pattern: ^/core-api/auth/refresh$
+      stateless: true
+      provider: app_user_provider
       refresh_jwt:
         check_path: /core-api/auth/refresh
+    oauth:
+      pattern: ^/core-api/auth/oauth/
+      stateless: true
+      provider: app_user_provider
       custom_authenticator: App\Security\OAuthAuthenticator
+    public_auth:
+      pattern: ^/core-api/(verify-email(/send)?|reset-password/(send|validate|reset)|auth/logout)(\.[a-z0-9]+)?$
+      stateless: true
+    register:
+      pattern: ^/core-api/users(\.[a-z0-9]+)?$
+      methods: [POST]
+      stateless: true
+    main:
+      lazy: true
+      provider: app_user_provider
+      entry_point: jwt
+      stateless: true
+      jwt: ~
 
       # activate different ways to authenticate
       # https://symfony.com/doc/current/security.html#the-firewall
@@ -35,24 +61,57 @@ security:
       # https://symfony.com/doc/current/security/impersonating_user.html
       # switch_user: true
 
-  # Easy way to control access for large sections of your site
-  # Note: Only the *first* access control that matches will be used
-  access_control:
-    - { path: ^/$, roles: PUBLIC_ACCESS } # Allows accessing the Swagger UI
-    - { path: ^/docs, roles: PUBLIC_ACCESS } # Allows accessing the Swagger UI docs
-    - { path: ^/contexts, roles: PUBLIC_ACCESS } # Allows accessing the Swagger UI contexts
-    - { path: ^/core-api/auth/login, roles: PUBLIC_ACCESS }
-    - { path: ^/core-api/auth/refresh, roles: PUBLIC_ACCESS }
-    - { path: ^/core-api/auth/oauth, roles: PUBLIC_ACCESS }
-    - { path: ^/core-api/users, roles: PUBLIC_ACCESS, method: [POST] }
-    - { path: ^/core-api/verify-email, roles: PUBLIC_ACCESS, method: [POST] }
-    - { path: ^/core-api/reset-password, roles: PUBLIC_ACCESS, method: [GET, POST] }
-    - { path: ^/core-api/, roles: IS_AUTHENTICATED_FULLY }
-    # - { path: ^/admin, roles: ROLE_ADMIN }
-    # - { path: ^/profile, roles: ROLE_USER }
+  # Access control is declared per environment below because Symfony's
+  # security.access_control node cannot be merged across when@* sections.
+  # Only dev and test expose Swagger/API docs routes publicly.
+
+when@prod:
+  security:
+    access_control:
+      - { path: ^/core-api/health$, roles: PUBLIC_ACCESS, method: [GET] }
+      - { path: ^/core-api/auth/login$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/refresh$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/logout$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/oauth/[^/]+(/callback)?$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/users(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/verify-email(/send)?(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/reset-password/(send|reset)(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/reset-password/validate(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [GET] }
+      - { path: ^/core-api/, roles: IS_AUTHENTICATED_FULLY }
+
+when@dev:
+  security:
+    access_control:
+      - { path: ^/$, roles: PUBLIC_ACCESS }
+      - { path: ^/docs, roles: PUBLIC_ACCESS }
+      - { path: ^/contexts, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/health$, roles: PUBLIC_ACCESS, method: [GET] }
+      - { path: ^/core-api/auth/login$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/refresh$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/logout$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/oauth/[^/]+(/callback)?$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/users(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/verify-email(/send)?(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/reset-password/(send|reset)(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/reset-password/validate(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [GET] }
+      - { path: ^/core-api/, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
   security:
+    access_control:
+      - { path: ^/$, roles: PUBLIC_ACCESS }
+      - { path: ^/docs, roles: PUBLIC_ACCESS }
+      - { path: ^/contexts, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/health$, roles: PUBLIC_ACCESS, method: [GET] }
+      - { path: ^/core-api/auth/login$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/refresh$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/logout$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/auth/oauth/[^/]+(/callback)?$, roles: PUBLIC_ACCESS }
+      - { path: ^/core-api/users(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/verify-email(/send)?(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/reset-password/(send|reset)(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [POST] }
+      - { path: ^/core-api/reset-password/validate(\.[a-z0-9]+)?$, roles: PUBLIC_ACCESS, method: [GET] }
+      - { path: ^/core-api/, roles: IS_AUTHENTICATED_FULLY }
     password_hashers:
       # By default, password hashers are resource intensive and take time. This is
       # important to generate secure password hashes. In tests however, secure hashes

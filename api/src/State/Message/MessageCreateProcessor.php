@@ -9,31 +9,27 @@ use App\Entity\Message;
 use App\Entity\User;
 use App\Exception\IncorrectProcessorDataException;
 use App\Repository\ChatMemberRepository;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 readonly class MessageCreateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private Security             $security,
+        private Security $security,
         private ChatMemberRepository $chatMemberRepository,
-        private PersistProcessor     $processor,
-        private HubInterface         $hub,
-        private SerializerInterface  $serializer
-    )
-    {
+        private PersistProcessor $processor,
+        private MercureTopicPublisherInterface $mercurePublisher,
+        private SerializerInterface $serializer
+    ) {
     }
 
     /**
      * @param Message|object $data
-     * @param Operation $operation
-     * @param array $uriVariables
-     * @param array $context
-     * @return Message
+     *
      * @throws ExceptionInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Message
@@ -62,6 +58,11 @@ readonly class MessageCreateProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('You are not a member of this chat.');
         }
 
+        $parent = $data->getParent();
+        if ($parent !== null && $parent->getChat()?->getId() !== $chat->getId()) {
+            throw new UnprocessableEntityHttpException('Parent message must belong to the same chat.');
+        }
+
         $data->setSender($chatMember);
 
         $result = $this->processor->process($data, $operation, $uriVariables, $context);
@@ -76,17 +77,18 @@ readonly class MessageCreateProcessor implements ProcessorInterface
      */
     private function publishMercureUpdate(Message $message): void
     {
-        $chatId = $message->getChat()->getId();
-        $topic = "/chats/$chatId";
+        $chat = $message->getChat();
+        $chatId = $chat?->getId();
+        if ($chat === null || $chatId === null) {
+            return;
+        }
 
         $json = $this->serializer->serialize($message, 'jsonld', ['groups' => ['message:read']]);
 
-        $update = new Update(
-            $topic,
+        $this->mercurePublisher->publishToChatMembers(
+            $chat,
+            sprintf('/chats/%d', $chatId),
             $json,
-            true
         );
-
-        $this->hub->publish($update);
     }
 }

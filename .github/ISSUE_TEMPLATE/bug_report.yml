@@ -38,7 +38,7 @@ body:
     id: logs
     attributes:
       label: Container / Server Logs
-      description: Include relevant Docker logs (`docker compose logs api` or `docker compose logs frontend`).
+      description: Include relevant Docker logs (`docker compose logs api`, `docker compose logs api-worker`, or `docker compose logs spa`).
       render: shell
   - type: dropdown
     id: environment
@@ -46,7 +46,7 @@ body:
       label: Environment
       options:
         - Development (docker compose up)
-        - Production (docker compose -f compose.prod.yaml up)
+        - Production (docker compose -f compose.yaml -f compose.prod.yaml --env-file=.env.prod.local up)
         - Remote Dev / Dev Container
     validations:
       required: true

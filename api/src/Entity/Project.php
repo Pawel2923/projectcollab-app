@@ -8,13 +8,13 @@ use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\ProjectRepository;
 use App\State\Project\ProjectCollectionProvider;
 use App\State\Project\ProjectProcessor;
 use App\State\Project\ProjectUpdateProcessor;
-use ApiPlatform\Metadata\Patch;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -36,11 +36,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Post(denormalizationContext: ['groups' => ['project:create']], processor: ProjectProcessor::class),
         new Patch(
             denormalizationContext: ['groups' => ['project:update']],
-            security: "is_granted('PROJECT_EDIT', object)",
+            security: "is_granted('PROJECT_ADMIN', object)",
             processor: ProjectUpdateProcessor::class,
         ),
-    ],
-    mercure: true
+    ]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]
 class Project
@@ -95,6 +94,16 @@ class Project
     #[Groups('project:create')]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $nameAbbreviation = null;
+
+    #[Groups(['project:create'])]
+    private ?string $locale = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imagePath = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    #[Groups(['project:read'])]
+    private ?string $imageVersion = null;
 
     public function __construct()
     {
@@ -259,6 +268,18 @@ class Project
         return $this;
     }
 
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?string $locale): static
+    {
+        $this->locale = $locale;
+
+        return $this;
+    }
+
     /**
      * @return Collection<int, Report>
      */
@@ -287,5 +308,39 @@ class Project
         }
 
         return $this;
+    }
+
+    public function getImagePath(): ?string
+    {
+        return $this->imagePath;
+    }
+
+    public function setImagePath(?string $imagePath): static
+    {
+        $this->imagePath = $imagePath;
+
+        return $this;
+    }
+
+    public function getImageVersion(): ?string
+    {
+        return $this->imageVersion;
+    }
+
+    public function setImageVersion(?string $imageVersion): static
+    {
+        $this->imageVersion = $imageVersion;
+
+        return $this;
+    }
+
+    #[Groups(['project:read'])]
+    public function getImageUrl(): ?string
+    {
+        if ($this->id === null || $this->imageVersion === null || $this->imageVersion === '') {
+            return null;
+        }
+
+        return sprintf('/core-api/projects/%d/image?v=%s', $this->id, $this->imageVersion);
     }
 }

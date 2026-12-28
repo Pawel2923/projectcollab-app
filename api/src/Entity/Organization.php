@@ -45,9 +45,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
             denormalizationContext: ['groups' => ['organization:update']],
             security: "is_granted('ORGANIZATION_ADMIN', object)",
             processor: OrganizationUpdateProcessor::class
-        )
-    ],
-    mercure: true
+        ),
+    ]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['id' => 'exact'])]
 class Organization
@@ -66,26 +65,30 @@ class Organization
      * @var Collection<int, Project>
      */
     #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'organization', cascade: ['persist', 'remove'])]
-    #[Groups(['organization:update'])]
     private Collection $projects;
 
     /**
      * @var Collection<int, Chat>
      */
     #[ORM\OneToMany(targetEntity: Chat::class, mappedBy: 'organization', cascade: ['persist', 'remove'])]
-    #[Groups(['organization:update'])]
     private Collection $chats;
 
     /**
      * @var Collection<int, OrganizationMember>
      */
     #[ORM\OneToMany(targetEntity: OrganizationMember::class, mappedBy: 'organization')]
-    #[Groups(['organization:update'])]
     private Collection $organizationMembers;
 
     #[ORM\Column(options: ['default' => false])]
     #[Groups(['organization:update'])]
     private bool $isArchived = false;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imagePath = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    #[Groups(['organization:read'])]
+    private ?string $imageVersion = null;
 
     public function __construct()
     {
@@ -211,5 +214,39 @@ class Organization
         $this->isArchived = $isArchived;
 
         return $this;
+    }
+
+    public function getImagePath(): ?string
+    {
+        return $this->imagePath;
+    }
+
+    public function setImagePath(?string $imagePath): static
+    {
+        $this->imagePath = $imagePath;
+
+        return $this;
+    }
+
+    public function getImageVersion(): ?string
+    {
+        return $this->imageVersion;
+    }
+
+    public function setImageVersion(?string $imageVersion): static
+    {
+        $this->imageVersion = $imageVersion;
+
+        return $this;
+    }
+
+    #[Groups(['organization:read'])]
+    public function getImageUrl(): ?string
+    {
+        if ($this->id === null || $this->imageVersion === null || $this->imageVersion === '') {
+            return null;
+        }
+
+        return sprintf('/core-api/organizations/%d/image?v=%s', $this->id, $this->imageVersion);
     }
 }
