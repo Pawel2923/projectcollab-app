@@ -6,10 +6,12 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Issue;
 use App\Entity\Project;
+use App\Entity\ProjectSequence;
 use App\Exception\IncorrectProcessorDataException;
 use App\Exception\ProjectAbbreviationNotSetException;
 use App\Service\Issue\IssueIntegrityValidator;
 use App\Service\Mercure\MercureTopicPublisherInterface;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -41,17 +43,6 @@ readonly class IssueCreateProcessor implements ProcessorInterface
             throw new IncorrectProcessorDataException();
         }
 
-        // log all issue fields for debugging
-        $this->logger->debug('IssueCreateProcessor: issue data', [
-            'issue_data' => [
-                'title' => $data->getTitle(),
-                'description' => $data->getDescription(),
-                'reporter' => $data->getReporter(),
-                'project' => $data->getProject(),
-                'key' => $data->getKey(),
-            ],
-        ]);
-
         $project = $data->getProject();
         if (!$project instanceof Project) {
             throw new IncorrectProcessorDataException('Project is required to create an issue.');
@@ -67,34 +58,49 @@ readonly class IssueCreateProcessor implements ProcessorInterface
         $projectAbbreviation = $project->getNameAbbreviation();
         if (!$projectAbbreviation) {
             $this->logger->error('IssueProcessor: project abbreviation is not set.', [
-                'project_abbreviation' => $projectAbbreviation,
+                'project_id' => $project->getId(),
             ]);
             throw new ProjectAbbreviationNotSetException();
         }
 
         $projectSequence = $project->getProjectSequence();
-        if (!$projectSequence) {
+        if (!$projectSequence instanceof ProjectSequence || $projectSequence->getId() === null) {
             $this->logger->error('IssueProcessor: project sequence is not set.', [
                 'project_id' => $project->getId(),
             ]);
             throw new \RuntimeException('Project sequence is not initialized for this project.');
         }
-        
-        $newIssueNumber = $projectSequence->getLastIssueNumber() + 1;
 
-        $projectSequence->setLastIssueNumber($newIssueNumber);
+        $sequenceId = $projectSequence->getId();
 
-        $key = "$projectAbbreviation-$newIssueNumber";
-        $data->setKey($key);
+        $this->entityManager->wrapInTransaction(function () use ($data, $project, $projectAbbreviation, $sequenceId): void {
+            $lockedSequence = $this->entityManager->find(
+                ProjectSequence::class,
+                $sequenceId,
+                LockMode::PESSIMISTIC_WRITE,
+            );
+            if (!$lockedSequence instanceof ProjectSequence) {
+                throw new \RuntimeException('Project sequence is not initialized for this project.');
+            }
 
-        $this->entityManager->persist($projectSequence);
-        $this->entityManager->persist($project);
-        $this->entityManager->persist($data);
-        $this->entityManager->flush();
+            $this->entityManager->refresh($lockedSequence, LockMode::PESSIMISTIC_WRITE);
+
+            $newIssueNumber = ($lockedSequence->getLastIssueNumber() ?? 0) + 1;
+            $lockedSequence->setLastIssueNumber($newIssueNumber);
+
+            $data->setKey(sprintf('%s-%d', $projectAbbreviation, $newIssueNumber));
+
+            $this->entityManager->persist($lockedSequence);
+            $this->entityManager->persist($project);
+            $this->entityManager->persist($data);
+        });
 
         $this->publishMercureUpdate($data);
 
-        $this->logger->debug('IssueProcessor: project sequence set successfully.');
+        $this->logger->debug('IssueProcessor: issue created with locked sequence.', [
+            'project_id' => $project->getId(),
+            'key' => $data->getKey(),
+        ]);
         return $data;
     }
 
