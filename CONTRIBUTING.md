@@ -161,7 +161,7 @@ docker compose exec spa pnpm typecheck
 docker compose exec spa pnpm lint
 
 # Format check with Prettier
-docker compose exec spa pnpm format:check
+docker compose exec spa pnpm format-check
 
 # Auto-format files
 docker compose exec spa pnpm format
@@ -180,7 +180,7 @@ docker compose exec spa sh
 
 ## Backend Architecture & Coding Standards (`/api`)
 
-The backend API is built with **Symfony 7.3**, **API Platform 4.2**, **PHP 8.4+**, **Doctrine ORM**, and **FrankenPHP**.
+The backend API is built with **Symfony 7.4**, **API Platform 4.2**, **PHP 8.6+**, **Doctrine ORM**, and **FrankenPHP**.
 
 ### Architectural Rules
 
@@ -220,8 +220,8 @@ docker compose exec api bash
 # Clear Symfony cache
 docker compose exec api php bin/console cache:clear
 
-# Run any Symfony console command
-docker compose exec api php bin/console cache:clear
+# List available Symfony console commands
+docker compose exec api php bin/console list
 
 # Reset database (drop, recreate, migrate, load fixtures)
 docker compose exec api php bin/console doctrine:database:drop --if-exists --force
