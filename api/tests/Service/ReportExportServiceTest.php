@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\Issue;
+use App\Entity\IssueStatus;
 use App\Entity\Project;
 use App\Service\Locale\LocaleResolver;
 use App\Service\ReportExportService;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
@@ -77,5 +81,49 @@ final class ReportExportServiceTest extends TestCase
         self::assertFileExists($filePath);
         $content = (string) file_get_contents($filePath);
         self::assertStringStartsWith('%PDF-', $content);
+    }
+
+    public function testGenerateCsvNeutralizesFormulaInjectionPrefixes(): void
+    {
+        $project = new Project();
+        $project->setName('Apollo');
+
+        $status = (new IssueStatus())->setValue('@SUM(1+1)');
+        $issue1 = (new Issue())->setKey('=CMD|calc')->setTitle('+2+3')->setStatus($status);
+        $issue2 = (new Issue())->setKey('-1+1')->setTitle("\t=HYPERLINK(\"http://evil\")");
+        $issue3 = (new Issue())->setKey("\r=1+1")->setTitle('Normal Title');
+
+        $filePath = $this->tempDir . '/activity_formula.csv';
+        $this->service->generateCsv($filePath, $project, 'activity', [$issue1, $issue2, $issue3], 'en');
+
+        $content = (string) file_get_contents($filePath);
+        self::assertStringContainsString("'=CMD|calc", $content);
+        self::assertStringContainsString("'+2+3", $content);
+        self::assertStringContainsString("'@SUM(1+1)", $content);
+        self::assertStringContainsString("'-1+1", $content);
+        self::assertStringContainsString("'\t=HYPERLINK", $content);
+        self::assertStringContainsString("'\r=1+1", $content);
+        self::assertStringContainsString('Normal Title', $content);
+    }
+
+    public function testGenerateXlsxNeutralizesFormulaInjectionPrefixesAndUsesStringDataType(): void
+    {
+        $project = new Project();
+        $project->setName('Apollo');
+
+        $issue = (new Issue())->setKey('=1+1')->setTitle('+cmd|calc')->setStatus((new IssueStatus())->setValue('-2+2'));
+
+        $filePath = $this->tempDir . '/activity_formula.xlsx';
+        $this->service->generateXlsx($filePath, $project, 'activity', [$issue], 'en');
+
+        $spreadsheet = IOFactory::load($filePath);
+        $sheet = $spreadsheet->getActiveSheet();
+
+        self::assertSame("'=1+1", $sheet->getCell('A2')->getValue());
+        self::assertSame(DataType::TYPE_STRING, $sheet->getCell('A2')->getDataType());
+        self::assertSame("'+cmd|calc", $sheet->getCell('B2')->getValue());
+        self::assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+        self::assertSame("'-2+2", $sheet->getCell('C2')->getValue());
+        self::assertSame(DataType::TYPE_STRING, $sheet->getCell('C2')->getDataType());
     }
 }

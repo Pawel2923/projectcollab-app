@@ -6,15 +6,26 @@ api_platform:
   defaults:
     stateless: true
     cache_headers:
-      vary: ['Content-Type', 'Authorization', 'Origin']
+      vary: ['Content-Type', 'Authorization', 'Origin', 'Cookie']
     pagination_enabled: true
-    pagination_client_enabled: true
+    pagination_client_enabled: false
     pagination_client_items_per_page: true
     pagination_items_per_page: 30
+    pagination_maximum_items_per_page: 200
     route_prefix: /core-api
+  exception_to_status:
+    SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface: 400
   use_symfony_listeners: true
   swagger:
     api_keys:
       JWT:
         name: Authorization
         type: header
+
+when@prod:
+  api_platform:
+    enable_swagger_ui: false
+    enable_re_doc: false
+    enable_scalar: false
+    enable_docs: false
+    enable_entrypoint: false

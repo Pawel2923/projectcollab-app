@@ -6,6 +6,7 @@ use App\Entity\Project;
 use App\Service\Locale\LocaleResolver;
 use App\Util\UtcDateTime;
 use Dompdf\Dompdf;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -172,9 +173,9 @@ class ReportExportService
             ], escape: '');
             foreach ($data as $issue) {
                 fputcsv($fp, [
-                    $issue->getKey(),
-                    $issue->getTitle(),
-                    $issue->getStatus() ? $issue->getStatus()->getValue() : '-',
+                    $this->sanitizeSpreadsheetCell((string) $issue->getKey()),
+                    $this->sanitizeSpreadsheetCell((string) $issue->getTitle()),
+                    $issue->getStatus() ? $this->sanitizeSpreadsheetCell((string) $issue->getStatus()->getValue()) : '-',
                     $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-',
                 ], escape: '');
             }
@@ -186,10 +187,11 @@ class ReportExportService
                 $this->trans('reports.columns.end_date', $resolvedLocale),
             ], escape: '');
             foreach ($data as $sprint) {
+                $goal = $sprint->getGoal();
                 fputcsv($fp, [
-                    $sprint->getName(),
-                    $sprint->getGoal() ?: '-',
-                    $sprint->getStatus() ? $sprint->getStatus()->value : '-',
+                    $this->sanitizeSpreadsheetCell((string) $sprint->getName()),
+                    $goal !== null && $goal !== '' ? $this->sanitizeSpreadsheetCell($goal) : '-',
+                    $sprint->getStatus() ? $this->sanitizeSpreadsheetCell((string) $sprint->getStatus()->value) : '-',
                     $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-',
                 ], escape: '');
             }
@@ -203,8 +205,8 @@ class ReportExportService
             $totalLogged = 0;
             foreach ($data as $issue) {
                 fputcsv($fp, [
-                    $issue->getKey(),
-                    $issue->getTitle(),
+                    $this->sanitizeSpreadsheetCell((string) $issue->getKey()),
+                    $this->sanitizeSpreadsheetCell((string) $issue->getTitle()),
                     $issue->getEstimated() ?: 0,
                     $issue->getLoggedTime() ?: 0,
                 ], escape: '');
@@ -238,10 +240,10 @@ class ReportExportService
 
             $row = 2;
             foreach ($data as $issue) {
-                $sheet->setCellValue('A'.$row, $issue->getKey());
-                $sheet->setCellValue('B'.$row, $issue->getTitle());
-                $sheet->setCellValue('C'.$row, $issue->getStatus() ? $issue->getStatus()->getValue() : '-');
-                $sheet->setCellValue('D'.$row, $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-');
+                $sheet->setCellValueExplicit('A'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getKey()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('B'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getTitle()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C'.$row, $issue->getStatus() ? $this->sanitizeSpreadsheetCell((string) $issue->getStatus()->getValue()) : '-', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('D'.$row, $issue->getUpdatedAt() ? $issue->getUpdatedAt()->format('Y-m-d H:i') : '-', DataType::TYPE_STRING);
                 ++$row;
             }
         } elseif ($type === 'progress') {
@@ -252,10 +254,11 @@ class ReportExportService
 
             $row = 2;
             foreach ($data as $sprint) {
-                $sheet->setCellValue('A'.$row, $sprint->getName());
-                $sheet->setCellValue('B'.$row, $sprint->getGoal() ?: '-');
-                $sheet->setCellValue('C'.$row, $sprint->getStatus() ? $sprint->getStatus()->value : '-');
-                $sheet->setCellValue('D'.$row, $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-');
+                $goal = $sprint->getGoal();
+                $sheet->setCellValueExplicit('A'.$row, $this->sanitizeSpreadsheetCell((string) $sprint->getName()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('B'.$row, $goal !== null && $goal !== '' ? $this->sanitizeSpreadsheetCell($goal) : '-', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C'.$row, $sprint->getStatus() ? $this->sanitizeSpreadsheetCell((string) $sprint->getStatus()->value) : '-', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('D'.$row, $sprint->getEndDate() ? $sprint->getEndDate()->format('Y-m-d') : '-', DataType::TYPE_STRING);
                 ++$row;
             }
         } elseif ($type === 'time') {
@@ -267,8 +270,8 @@ class ReportExportService
             $row = 2;
             $totalLogged = 0;
             foreach ($data as $issue) {
-                $sheet->setCellValue('A'.$row, $issue->getKey());
-                $sheet->setCellValue('B'.$row, $issue->getTitle());
+                $sheet->setCellValueExplicit('A'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getKey()), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('B'.$row, $this->sanitizeSpreadsheetCell((string) $issue->getTitle()), DataType::TYPE_STRING);
                 $sheet->setCellValue('C'.$row, $issue->getEstimated() ?: 0);
                 $sheet->setCellValue('D'.$row, $issue->getLoggedTime() ?: 0);
                 $totalLogged += ($issue->getLoggedTime() ?: 0);
@@ -305,5 +308,28 @@ class ReportExportService
     private function escapeHtml(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * Neutralizes spreadsheet formula injection (CSV/XLSX) for cells starting with
+     * =, +, -, @, tab, or carriage return (including after leading whitespace).
+     */
+    private function sanitizeSpreadsheetCell(string $value): string
+    {
+        if ($value === '') {
+            return $value;
+        }
+
+        $firstChar = $value[0];
+        if (in_array($firstChar, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+
+        $trimmedLeft = ltrim($value, " \n");
+        if ($trimmedLeft !== '' && in_array($trimmedLeft[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 }
