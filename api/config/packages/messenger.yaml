@@ -14,9 +14,11 @@ framework:
           multiplier: 2
           max_delay: 60000
 
-      failed: 'doctrine://default?queue_name=failed'
+      failed:
+        dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
 
     routing:
+      'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
       'App\Message\SyncCalendarToProvider': async
       'App\Message\SyncProjectCalendarMessage': async
       'App\Message\SyncIssueCalendarMessage': async
