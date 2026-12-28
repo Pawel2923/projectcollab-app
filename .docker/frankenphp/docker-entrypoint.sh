@@ -19,8 +19,8 @@ if [ "$(id -u)" = "0" ]; then
 		chown -R symfony:symfony /data /config /var/run/frankenphp
 
 		# Ensure private storage mount directories exist and are owned by the updated symfony user
-		mkdir -p /var/storage/organizations /var/storage/profiles
-		chown -R symfony:symfony /var/storage/organizations /var/storage/profiles
+		mkdir -p /var/storage/organizations /var/storage/profiles /app/var/storage/attachments /app/var/storage/reports
+		chown -R symfony:symfony /var/storage/organizations /var/storage/profiles /app/var/storage/attachments /app/var/storage/reports
 	fi
 
 if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
@@ -62,7 +62,7 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 			echo "The database is now ready and reachable"
 		fi
 
-		if [ "$( find ./migrations -iname '*.php' -print -quit )" ]; then
+		if [ "${RUN_MIGRATIONS:-1}" = "1" ] && [ "$( find ./migrations -iname '*.php' -print -quit )" ]; then
 			$PHP_RUN bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
 			$PHP_RUN bin/console app:seed-roles
 		fi
