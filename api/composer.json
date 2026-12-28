@@ -63,7 +63,7 @@
         "friendsofphp/php-cs-fixer": "^3.88",
         "phpunit/phpunit": "^13.0",
         "symfony/browser-kit": "^7.4",
-        "symfony/css-selector": "^7.4",
+        "symfony/css-selector": "^8.2",
         "symfony/debug-bundle": "^7.4",
         "symfony/maker-bundle": "^1.44",
         "symfony/phpunit-bridge": "^7.4",
