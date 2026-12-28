@@ -5,7 +5,10 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
-import { useMercureSubscription } from "@/shared/api"
+import {
+  buildUserCalendarSyncTopic,
+  useMercureSubscription,
+} from "@/shared/api"
 import type { Result } from "@/shared/result"
 import { calendarSyncKeys } from "../../application/calendar-sync-keys"
 import { disconnectCalendarProviderUseCase } from "../../application/use-cases/disconnect-calendar-provider.use-case"
@@ -52,7 +55,7 @@ export function useCalendarSyncRealtimeSync(
   const enabled = typeof userId === "number" && userId > 0
 
   useMercureSubscription({
-    topics: enabled ? [`/users/${userId}/calendar-sync`] : [],
+    topics: enabled ? [buildUserCalendarSyncTopic(userId)] : [],
     enabled,
     onMessage: () => {
       void queryClient.invalidateQueries({

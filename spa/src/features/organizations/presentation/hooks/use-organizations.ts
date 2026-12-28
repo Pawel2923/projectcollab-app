@@ -5,7 +5,12 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query"
-import { useMercureSubscription } from "@/shared/api"
+import { useUserContext } from "@/features/authentication"
+import {
+  buildUserOrganizationMembersTopic,
+  buildUserOrganizationsTopic,
+  useMercureSubscription,
+} from "@/shared/api"
 import type { Result } from "@/shared/result"
 import type {
   AcceptOrganizationInvitationError,
@@ -343,10 +348,12 @@ export function useRemoveOrganizationImageMutation(): UseMutationResult<
 
 export function useOrganizationsRealtimeSync(enabled: boolean = true): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe = enabled && userId !== null && userId > 0
 
   useMercureSubscription({
-    topics: ["/organizations"],
-    enabled,
+    topics: canSubscribe ? [buildUserOrganizationsTopic(userId)] : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: organizationKeys.lists(),
@@ -360,13 +367,17 @@ export function useOrganizationDetailRealtimeSync(
   enabled: boolean = true
 ): void {
   const queryClient = useQueryClient()
+  const userId = useUserContext()?.user?.id ?? null
+  const canSubscribe = enabled && userId !== null && userId > 0
 
   useMercureSubscription({
-    topics: [
-      "/organizations",
-      `/organization_members?organizationId=${organizationId}`,
-    ],
-    enabled,
+    topics: canSubscribe
+      ? [
+          buildUserOrganizationsTopic(userId),
+          buildUserOrganizationMembersTopic(userId, organizationId),
+        ]
+      : [],
+    enabled: canSubscribe,
     onMessage: () => {
       void queryClient.invalidateQueries({
         queryKey: organizationKeys.detail(organizationId),
