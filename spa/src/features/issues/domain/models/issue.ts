@@ -88,6 +88,7 @@ export interface IssueAttachment {
   readonly type: string
   readonly path: string
   readonly filename: string
+  readonly pendingScan: boolean
   readonly uploadedAt: UtcIsoString
 }
 

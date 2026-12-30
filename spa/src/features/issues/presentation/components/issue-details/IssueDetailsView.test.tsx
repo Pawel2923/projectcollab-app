@@ -123,6 +123,7 @@ const SAMPLE_ISSUE: IssueDetail = {
       type: "application/pdf",
       path: "design-spec-123.pdf",
       filename: "design-spec-123.pdf",
+      pendingScan: false,
       uploadedAt: "2026-12-03T10:00:00Z" as UtcIsoString,
     },
   ],

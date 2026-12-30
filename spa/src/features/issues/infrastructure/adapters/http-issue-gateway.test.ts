@@ -443,16 +443,22 @@ describe("HttpIssueGateway", () => {
     deps.apiClient.post.mockResolvedValueOnce({
       "@id": "/core-api/attachments/9",
       id: 9,
-      type: "text/plain",
-      path: "notes-123.txt",
+      type: "text/markdown",
+      path: "opaque-uuid-9",
+      originalName: "notes (2).md",
+      pendingScan: true,
       uploadedAt: "2026-12-08T10:00:00Z",
     })
     const blob = new Blob(["secret"], { type: "text/plain" })
-    deps.apiFetchBlob.mockResolvedValueOnce(blob)
+    deps.apiFetchBlob
+      .mockResolvedValueOnce(blob)
+      .mockRejectedValueOnce(
+        createApiError(409, { detail: "Attachment is pending malware scan" })
+      )
     deps.apiClient.delete.mockResolvedValueOnce(null)
 
     const gateway = new HttpIssueGateway(deps as never)
-    const file = new File(["secret"], "notes.txt", { type: "text/plain" })
+    const file = new File(["secret"], "notes.md", { type: "text/markdown" })
 
     const uploaded = await gateway.uploadIssueAttachment({
       issueId: 10,
@@ -462,7 +468,8 @@ describe("HttpIssueGateway", () => {
     expect(uploaded.ok).toBe(true)
     if (uploaded.ok) {
       expect(uploaded.value.id).toBe(9)
-      expect(uploaded.value.filename).toBe("notes-123.txt")
+      expect(uploaded.value.filename).toBe("notes (2).md")
+      expect(uploaded.value.pendingScan).toBe(true)
     }
     const [uploadUrl, uploadBody] = deps.apiClient.post.mock.calls[0] ?? []
     expect(uploadUrl).toBe("/core-api/attachments")
@@ -475,6 +482,12 @@ describe("HttpIssueGateway", () => {
       "/core-api/attachments/9/download"
     )
     expect(downloaded.ok).toBe(true)
+
+    const pendingDownload = await gateway.downloadIssueAttachment(9)
+    expect(pendingDownload.ok).toBe(false)
+    if (!pendingDownload.ok) {
+      expect(pendingDownload.error.kind).toBe("conflict")
+    }
 
     const deleted = await gateway.deleteIssueAttachment(9)
     expect(deps.apiClient.delete).toHaveBeenCalledWith(

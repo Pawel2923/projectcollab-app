@@ -4,7 +4,7 @@ import {
   type IssueError,
 } from "../errors/issue-error"
 
-export const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024
+export const MAX_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024
 
 export interface AttachmentFileDescriptor {
   readonly name: string
@@ -50,11 +50,11 @@ export function validateAttachmentFile(
         [
           {
             propertyPath: "file",
-            message: "Attachment file exceeds the maximum size of 10 MB.",
+            message: "Attachment file exceeds the maximum size of 20 MB.",
             code: "FILE_TOO_LARGE",
           },
         ],
-        "Attachment file exceeds the maximum size of 10 MB."
+        "Attachment file exceeds the maximum size of 20 MB."
       )
     )
   }

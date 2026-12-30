@@ -7,16 +7,20 @@ import {
 
 describe("issue-attachments domain service", () => {
   describe("validateAttachmentFile", () => {
-    it("accepts a non-empty file within the 10 MB limit", () => {
+    it("defines a 20 MB maximum attachment size limit", () => {
+      expect(MAX_ATTACHMENT_SIZE_BYTES).toBe(20 * 1024 * 1024)
+    })
+
+    it("accepts a non-empty file within the 20 MB limit", () => {
       const result = validateAttachmentFile({
-        name: "spec.pdf",
-        size: 1024,
+        name: "image.dockerbuild",
+        size: 15 * 1024 * 1024,
       })
 
       expect(result.ok).toBe(true)
     })
 
-    it("accepts a file at the exact 10 MB limit", () => {
+    it("accepts a file at the exact 20 MB limit", () => {
       const result = validateAttachmentFile({
         name: "max-size.bin",
         size: MAX_ATTACHMENT_SIZE_BYTES,
@@ -52,7 +56,7 @@ describe("issue-attachments domain service", () => {
       }
     })
 
-    it("rejects a file exceeding 10 MB with FILE_TOO_LARGE code", () => {
+    it("rejects a file exceeding 20 MB with FILE_TOO_LARGE code", () => {
       const result = validateAttachmentFile({
         name: "huge.zip",
         size: MAX_ATTACHMENT_SIZE_BYTES + 1,
@@ -63,6 +67,7 @@ describe("issue-attachments domain service", () => {
         expect(result.error.kind).toBe("validation")
         if (result.error.kind === "validation") {
           expect(result.error.violations[0]?.code).toBe("FILE_TOO_LARGE")
+          expect(result.error.message).toContain("20 MB")
         }
       }
     })

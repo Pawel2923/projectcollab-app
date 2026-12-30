@@ -52,14 +52,15 @@ const sampleAttachment: IssueAttachment = {
   id: 12,
   iri: "/core-api/attachments/12",
   type: "application/pdf",
-  path: "design-spec-123.pdf",
-  filename: "design-spec-123.pdf",
+  path: "uuid-123",
+  filename: "design-spec.pdf",
+  pendingScan: true,
   uploadedAt: "2026-12-08T10:00:00Z" as UtcIsoString,
 }
 
 describe("issue attachment use cases", () => {
   describe("UploadIssueAttachmentUseCase", () => {
-    it("rejects files exceeding 10 MB without calling gateway", async () => {
+    it("rejects files exceeding 20 MB without calling gateway", async () => {
       const gateway = createMockGateway()
       const useCase = new UploadIssueAttachmentUseCase(gateway)
       const oversizedFile = new File(["a"], "big.bin")
