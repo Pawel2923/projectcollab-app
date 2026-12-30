@@ -23,6 +23,7 @@ framework:
       'App\Message\SyncProjectCalendarMessage': async
       'App\Message\SyncIssueCalendarMessage': async
       'App\Message\CleanupProjectCalendarMessage': async
+      'App\Message\ScanAttachmentMessage': async
 
     default_bus: messenger.bus.default
 
