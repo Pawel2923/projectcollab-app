@@ -113,6 +113,10 @@ describe("OrganizationProjectsView", () => {
       </QueryClientProvider>
     )
 
+    const searchInput = html.match(/<input[^>]*type="search"[^>]*>/)?.[0]
+    expect(searchInput).toBeDefined()
+    expect(searchInput).toContain('autoComplete="off"')
+    expect(searchInput).toContain('data-1p-ignore="true"')
     expect(html).toContain(m.projects_page_title())
     expect(html).toContain("Acme Engineering")
     expect(html).toContain("Web Platform")

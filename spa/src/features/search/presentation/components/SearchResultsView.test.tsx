@@ -60,6 +60,10 @@ describe("SearchResultsView", () => {
       <SearchResultsView query="" onQuerySubmit={vi.fn()} />
     )
 
+    const searchInput = html.match(/<input[^>]*type="search"[^>]*>/)?.[0]
+    expect(searchInput).toBeDefined()
+    expect(searchInput).toContain('autoComplete="off"')
+    expect(searchInput).toContain('data-1p-ignore="true"')
     expect(html).toContain(m.search_page_title())
     expect(html).toContain(m.search_page_description())
   })

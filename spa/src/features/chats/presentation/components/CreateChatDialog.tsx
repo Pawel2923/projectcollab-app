@@ -298,6 +298,7 @@ export function CreateChatDialog({
               />
               <Input
                 type="search"
+                autoComplete="off"
                 value={directSearch}
                 onChange={(event) => setDirectSearch(event.target.value)}
                 placeholder={m.chat_create_direct_search_placeholder()}
@@ -499,6 +500,7 @@ export function CreateChatDialog({
                 />
                 <Input
                   type="search"
+                  autoComplete="off"
                   value={groupSearch}
                   onChange={(event) => setGroupSearch(event.target.value)}
                   placeholder={m.chat_create_direct_search_placeholder()}

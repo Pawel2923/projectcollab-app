@@ -190,6 +190,7 @@ export function IssueSprintField({
               <div className="border-b border-border p-2">
                 <Input
                   type="text"
+                  autoComplete="off"
                   placeholder={m.issue_detail_sprint_search_placeholder()}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}

@@ -12,7 +12,13 @@ import {
 } from "lucide-react"
 import { m } from "@/paraglide/messages"
 import { cn } from "@/shared/lib/utils"
-import { Button, Dialog, DialogContent, DialogTitle } from "@/shared/ui"
+import {
+  AUTOFILL_IGNORE_ATTRIBUTES,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui"
 import {
   hasSearchResults,
   normalizeSearchQuery,
@@ -238,6 +244,8 @@ export function SearchCommandDialog({
           <input
             type="text"
             role="combobox"
+            autoComplete="off"
+            {...AUTOFILL_IGNORE_ATTRIBUTES}
             aria-expanded="true"
             aria-controls="global-search-listbox"
             aria-activedescendant={

@@ -127,6 +127,7 @@ export function InviteChatMemberDialog({
             />
             <Input
               type="search"
+              autoComplete="off"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={m.chat_invite_search_placeholder()}

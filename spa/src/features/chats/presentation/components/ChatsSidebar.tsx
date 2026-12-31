@@ -140,6 +140,7 @@ export function ChatsSidebar({
           />
           <Input
             type="search"
+            autoComplete="off"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={m.chat_sidebar_search_placeholder()}
