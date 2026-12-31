@@ -145,6 +145,7 @@ export function subscribeToMercure<T = unknown>(
   let currentSource: MercureEventSourceLike | null = null
   let retryTimeout: ReturnType<typeof setTimeout> | null = null
   let retryCount = 0
+  let hasRefreshedSinceOpen = false
   let closed = false
   let recoveringFromOnline = false
 
@@ -178,6 +179,7 @@ export function subscribeToMercure<T = unknown>(
         return
       }
       retryCount = 0
+      hasRefreshedSinceOpen = false
     }
 
     source.onmessage = (event: MessageEvent<string>) => {
@@ -185,6 +187,7 @@ export function subscribeToMercure<T = unknown>(
         return
       }
       retryCount = 0
+      hasRefreshedSinceOpen = false
       try {
         const parsed = JSON.parse(event.data) as T
         onMessage(parsed)
@@ -213,6 +216,16 @@ export function subscribeToMercure<T = unknown>(
         randomFn
       )
 
+      if (hasRefreshedSinceOpen) {
+        clearRetryTimer()
+        retryTimeout = setTimeout(() => {
+          retryTimeout = null
+          connect()
+        }, delayMs)
+        return
+      }
+
+      hasRefreshedSinceOpen = true
       void refreshTokens()
         .then((refreshed) => {
           if (closed) {
@@ -245,6 +258,7 @@ export function subscribeToMercure<T = unknown>(
 
     recoveringFromOnline = true
     retryCount = 0
+    hasRefreshedSinceOpen = false
     clearRetryTimer()
 
     void refreshTokens()

@@ -369,11 +369,13 @@ export function AccountSettingsView() {
     if (completedUploadPreviewUrl) {
       URL.revokeObjectURL(completedUploadPreviewUrl)
     }
+    if (emailChanged) {
+      void navigate({ to: "/verify-email", replace: true })
+      return
+    }
     setProfileNotice({
       kind: "success",
-      message: emailChanged
-        ? m.account_profile_email_changed()
-        : m.account_profile_saved(),
+      message: m.account_profile_saved(),
     })
   }
 

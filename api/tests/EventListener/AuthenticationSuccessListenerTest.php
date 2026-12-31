@@ -19,7 +19,7 @@ final class AuthenticationSuccessListenerTest extends TestCase
 {
     public function testIssuesPerUserUrlPatternMercureGrantInsteadOfWildcard(): void
     {
-        $user = new User()->setEmail('alice@example.com');
+        $user = new User()->setEmail('alice@example.com')->setIsVerified(true);
         new \ReflectionProperty($user, 'id')->setValue($user, 42);
 
         $capturedSubscribe = null;
@@ -67,6 +67,35 @@ final class AuthenticationSuccessListenerTest extends TestCase
         self::assertSame('__Secure-mercure_access_token', $cookies[0]->getName());
         self::assertTrue($cookies[0]->isSecure());
         self::assertTrue($cookies[0]->isHttpOnly());
+    }
+
+    public function testDoesNotMintMercureCookieAndClearsExistingCookiesForUnverifiedUser(): void
+    {
+        $user = new User()->setEmail('pending@example.com')->setIsVerified(false);
+        new \ReflectionProperty($user, 'id')->setValue($user, 42);
+
+        $tokenFactory = $this->createMock(TokenFactoryInterface::class);
+        $tokenFactory->expects(self::never())->method('create');
+
+        $hub = $this->createStub(HubInterface::class);
+        $hub->method('getFactory')->willReturn($tokenFactory);
+        $hub->method('getCookieName')->willReturn('__Secure-mercure_access_token');
+
+        $requestStack = new RequestStack();
+        $requestStack->push(Request::create('/core-api/auth/login', 'POST', [], [], [], ['HTTPS' => 'on']));
+
+        $response = new Response();
+        $event = new AuthenticationSuccessEvent([], $user, $response);
+
+        $listener = new AuthenticationSuccessListener($hub, $requestStack, '');
+        $listener->onAuthenticationSuccess($event);
+
+        $cookies = $response->headers->getCookies();
+        self::assertNotEmpty($cookies);
+        foreach ($cookies as $cookie) {
+            self::assertSame('', (string) $cookie->getValue());
+            self::assertSame(1, $cookie->getExpiresTime());
+        }
     }
 
     public function testSkipsMercureCookieWhenUserHasNoId(): void

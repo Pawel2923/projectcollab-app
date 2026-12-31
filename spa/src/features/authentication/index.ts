@@ -1,5 +1,5 @@
 // Domain models, ports, and services
-export type { User, UserLike } from "./domain/models/user"
+export { isUserVerified, type User, type UserLike } from "./domain/models/user"
 export type {
   LoginCredentials,
   SignUpCredentials,

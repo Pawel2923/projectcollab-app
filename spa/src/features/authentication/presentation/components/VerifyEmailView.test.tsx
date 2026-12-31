@@ -93,6 +93,34 @@ describe("VerifyEmailView & ResendVerifyEmailButton", () => {
     expect(html).not.toContain(m.auth_verify_email_resend_button())
   })
 
+  it("renders logout button and home back link when an authenticated unverified user views /verify-email", () => {
+    const html = renderToString(
+      <UserContext.Provider
+        value={{
+          user: {
+            id: 2,
+            email: "pending@example.com",
+            roles: ["ROLE_USER"],
+            isVerified: false,
+          },
+          setUser: () => {},
+          isLoading: false,
+          isLoggingOut: false,
+          logout: async () => {},
+        }}
+      >
+        <VerifyEmailView />
+      </UserContext.Provider>
+    )
+
+    expect(html).toContain(
+      m.auth_verify_email_sent_to({ email: "pending@example.com" })
+    )
+    expect(html).toContain(m.auth_verify_email_resend_button())
+    expect(html).toContain(m.landing_nav_log_out())
+    expect(html).not.toContain('href="/signup"')
+  })
+
   describe("resolveResendVerifyEmailError", () => {
     it("maps TooManyRequestsError to rate-limit message", () => {
       expect(resolveResendVerifyEmailError(createTooManyRequestsError())).toBe(

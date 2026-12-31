@@ -4,6 +4,7 @@
 	{$CADDY_GLOBAL_OPTIONS}
 
 	servers {
+		trusted_proxies static private_ranges
 		timeouts {
 			read_header 10s
 			read_body 30s
@@ -66,6 +67,8 @@
 			transport bolt {$MERCURE_TRANSPORT_URL:bolt:///data/mercure.db}
 			heartbeat 30s
 			write_timeout 0
+			resource_identifier {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure}
+			cors_origins {$MERCURE_CORS_ORIGINS:https://localhost}
 			issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
 				publisher {
 					jwt {env.MERCURE_PUBLISHER_JWT_KEY}

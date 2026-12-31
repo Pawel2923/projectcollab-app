@@ -4,6 +4,7 @@ import {
   formatApiUrl,
   onAuthFailure,
   notifyAuthFailure,
+  onEmailVerificationRequired,
   refreshTokens,
   setRefreshTokenResolver,
   apiFetch,
@@ -330,6 +331,60 @@ describe("apiFetch auth failure and retry lifecycle", () => {
         code: "bd79c0ab-ddba-46cc-a703-a7a4b08de310",
       },
     ])
+  })
+
+  it("notifies email verification listeners on 403 EMAIL_NOT_VERIFIED without triggering auth failure or token refresh", async () => {
+    const authFailureListener = vi.fn()
+    const verificationListener = vi.fn()
+    const unsubscribeAuth = onAuthFailure(authFailureListener)
+    const unsubscribeVerification =
+      onEmailVerificationRequired(verificationListener)
+
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      status: 403,
+      ok: false,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => ({
+        code: "EMAIL_NOT_VERIFIED",
+        detail: "Please verify your email address.",
+      }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(apiFetch("/organizations")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 403,
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(verificationListener).toHaveBeenCalledTimes(1)
+    expect(authFailureListener).not.toHaveBeenCalled()
+    expect(mockLocation.href).toBe("")
+
+    unsubscribeAuth()
+    unsubscribeVerification()
+  })
+
+  it("does not notify email verification listeners on ordinary 403 Forbidden responses", async () => {
+    const verificationListener = vi.fn()
+    const unsubscribeVerification =
+      onEmailVerificationRequired(verificationListener)
+
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      status: 403,
+      ok: false,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => ({ detail: "Access Denied." }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(apiFetch("/organizations/1")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 403,
+    })
+
+    expect(verificationListener).not.toHaveBeenCalled()
+    unsubscribeVerification()
   })
 })
 

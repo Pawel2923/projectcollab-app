@@ -16,6 +16,22 @@ describe("Auth Guards", () => {
     email: "john@example.com",
     roles: ["ROLE_USER"],
     username: "john",
+    isVerified: true,
+  }
+
+  const unverifiedUser: User = {
+    id: 2,
+    email: "pending@example.com",
+    roles: ["ROLE_USER"],
+    username: "pending",
+    isVerified: false,
+  }
+
+  const userWithoutVerificationFlag: User = {
+    id: 3,
+    email: "unknown@example.com",
+    roles: ["ROLE_USER"],
+    username: "unknown",
   }
 
   describe("formatRedirectUrl", () => {
@@ -165,6 +181,40 @@ describe("Auth Guards", () => {
         expect(redirectError.options.to).toBe("/signin")
       }
     })
+
+    it("throws a redirect to /verify-email when authenticated user is not verified", async () => {
+      mockQueryClient.ensureQueryData.mockResolvedValueOnce(unverifiedUser)
+
+      try {
+        await requireAuth({
+          queryClient: mockQueryClient as unknown as QueryClient,
+          location,
+        })
+        expect.fail("Should have thrown a redirect")
+      } catch (error) {
+        expect(isRedirect(error)).toBe(true)
+        const redirectError = error as { options: { to: string } }
+        expect(redirectError.options.to).toBe("/verify-email")
+      }
+    })
+
+    it("throws a redirect to /verify-email when authenticated user is missing isVerified flag", async () => {
+      mockQueryClient.ensureQueryData.mockResolvedValueOnce(
+        userWithoutVerificationFlag
+      )
+
+      try {
+        await requireAuth({
+          queryClient: mockQueryClient as unknown as QueryClient,
+          location,
+        })
+        expect.fail("Should have thrown a redirect")
+      } catch (error) {
+        expect(isRedirect(error)).toBe(true)
+        const redirectError = error as { options: { to: string } }
+        expect(redirectError.options.to).toBe("/verify-email")
+      }
+    })
   })
 
   describe("requireGuest", () => {
@@ -230,6 +280,22 @@ describe("Auth Guards", () => {
         expect(redirectError.options.to).toBe(
           "/organizations/join/K7M4P9Q2R8W3"
         )
+      }
+    })
+
+    it("throws a redirect to /verify-email when authenticated user is not verified", async () => {
+      mockQueryClient.ensureQueryData.mockResolvedValueOnce(unverifiedUser)
+
+      try {
+        await requireGuest({
+          queryClient: mockQueryClient as unknown as QueryClient,
+          redirectUrl: "/organizations",
+        })
+        expect.fail("Should have thrown a redirect")
+      } catch (error) {
+        expect(isRedirect(error)).toBe(true)
+        const redirectError = error as { options: { to: string } }
+        expect(redirectError.options.to).toBe("/verify-email")
       }
     })
   })
