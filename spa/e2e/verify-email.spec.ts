@@ -128,6 +128,49 @@ test.describe("Email Verification Flow", () => {
     await expect(goToAppBtn).toHaveAttribute("href", "/organizations")
   })
 
+  test("redirects an authenticated unverified user from /organizations to /verify-email and exposes logout", async ({
+    page,
+  }) => {
+    await page.unroute("**/core-api/users/me")
+    await page.route("**/core-api/users/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/ld+json",
+        body: JSON.stringify({
+          id: 8,
+          email: "pending@example.com",
+          roles: ["ROLE_USER"],
+          isVerified: false,
+        }),
+      })
+    })
+    await page.route("**/core-api/organizations*", async (route) => {
+      await route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({
+          code: "EMAIL_NOT_VERIFIED",
+          detail: "Please verify your email address.",
+        }),
+      })
+    })
+
+    await page.goto("./organizations")
+
+    await expect(page).toHaveURL(/\/verify-email\/?$/)
+    await expect(
+      page.getByRole("heading", { name: "Zweryfikuj email" })
+    ).toBeVisible()
+    await expect(
+      page.getByText(
+        "Wysłaliśmy link weryfikacyjny na adres pending@example.com."
+      )
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Wyloguj się" })
+    ).toBeVisible()
+  })
+
   test("shows invalid link error on /verify-email/verify without calling API when query params are incomplete", async ({
     page,
   }) => {

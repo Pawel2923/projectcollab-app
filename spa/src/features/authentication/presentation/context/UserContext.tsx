@@ -43,11 +43,24 @@ export function UserProvider({
   const queryClient = useQueryClient()
 
   React.useEffect(() => {
-    return authGateway.onAuthFailure(() => {
+    const unsubscribeAuthFailure = authGateway.onAuthFailure(() => {
       setUserState(null)
       void queryClient.cancelQueries({ queryKey: authKeys.currentUser() })
       queryClient.setQueryData(authKeys.currentUser(), null)
     })
+
+    const unsubscribeVerificationRequired =
+      authGateway.onEmailVerificationRequired(() => {
+        setUserState(null)
+        void queryClient.invalidateQueries({
+          queryKey: authKeys.currentUser(),
+        })
+      })
+
+    return () => {
+      unsubscribeAuthFailure()
+      unsubscribeVerificationRequired()
+    }
   }, [queryClient])
 
   const { data: fetchedUser, isLoading } = useQuery({

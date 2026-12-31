@@ -1,6 +1,6 @@
 import { redirect } from "@tanstack/react-router"
 import type { QueryClient } from "@tanstack/react-query"
-import type { User } from "../../domain/models/user"
+import { isUserVerified, type User } from "../../domain/models/user"
 import { authKeys } from "../../application/auth-keys"
 import { fetchCurrentUser } from "../context/UserContext"
 import { getPostLoginRedirect } from "../../domain/services/auth-navigation"
@@ -54,6 +54,12 @@ export async function requireAuth({
     })
   }
 
+  if (!isUserVerified(user)) {
+    throw redirect({
+      to: "/verify-email",
+    })
+  }
+
   return { user }
 }
 
@@ -75,6 +81,12 @@ export async function requireGuest({
   }
 
   if (user) {
+    if (!isUserVerified(user)) {
+      throw redirect({
+        to: "/verify-email",
+      })
+    }
+
     throw redirect({
       to: getPostLoginRedirect(redirectUrl),
     })

@@ -43,4 +43,5 @@ export interface AuthGatewayPort {
   /** Exchanges the refresh-token cookie for a new access-token cookie. */
   refreshTokens(): Promise<boolean>
   onAuthFailure(callback: () => void): () => void
+  onEmailVerificationRequired?(callback: () => void): () => void
 }

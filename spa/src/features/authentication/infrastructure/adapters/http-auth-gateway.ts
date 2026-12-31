@@ -28,8 +28,10 @@ import {
   formatApiUrl,
   isApiError,
   onAuthFailure as defaultOnAuthFailure,
+  onEmailVerificationRequired as defaultOnEmailVerificationRequired,
   refreshTokens as defaultRefreshTokens,
   type AuthFailureCallback,
+  type EmailVerificationRequiredCallback,
 } from "@/shared/api"
 import {
   getAppLocale as defaultGetAppLocale,
@@ -45,6 +47,7 @@ interface HttpAuthGatewayDependencies {
   readonly apiFetch?: typeof defaultApiFetch
   readonly refreshTokens?: typeof defaultRefreshTokens
   readonly onAuthFailure?: typeof defaultOnAuthFailure
+  readonly onEmailVerificationRequired?: typeof defaultOnEmailVerificationRequired
   readonly getLocale?: () => AppLocale
   readonly navigateToUrl?: (url: string) => void
 }
@@ -60,6 +63,7 @@ export class HttpAuthGateway implements AuthGatewayPort {
   private readonly fetcher: typeof defaultApiFetch
   private readonly refreshTokenFn: typeof defaultRefreshTokens
   private readonly onAuthFailureFn: typeof defaultOnAuthFailure
+  private readonly onEmailVerificationRequiredFn: typeof defaultOnEmailVerificationRequired
   private readonly getLocaleFn: () => AppLocale
   private readonly navigateToUrlFn: (url: string) => void
 
@@ -68,6 +72,9 @@ export class HttpAuthGateway implements AuthGatewayPort {
     this.fetcher = dependencies.apiFetch ?? defaultApiFetch
     this.refreshTokenFn = dependencies.refreshTokens ?? defaultRefreshTokens
     this.onAuthFailureFn = dependencies.onAuthFailure ?? defaultOnAuthFailure
+    this.onEmailVerificationRequiredFn =
+      dependencies.onEmailVerificationRequired ??
+      defaultOnEmailVerificationRequired
     this.getLocaleFn = dependencies.getLocale ?? defaultGetAppLocale
     this.navigateToUrlFn = dependencies.navigateToUrl ?? defaultNavigateToUrl
   }
@@ -328,6 +335,12 @@ export class HttpAuthGateway implements AuthGatewayPort {
 
   public onAuthFailure(callback: AuthFailureCallback): () => void {
     return this.onAuthFailureFn(callback)
+  }
+
+  public onEmailVerificationRequired(
+    callback: EmailVerificationRequiredCallback
+  ): () => void {
+    return this.onEmailVerificationRequiredFn(callback)
   }
 }
 
