@@ -206,17 +206,25 @@ export function CreateIssueForm({
           <Label htmlFor="create-issue-title">
             {m.issue_create_title_label()}
           </Label>
-          <Input
-            id="create-issue-title"
-            type="text"
-            placeholder={m.issue_create_title_placeholder()}
-            autoComplete="off"
-            disabled={isSubmitting}
-            aria-invalid={Boolean(errors.title)}
-            aria-describedby={
-              errors.title ? "create-issue-title-error" : undefined
-            }
-            {...register("title")}
+          <Controller
+            control={control}
+            name="title"
+            render={({ field }) => (
+              <Input
+                id="create-issue-title"
+                type="text"
+                placeholder={m.issue_create_title_placeholder()}
+                autoComplete="off"
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={
+                  errors.title ? "create-issue-title-error" : undefined
+                }
+                {...field}
+                value={field.value ?? ""}
+                name="create-issue-title"
+                disabled={isSubmitting}
+              />
+            )}
           />
           {errors.title?.message && (
             <span

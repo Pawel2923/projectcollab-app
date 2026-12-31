@@ -23,6 +23,12 @@ describe("UpdateOrganizationNameForm", () => {
 
     expect(html).toContain(m.org_settings_rename_title())
     expect(html).toContain(m.org_settings_rename_label())
+    expect(html).toContain('id="organization-settings-name"')
+    expect(html).toContain('name="organization-settings-name"')
+    expect(html).toContain('autoComplete="off"')
+    expect(html).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="name"')
+    expect(html).not.toContain('autoComplete="organization"')
     expect(html).toContain('value="Acme Engineering"')
     expect(html).toContain(m.org_settings_rename_submit())
   })

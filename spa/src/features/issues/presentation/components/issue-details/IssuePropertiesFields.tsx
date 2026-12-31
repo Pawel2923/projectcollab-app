@@ -277,6 +277,7 @@ export function IssuePropertiesFields({
         <Input
           id="issue-prop-estimated"
           placeholder="2h 30m"
+          autoComplete="off"
           disabled={isDisabled}
           aria-invalid={Boolean(errors.estimated)}
           {...register("estimated")}
@@ -295,6 +296,7 @@ export function IssuePropertiesFields({
         <Input
           id="issue-prop-logged"
           placeholder="1h 15m"
+          autoComplete="off"
           disabled={isDisabled}
           aria-invalid={Boolean(errors.loggedTime)}
           {...register("loggedTime")}

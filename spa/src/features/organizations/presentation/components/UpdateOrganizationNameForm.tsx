@@ -1,7 +1,12 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckIcon, Loader2Icon } from "lucide-react"
-import { useForm, useWatch, type UseFormSetError } from "react-hook-form"
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type UseFormSetError,
+} from "react-hook-form"
 import { m } from "@/paraglide/messages"
 import { mapApiPlatformViolations } from "@/shared/api"
 import {
@@ -76,7 +81,6 @@ export function UpdateOrganizationNameForm({
 
   const {
     control,
-    register,
     handleSubmit,
     reset,
     setError,
@@ -96,14 +100,6 @@ export function UpdateOrganizationNameForm({
 
   const watchedName = useWatch({ control, name: "name" }) ?? ""
   const isUnchanged = watchedName.trim() === currentName.trim()
-
-  const nameField = register("name", {
-    onChange: () => {
-      if (savedSuccess) {
-        setSavedSuccess(false)
-      }
-    },
-  })
 
   const onSubmit = async (data: UpdateOrganizationNameFormData) => {
     clearErrors()
@@ -153,18 +149,33 @@ export function UpdateOrganizationNameForm({
               <Label htmlFor="organization-settings-name">
                 {m.org_settings_rename_label()}
               </Label>
-              <Input
-                id="organization-settings-name"
-                type="text"
-                defaultValue={currentName}
-                placeholder={m.org_settings_rename_placeholder()}
-                autoComplete="organization"
-                disabled={isSubmitting}
-                aria-invalid={Boolean(errors.name)}
-                aria-describedby={
-                  errors.name ? "organization-settings-name-error" : undefined
-                }
-                {...nameField}
+              <Controller
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <Input
+                    id="organization-settings-name"
+                    type="text"
+                    placeholder={m.org_settings_rename_placeholder()}
+                    autoComplete="off"
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={
+                      errors.name
+                        ? "organization-settings-name-error"
+                        : undefined
+                    }
+                    {...field}
+                    value={field.value ?? ""}
+                    name="organization-settings-name"
+                    disabled={isSubmitting}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      if (savedSuccess) {
+                        setSavedSuccess(false)
+                      }
+                    }}
+                  />
+                )}
               />
               {errors.name?.message && (
                 <span

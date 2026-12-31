@@ -1,7 +1,7 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckIcon, Loader2Icon, PlusIcon } from "lucide-react"
-import { useForm, type UseFormSetError } from "react-hook-form"
+import { Controller, useForm, type UseFormSetError } from "react-hook-form"
 import { m } from "@/paraglide/messages"
 import { mapApiPlatformViolations } from "@/shared/api"
 import { cn } from "@/shared/lib/utils"
@@ -70,7 +70,7 @@ export function CreateOrganizationForm({
   const [createdSuccess, setCreatedSuccess] = React.useState(false)
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setError,
@@ -82,14 +82,6 @@ export function CreateOrganizationForm({
       name: "",
     },
     mode: "onSubmit",
-  })
-
-  const nameField = register("name", {
-    onChange: () => {
-      if (createdSuccess) {
-        setCreatedSuccess(false)
-      }
-    },
   })
 
   const onSubmit = async (data: CreateOrganizationFormData) => {
@@ -142,17 +134,31 @@ export function CreateOrganizationForm({
                 <Label htmlFor="organization-name">
                   {m.organizations_create_name_label()}
                 </Label>
-                <Input
-                  id="organization-name"
-                  type="text"
-                  placeholder={m.organizations_create_name_placeholder()}
-                  autoComplete="organization"
-                  disabled={isSubmitting}
-                  aria-invalid={Boolean(errors.name)}
-                  aria-describedby={
-                    errors.name ? "organization-name-error" : undefined
-                  }
-                  {...nameField}
+                <Controller
+                  control={control}
+                  name="name"
+                  render={({ field }) => (
+                    <Input
+                      id="organization-name"
+                      type="text"
+                      placeholder={m.organizations_create_name_placeholder()}
+                      autoComplete="off"
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={
+                        errors.name ? "organization-name-error" : undefined
+                      }
+                      {...field}
+                      value={field.value ?? ""}
+                      name="organization-name"
+                      disabled={isSubmitting}
+                      onChange={(event) => {
+                        field.onChange(event)
+                        if (createdSuccess) {
+                          setCreatedSuccess(false)
+                        }
+                      }}
+                    />
+                  )}
                 />
                 {errors.name?.message && (
                   <span

@@ -29,6 +29,11 @@ describe("UpdateProjectNameForm", () => {
 
     expect(html).toContain(m.project_settings_name_title())
     expect(html).toContain(m.project_settings_name_label())
+    expect(html).toContain('id="project-settings-name"')
+    expect(html).toContain('name="project-settings-name"')
+    expect(html).toContain('autoComplete="off"')
+    expect(html).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="name"')
     expect(html).toContain('value="Web Platform"')
     expect(html).toContain(m.project_settings_name_submit())
   })
