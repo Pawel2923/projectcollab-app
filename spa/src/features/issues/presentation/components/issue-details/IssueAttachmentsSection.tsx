@@ -2,7 +2,6 @@ import * as React from "react"
 import {
   ChevronDownIcon,
   DownloadIcon,
-  FileIcon,
   Loader2Icon,
   Trash2Icon,
   UploadIcon,
@@ -32,6 +31,7 @@ import {
   useDownloadIssueAttachmentMutation,
   useUploadIssueAttachmentMutation,
 } from "../../hooks/use-issue-details"
+import { AttachmentFileIcon } from "./AttachmentFileIcon"
 
 export interface IssueAttachmentsSectionProps {
   readonly issueId: number
@@ -113,16 +113,21 @@ export function IssueAttachmentsSection({
   }
 
   const handleDownload = async (attachment: IssueAttachment) => {
+    if (attachment.pendingScan) {
+      return
+    }
     setErrorMessage(null)
     setDownloadingId(attachment.id)
     try {
       const result = await downloadMutation.mutateAsync(attachment.id)
       if (!result.ok) {
-        setErrorMessage(
-          result.error.kind === "forbidden"
-            ? m.issue_attachments_download_forbidden()
-            : m.issue_attachments_download_error()
-        )
+        if (result.error.kind === "conflict") {
+          setErrorMessage(m.issue_attachments_download_pending_scan())
+        } else if (result.error.kind === "forbidden") {
+          setErrorMessage(m.issue_attachments_download_forbidden())
+        } else {
+          setErrorMessage(m.issue_attachments_download_error())
+        }
         return
       }
       triggerBrowserBlobDownload(result.value, attachment.filename)
@@ -191,6 +196,7 @@ export function IssueAttachmentsSection({
               {attachments.map((attachment) => {
                 const isDownloading = downloadingId === attachment.id
                 const isDeleting = deletingId === attachment.id
+                const isPendingScan = attachment.pendingScan
 
                 return (
                   <li
@@ -198,9 +204,9 @@ export function IssueAttachmentsSection({
                     className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <FileIcon
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
+                      <AttachmentFileIcon
+                        filename={attachment.filename}
+                        mimeType={attachment.type}
                       />
                       <Tooltip>
                         <TooltipTrigger
@@ -208,11 +214,11 @@ export function IssueAttachmentsSection({
                             <button
                               type="button"
                               onClick={() => void handleDownload(attachment)}
-                              disabled={isDownloading}
+                              disabled={isDownloading || isPendingScan}
                               aria-label={m.issue_attachments_download_aria({
                                 filename: attachment.filename,
                               })}
-                              className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 truncate text-left font-medium text-foreground hover:underline disabled:opacity-50"
+                              className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 truncate text-left font-medium text-foreground hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:no-underline"
                             >
                               <span className="truncate">
                                 {attachment.filename}
@@ -222,7 +228,7 @@ export function IssueAttachmentsSection({
                                   className="size-3.5 shrink-0 animate-spin text-muted-foreground"
                                   aria-hidden="true"
                                 />
-                              ) : (
+                              ) : isPendingScan ? null : (
                                 <DownloadIcon
                                   className="size-3.5 shrink-0 text-muted-foreground"
                                   aria-hidden="true"
@@ -231,8 +237,21 @@ export function IssueAttachmentsSection({
                             </button>
                           }
                         />
-                        <TooltipContent>{attachment.filename}</TooltipContent>
+                        <TooltipContent>
+                          {isPendingScan
+                            ? m.issue_attachments_pending_scan_tooltip()
+                            : attachment.filename}
+                        </TooltipContent>
                       </Tooltip>
+                      {isPendingScan && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                          <Loader2Icon
+                            className="size-3 animate-spin"
+                            aria-hidden="true"
+                          />
+                          {m.issue_attachments_scanning()}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
@@ -305,7 +324,7 @@ export function IssueAttachmentsSection({
           )}
 
           {canEdit && (
-            <div>
+            <div className="space-y-1.5">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -335,6 +354,9 @@ export function IssueAttachmentsSection({
                     : m.issue_attachments_add()}
                 </span>
               </Button>
+              <p className="text-left text-xs text-muted-foreground">
+                {m.issue_attachments_size_limit_hint()}
+              </p>
             </div>
           )}
         </div>

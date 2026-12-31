@@ -295,13 +295,18 @@ export class IssueMapper {
     const id =
       typeof dto.id === "number" ? dto.id : parseNumericIdFromRef(dto["@id"])
     const iri = dto["@id"] ?? `/core-api/attachments/${id}`
+    const originalName = dto.originalName?.trim()
 
     return Object.freeze({
       id,
       iri,
       type: dto.type,
       path: dto.path,
-      filename: extractAttachmentFilename(dto.path),
+      filename:
+        originalName && originalName.length > 0
+          ? originalName
+          : extractAttachmentFilename(dto.path),
+      pendingScan: Boolean(dto.pendingScan),
       uploadedAt: requireUtcIsoString(dto.uploadedAt, "uploadedAt"),
     })
   }

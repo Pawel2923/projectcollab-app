@@ -54,6 +54,10 @@ export function useIssueDetailQuery(
       }
       return result.value
     },
+    refetchInterval: (query) =>
+      query.state.data?.attachments.some((attachment) => attachment.pendingScan)
+        ? 3000
+        : false,
   })
 }
 

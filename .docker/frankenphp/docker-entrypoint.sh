@@ -9,16 +9,13 @@ if [ "$(id -u)" = "0" ]; then
 		groupmod -o -g "$HOST_GID" symfony
 		chown -R symfony:symfony /home/symfony
 
-		# Create vendor and var directories if they don't exist and chown to symfony
 		mkdir -p vendor var
 		chown symfony:symfony vendor var
 		setfacl -R -m u:www-data:rwX -m u:symfony:rwX var
 		setfacl -dR -m u:www-data:rwX -m u:symfony:rwX var
 
-		# Ensure Caddy volume and runtime directories are owned by the updated symfony user
 		chown -R symfony:symfony /data /config /var/run/frankenphp
 
-		# Ensure private storage mount directories exist and are owned by the updated symfony user
 		mkdir -p /var/storage/organizations /var/storage/profiles /app/var/storage/attachments /app/var/storage/reports
 		chown -R symfony:symfony /var/storage/organizations /var/storage/profiles /app/var/storage/attachments /app/var/storage/reports
 	fi

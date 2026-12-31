@@ -7,11 +7,11 @@ namespace App\Service\Attachment;
 use App\Entity\Attachment;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Component\Uid\Uuid;
 
 readonly class AttachmentStorage
 {
-    public const int MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+    public const int MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 
     private const string PRIVATE_SUBDIR = '/var/storage/attachments';
     private const string LEGACY_PUBLIC_SUBDIR = '/public/media';
@@ -19,19 +19,12 @@ readonly class AttachmentStorage
     public function __construct(
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
-        private SluggerInterface $slugger,
     ) {
     }
 
     public function store(UploadedFile $uploadedFile): string
     {
-        $originalFilename = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
-        $safeFilename = (string) $this->slugger->slug($originalFilename ?: 'attachment');
-        $extension = $uploadedFile->guessExtension()
-            ?: pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_EXTENSION)
-            ?: 'bin';
-        $safeExtension = preg_replace('/[^a-zA-Z0-9]/', '', $extension) ?: 'bin';
-        $newFilename = sprintf('%s-%s.%s', $safeFilename, uniqid('', true), $safeExtension);
+        $newFilename = Uuid::v4()->toRfc4122();
 
         $directory = $this->getPrivateDirectory();
         if (!is_dir($directory) && !mkdir($directory, 0o750, true) && !is_dir($directory)) {

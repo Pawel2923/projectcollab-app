@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: AttachmentRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_attachment_issue_original_name', columns: ['issue_id', 'original_name'])]
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
@@ -55,6 +56,14 @@ class Attachment
     #[Groups(['attachment:read', 'issue:read:item'])]
     private ?string $path = null;
 
+    #[ORM\Column(length: 255)]
+    #[Groups(['attachment:read', 'issue:read:item'])]
+    private ?string $originalName = null;
+
+    #[ORM\Column(options: ['default' => true])]
+    #[Groups(['attachment:read', 'issue:read:item'])]
+    private bool $pendingScan = true;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Groups(['attachment:read', 'issue:read:item'])]
     private ?\DateTimeImmutable $uploadedAt = null;
@@ -90,6 +99,30 @@ class Attachment
     public function setPath(string $path): static
     {
         $this->path = $path;
+
+        return $this;
+    }
+
+    public function getOriginalName(): ?string
+    {
+        return $this->originalName;
+    }
+
+    public function setOriginalName(string $originalName): static
+    {
+        $this->originalName = $originalName;
+
+        return $this;
+    }
+
+    public function isPendingScan(): bool
+    {
+        return $this->pendingScan;
+    }
+
+    public function setPendingScan(bool $pendingScan): static
+    {
+        $this->pendingScan = $pendingScan;
 
         return $this;
     }

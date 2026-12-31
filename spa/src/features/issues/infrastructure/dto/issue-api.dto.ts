@@ -70,6 +70,8 @@ export interface ApiAttachmentDto {
   readonly id?: number
   readonly type: string
   readonly path: string
+  readonly originalName?: string
+  readonly pendingScan?: boolean
   readonly uploadedAt: string
 }
 

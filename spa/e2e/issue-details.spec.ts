@@ -17,6 +17,8 @@ interface MockAttachment {
   id: number
   type: string
   path: string
+  originalName: string
+  pendingScan: boolean
   uploadedAt: string
 }
 
@@ -92,7 +94,9 @@ async function setupIssueDetailsMocks(
         "@id": "/core-api/attachments/7",
         id: 7,
         type: "application/pdf",
-        path: "initial-spec.pdf",
+        path: "c4f9b90e-65a1-4fd7-89a3-876543210000",
+        originalName: "initial-spec.pdf",
+        pendingScan: false,
         uploadedAt: "2026-12-03T10:00:00Z",
       },
     ] as MockAttachment[],
@@ -296,7 +300,9 @@ async function setupIssueDetailsMocks(
         "@id": `/core-api/attachments/${id}`,
         id,
         type: "text/plain",
-        path: "uploaded-notes.txt",
+        path: `opaque-uuid-${id}`,
+        originalName: "uploaded-notes.txt",
+        pendingScan: true,
         uploadedAt: "2026-12-08T12:00:00Z",
       }
       currentIssue = {
@@ -391,7 +397,8 @@ test.describe("Issue Details: linking, relations, and attachments", () => {
       .click()
     await expect.poll(() => mocks.getDownloadRequestedIds()).toEqual([7])
 
-    // Upload a new attachment
+    // Upload a new attachment and verify pending-scan badge + disabled download + 20 MB hint
+    await expect(page.getByText("Maximum file size: 20 MB")).toBeVisible()
     const fileInput = page.locator('input[type="file"]')
     await fileInput.setInputFiles({
       name: "uploaded-notes.txt",
@@ -399,6 +406,10 @@ test.describe("Issue Details: linking, relations, and attachments", () => {
       buffer: Buffer.from("hello attachment"),
     })
     await expect(page.getByText("uploaded-notes.txt")).toBeVisible()
+    await expect(page.getByText("Scanning...")).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Download uploaded-notes.txt" })
+    ).toBeDisabled()
 
     // Delete the uploaded attachment via AlertDialog confirmation
     await page
