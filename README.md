@@ -1,7 +1,7 @@
 # ProjectCollab
 
-[![CI Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/ci.yml?branch=main&label=CI)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/ci.yml)
-[![Production Build Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/prod-docker-build.yml?branch=main&label=Production%20Build)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/prod-docker-build.yml)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/ci.yml?label=CI)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/ci.yml)
+[![Release & Production Build](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/release-please.yml?branch=main&label=Release%20%26%20Build)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/release-please.yml)
 [![Latest Release](https://img.shields.io/github/v/release/Pawel2923/projectcollab-app?label=Release)](https://github.com/Pawel2923/projectcollab-app/releases)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-projectcollab.nis--lab.com-brightgreen)](https://projectcollab.nis-lab.com)
 

@@ -5,11 +5,6 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -19,6 +14,14 @@ jobs:
     name: Create Release PR or GitHub Release
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
 
     steps:
       - name: Run release-please
@@ -60,3 +63,23 @@ jobs:
             --head main \
             --title "chore(dev): sync release ${TAG_NAME} from main" \
             --body "Automated sync of release **${TAG_NAME}** metadata (\`VERSION\`, \`CHANGELOG.md\`, \`.release-please-manifest.json\`, \`spa/package.json\`, and \`api_platform.yaml\`) from \`main\` back into \`dev\`."
+
+  ci:
+    name: Verify Release (CI)
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Build & Push Production Image
+    needs: [release-please, ci]
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/prod-docker-build.yml
+    with:
+      tag_name: ${{ needs.release-please.outputs.tag_name }}
+      version: ${{ needs.release-please.outputs.version }}
+    secrets: inherit
