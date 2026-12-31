@@ -44,6 +44,12 @@ RUN --mount=from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
 	&& apt-get purge -y --auto-remove libzstd-dev unzip \
 	&& rm -rf /var/lib/apt/lists/* /root/.pie /root/.cache /tmp/pie*
 
+# Ensure Debian security updates (including linux-libc-dev for CVE-2026-146371) are applied
+RUN set -eux; \
+	apt-get update; \
+	apt-get upgrade -y --no-install-recommends; \
+	rm -rf /var/lib/apt/lists/*
+
 # Set up a non-root user
 RUN groupadd -g 1000 symfony && \
 	useradd -u 1000 -g symfony -m -s /bin/bash -d /home/symfony symfony
