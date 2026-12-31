@@ -354,7 +354,7 @@ export function IssueAttachmentsSection({
                     : m.issue_attachments_add()}
                 </span>
               </Button>
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-left text-xs text-muted-foreground">
                 {m.issue_attachments_size_limit_hint()}
               </p>
             </div>

@@ -58,6 +58,9 @@ describe("IssueAttachmentsSection", () => {
     expect(html).toContain("README (2).md")
     expect(html).toContain(m.issue_attachments_scanning())
     expect(html).toContain(m.issue_attachments_size_limit_hint())
+    expect(html).toContain(
+      `<p class="text-left text-xs text-muted-foreground">${m.issue_attachments_size_limit_hint()}</p>`
+    )
     expect(html).toMatch(
       new RegExp(
         `<button[^>]*disabled=""[^>]*aria-label="${m.issue_attachments_download_aria({ filename: "release.dockerbuild" })}"|<button[^>]*aria-label="${m.issue_attachments_download_aria({ filename: "release.dockerbuild" })}"[^>]*disabled=""`
