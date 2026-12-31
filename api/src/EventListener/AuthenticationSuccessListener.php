@@ -34,14 +34,34 @@ readonly class AuthenticationSuccessListener
         $now = UtcDateTime::now();
         $domain = $this->cookieDomain !== '' ? $this->cookieDomain : null;
 
-        // ── Mercure authorization cookie (Mercure 1.0 RFC 9068) ──────────
-        $tokenFactory = $this->mercureHub->getFactory();
-        if ($tokenFactory === null) {
+        $user = $event->getUser();
+        if (!$user instanceof User || $user->getId() === null) {
             return;
         }
 
-        $user = $event->getUser();
-        if (!$user instanceof User || $user->getId() === null) {
+        $cookieName = $this->mercureHub->getCookieName();
+
+        if ($user->isVerified() !== true) {
+            $mercureCookieNames = array_unique(array_filter([
+                $cookieName,
+                '__Secure-mercure_access_token',
+                'mercure_access_token',
+                'mercureAuthorization',
+            ]));
+
+            foreach ($mercureCookieNames as $clearName) {
+                $clearSecure = $isSecure || str_starts_with($clearName, '__Secure-') || str_starts_with($clearName, '__Host-');
+                $event->getResponse()->headers->setCookie(
+                    Cookie::create($clearName, '', 1, '/', $domain, $clearSecure, true, false, Cookie::SAMESITE_LAX)
+                );
+            }
+
+            return;
+        }
+
+        // ── Mercure authorization cookie (Mercure 1.0 RFC 9068) ──────────
+        $tokenFactory = $this->mercureHub->getFactory();
+        if ($tokenFactory === null) {
             return;
         }
 
@@ -57,7 +77,6 @@ readonly class AuthenticationSuccessListener
             $claims,
         );
 
-        $cookieName = $this->mercureHub->getCookieName();
         $cookieSecure = $isSecure || str_starts_with($cookieName, '__Secure-') || str_starts_with($cookieName, '__Host-');
 
         $event->getResponse()->headers->setCookie(new Cookie(
