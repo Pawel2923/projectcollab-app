@@ -79,6 +79,16 @@
 		}
 	}
 
+	handle /.well-known/microsoft-identity-association.json {
+		@has_ms_client_id expression `{env.MICROSOFT_CLIENT_ID}.matches("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")`
+		handle @has_ms_client_id {
+			header Content-Type application/json
+			header Cache-Control "no-cache"
+			respond `{"associatedApplications":[{"applicationId":"{env.MICROSOFT_CLIENT_ID}"}]}` 200
+		}
+		respond 404
+	}
+
 	@api path /core-api*
 	handle @api {
 		php_server {
