@@ -328,6 +328,7 @@ export function IssueFilterDialog({
                 ) : (
                   <Input
                     type="text"
+                    autoComplete="off"
                     aria-label={m.issues_filter_value_label()}
                     placeholder={
                       filterField === "estimated"

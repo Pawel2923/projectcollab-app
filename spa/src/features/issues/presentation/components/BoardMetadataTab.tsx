@@ -244,6 +244,7 @@ export function BoardMetadataTab({
       <>
         <Input
           value={editingValue}
+          autoComplete="off"
           disabled={isBusy}
           aria-label={labels.editAriaLabel(item.value)}
           onChange={(event) => setEditingValue(event.target.value)}
@@ -327,6 +328,7 @@ export function BoardMetadataTab({
           <Input
             placeholder={labels.placeholder}
             aria-label={labels.addHeading}
+            autoComplete="off"
             value={newValue}
             disabled={isBusy}
             onChange={(event) => setNewValue(event.target.value)}

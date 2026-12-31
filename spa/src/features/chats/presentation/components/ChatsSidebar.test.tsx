@@ -101,6 +101,10 @@ describe("ChatsSidebar", () => {
       />
     )
 
+    const searchInput = html.match(/<input[^>]*type="search"[^>]*>/)?.[0]
+    expect(searchInput).toBeDefined()
+    expect(searchInput).toContain('autoComplete="off"')
+    expect(searchInput).toContain('data-1p-ignore="true"')
     expect(html).toContain(m.chat_sidebar_section_general())
     expect(html).toContain(m.chat_sidebar_section_direct())
     expect(html).toContain(m.chat_sidebar_section_group())

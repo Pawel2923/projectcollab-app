@@ -1,7 +1,7 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, PlusIcon } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { m } from "@/paraglide/messages"
 import {
   localDateTimeInputToUtcIso,
@@ -48,6 +48,7 @@ export function CreateSprintDialog({
   )
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -131,12 +132,21 @@ export function CreateSprintDialog({
             <Label htmlFor="create-sprint-name">
               {m.board_settings_sprint_name_label()}
             </Label>
-            <Input
-              id="create-sprint-name"
-              placeholder={m.board_settings_sprint_name_placeholder()}
-              disabled={busy}
-              aria-invalid={Boolean(errors.name)}
-              {...register("name")}
+            <Controller
+              control={control}
+              name="name"
+              render={({ field }) => (
+                <Input
+                  id="create-sprint-name"
+                  placeholder={m.board_settings_sprint_name_placeholder()}
+                  autoComplete="off"
+                  aria-invalid={Boolean(errors.name)}
+                  {...field}
+                  value={field.value ?? ""}
+                  name="create-sprint-name"
+                  disabled={busy}
+                />
+              )}
             />
             {errors.name && (
               <p className="text-xs text-destructive" role="alert">

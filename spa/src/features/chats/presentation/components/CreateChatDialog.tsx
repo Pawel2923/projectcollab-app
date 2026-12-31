@@ -1,7 +1,7 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Check, Loader2, Search, User, Users, X } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import {
   generateUserInitials,
   getUserDisplayName,
@@ -91,7 +91,6 @@ export function CreateChatDialog({
   )
 
   const {
-    register,
     handleSubmit,
     setValue,
     reset,
@@ -299,6 +298,7 @@ export function CreateChatDialog({
               />
               <Input
                 type="search"
+                autoComplete="off"
                 value={directSearch}
                 onChange={(event) => setDirectSearch(event.target.value)}
                 placeholder={m.chat_create_direct_search_placeholder()}
@@ -412,12 +412,21 @@ export function CreateChatDialog({
               <Label htmlFor="group-chat-name">
                 {m.chat_create_group_name_label()}
               </Label>
-              <Input
-                id="group-chat-name"
-                {...register("name")}
-                placeholder={m.chat_create_group_name_placeholder()}
-                disabled={groupSubmitting}
-                aria-invalid={errors.name ? "true" : undefined}
+              <Controller
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <Input
+                    id="group-chat-name"
+                    placeholder={m.chat_create_group_name_placeholder()}
+                    autoComplete="off"
+                    aria-invalid={errors.name ? "true" : undefined}
+                    {...field}
+                    value={field.value ?? ""}
+                    name="group-chat-name"
+                    disabled={groupSubmitting}
+                  />
+                )}
               />
               {errors.name && (
                 <p className="text-xs text-destructive" role="alert">
@@ -491,6 +500,7 @@ export function CreateChatDialog({
                 />
                 <Input
                   type="search"
+                  autoComplete="off"
                   value={groupSearch}
                   onChange={(event) => setGroupSearch(event.target.value)}
                   placeholder={m.chat_create_direct_search_placeholder()}

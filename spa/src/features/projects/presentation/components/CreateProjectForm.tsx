@@ -95,7 +95,6 @@ export function CreateProjectForm({
 
   const {
     control,
-    register,
     handleSubmit,
     reset,
     setError,
@@ -108,14 +107,6 @@ export function CreateProjectForm({
       locale: currentLocale,
     },
     mode: "onSubmit",
-  })
-
-  const nameField = register("name", {
-    onChange: () => {
-      if (createdSuccess) {
-        setCreatedSuccess(false)
-      }
-    },
   })
 
   const onSubmit = async (data: CreateProjectFormData) => {
@@ -166,17 +157,31 @@ export function CreateProjectForm({
                 <Label htmlFor="project-name">
                   {m.projects_create_name_label()}
                 </Label>
-                <Input
-                  id="project-name"
-                  type="text"
-                  placeholder={m.projects_create_name_placeholder()}
-                  autoComplete="off"
-                  disabled={isSubmitting}
-                  aria-invalid={Boolean(errors.name)}
-                  aria-describedby={
-                    errors.name ? "project-name-error" : undefined
-                  }
-                  {...nameField}
+                <Controller
+                  control={control}
+                  name="name"
+                  render={({ field }) => (
+                    <Input
+                      id="project-name"
+                      type="text"
+                      placeholder={m.projects_create_name_placeholder()}
+                      autoComplete="off"
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={
+                        errors.name ? "project-name-error" : undefined
+                      }
+                      {...field}
+                      value={field.value ?? ""}
+                      name="project-name"
+                      disabled={isSubmitting}
+                      onChange={(event) => {
+                        field.onChange(event)
+                        if (createdSuccess) {
+                          setCreatedSuccess(false)
+                        }
+                      }}
+                    />
+                  )}
                 />
                 {errors.name?.message && (
                   <span

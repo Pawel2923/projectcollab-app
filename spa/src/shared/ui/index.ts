@@ -60,7 +60,7 @@ export {
 } from "./interactive-card"
 export { StaticCard } from "./static-card"
 export { SummaryCard, type SummaryCardProps } from "./summary-card"
-export { Input } from "./input"
+export { AUTOFILL_IGNORE_ATTRIBUTES, Input } from "./input"
 export { Textarea } from "./textarea"
 export {
   DateTimeLocalInput,

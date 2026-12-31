@@ -70,6 +70,7 @@ export function SearchPageForm({
         />
         <Input
           type="search"
+          autoComplete="off"
           aria-label={m.search_page_input_aria_label()}
           placeholder={m.search_page_input_placeholder()}
           className="h-10 w-full rounded-full bg-background pr-12 pl-11"

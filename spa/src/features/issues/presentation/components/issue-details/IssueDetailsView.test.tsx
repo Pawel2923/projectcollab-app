@@ -350,6 +350,24 @@ describe("IssueDetailsView", () => {
     expect(attachmentsIndex).toBeGreaterThan(descIndex)
     expect(linkingIndex).toBeGreaterThan(attachmentsIndex)
     expect(relationsIndex).toBeGreaterThan(linkingIndex)
+
+    const titleInput = html.match(
+      /<input[^>]*id="issue-detail-title"[^>]*>/
+    )?.[0]
+    const estimatedInput = html.match(
+      /<input[^>]*id="issue-prop-estimated"[^>]*>/
+    )?.[0]
+    const loggedInput = html.match(
+      /<input[^>]*id="issue-prop-logged"[^>]*>/
+    )?.[0]
+
+    expect(titleInput).toBeDefined()
+    expect(titleInput).toContain('name="issue-detail-title"')
+    expect(titleInput).toContain('autoComplete="off"')
+    expect(titleInput).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="title"')
+    expect(estimatedInput).toContain('autoComplete="off"')
+    expect(loggedInput).toContain('autoComplete="off"')
   })
 
   it("renders not-found error state when issue belongs to another project", () => {

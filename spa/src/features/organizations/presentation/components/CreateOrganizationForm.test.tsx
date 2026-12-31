@@ -19,6 +19,11 @@ describe("CreateOrganizationForm", () => {
     expect(html).toContain(m.organizations_create_description())
     expect(html).toContain(m.organizations_create_name_label())
     expect(html).toContain('id="organization-name"')
+    expect(html).toContain('name="organization-name"')
+    expect(html).toContain('autoComplete="off"')
+    expect(html).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="name"')
+    expect(html).not.toContain('autoComplete="organization"')
     expect(html).toContain(
       `placeholder="${m.organizations_create_name_placeholder()}"`
     )

@@ -1,7 +1,12 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckIcon, Loader2Icon } from "lucide-react"
-import { useForm, useWatch, type UseFormSetError } from "react-hook-form"
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type UseFormSetError,
+} from "react-hook-form"
 import { m } from "@/paraglide/messages"
 import { mapApiPlatformViolations } from "@/shared/api"
 import {
@@ -71,7 +76,6 @@ export function UpdateProjectNameForm({
   const [savedSuccess, setSavedSuccess] = React.useState(false)
   const {
     control,
-    register,
     handleSubmit,
     reset,
     setError,
@@ -89,13 +93,6 @@ export function UpdateProjectNameForm({
 
   const watchedName = useWatch({ control, name: "name" }) ?? ""
   const isUnchanged = watchedName.trim() === project.name.trim()
-  const nameField = register("name", {
-    onChange: () => {
-      if (savedSuccess) {
-        setSavedSuccess(false)
-      }
-    },
-  })
 
   const onSubmit = async (data: UpdateProjectNameFormData) => {
     clearErrors()
@@ -144,18 +141,31 @@ export function UpdateProjectNameForm({
               <Label htmlFor="project-settings-name">
                 {m.project_settings_name_label()}
               </Label>
-              <Input
-                id="project-settings-name"
-                type="text"
-                defaultValue={project.name}
-                placeholder={m.project_settings_name_placeholder()}
-                autoComplete="off"
-                disabled={isSubmitting}
-                aria-invalid={Boolean(errors.name)}
-                aria-describedby={
-                  errors.name ? "project-settings-name-error" : undefined
-                }
-                {...nameField}
+              <Controller
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <Input
+                    id="project-settings-name"
+                    type="text"
+                    placeholder={m.project_settings_name_placeholder()}
+                    autoComplete="off"
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={
+                      errors.name ? "project-settings-name-error" : undefined
+                    }
+                    {...field}
+                    value={field.value ?? ""}
+                    name="project-settings-name"
+                    disabled={isSubmitting}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      if (savedSuccess) {
+                        setSavedSuccess(false)
+                      }
+                    }}
+                  />
+                )}
               />
               {errors.name?.message && (
                 <span

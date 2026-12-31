@@ -1,7 +1,7 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { getUserDisplayName } from "@/features/authentication"
 import type { ProjectMember } from "@/features/projects"
 import { m } from "@/paraglide/messages"
@@ -329,11 +329,20 @@ export function IssueDetailsForm({
                   <Label htmlFor="issue-detail-title">
                     {m.issue_detail_title_label()}
                   </Label>
-                  <Input
-                    id="issue-detail-title"
-                    disabled={isDisabled}
-                    aria-invalid={Boolean(errors.title)}
-                    {...register("title")}
+                  <Controller
+                    control={control}
+                    name="title"
+                    render={({ field }) => (
+                      <Input
+                        id="issue-detail-title"
+                        autoComplete="off"
+                        aria-invalid={Boolean(errors.title)}
+                        {...field}
+                        value={field.value ?? ""}
+                        name="issue-detail-title"
+                        disabled={isDisabled}
+                      />
+                    )}
                   />
                   {errors.title && (
                     <p role="alert" className="text-sm text-destructive">

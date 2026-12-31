@@ -439,6 +439,7 @@ export function AccountSettingsView() {
               </Label>
               <Input
                 id="account-username"
+                autoComplete="username"
                 disabled={isProfileSaving}
                 aria-invalid={Boolean(errors.username)}
                 {...register("username")}
@@ -457,6 +458,7 @@ export function AccountSettingsView() {
               <Input
                 id="account-email"
                 type="email"
+                autoComplete="email"
                 disabled={isProfileSaving}
                 aria-invalid={Boolean(errors.email)}
                 {...register("email")}

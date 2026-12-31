@@ -60,6 +60,11 @@ describe("CreateIssueForm", () => {
     )
 
     expect(html).toContain(m.issue_create_title_label())
+    expect(html).toContain('id="create-issue-title"')
+    expect(html).toContain('name="create-issue-title"')
+    expect(html).toContain('autoComplete="off"')
+    expect(html).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="title"')
     expect(html).toContain(m.issue_create_type_label())
     expect(html).toContain(m.issue_create_status_label())
     expect(html).toContain(m.issue_create_priority_label())
