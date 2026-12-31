@@ -1,9 +1,29 @@
 import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
+import type { UtcIsoString } from "@/shared/datetime"
 import { ok } from "@/shared/result"
 import { issueStatusNameSchema } from "../../application/validation/issue-metadata-item.schema"
+import type { ProjectSprint } from "../../domain/models/issue"
 import { BoardMetadataTab } from "./BoardMetadataTab"
 import { BoardSprintsTab } from "./BoardSprintsTab"
+
+const SAMPLE_CREATED_SPRINT: ProjectSprint = {
+  id: 1,
+  iri: "/core-api/sprints/1",
+  name: "Sprint 1",
+  goal: null,
+  status: "created",
+  isArchived: false,
+  startDate: null,
+  endDate: null,
+  createdAt: "2026-12-01T10:00:00Z" as UtcIsoString,
+  updatedAt: null,
+}
+
+const SAMPLE_STARTED_SPRINT: ProjectSprint = {
+  ...SAMPLE_CREATED_SPRINT,
+  status: "started",
+}
 
 describe("BoardSprintsTab", () => {
   it("renders sprint name with a domain-specific name attribute and disables autofill on name and goal inputs", () => {
@@ -11,34 +31,8 @@ describe("BoardSprintsTab", () => {
       <BoardSprintsTab
         sprints={[]}
         isBusy={false}
-        onCreateSprint={vi.fn(async () =>
-          ok({
-            id: 1,
-            iri: "/core-api/sprints/1",
-            name: "Sprint 1",
-            goal: null,
-            status: "created",
-            isArchived: false,
-            startDate: null,
-            endDate: null,
-            createdAt: "2026-12-01T10:00:00Z" as never,
-            updatedAt: null,
-          })
-        )}
-        onSelectActiveSprint={vi.fn(async () =>
-          ok({
-            id: 1,
-            iri: "/core-api/sprints/1",
-            name: "Sprint 1",
-            goal: null,
-            status: "started",
-            isArchived: false,
-            startDate: null,
-            endDate: null,
-            createdAt: "2026-12-01T10:00:00Z" as never,
-            updatedAt: null,
-          })
-        )}
+        onCreateSprint={vi.fn(async () => ok(SAMPLE_CREATED_SPRINT))}
+        onSelectActiveSprint={vi.fn(async () => ok(SAMPLE_STARTED_SPRINT))}
       />
     )
 
