@@ -105,6 +105,15 @@ describe("AccountSettingsView", () => {
     const dropzoneIndex = html.indexOf('data-testid="profile-image-dropzone"')
     const imageIndex = html.indexOf('src="/core-api/users/1/image?v=abc123"')
 
+    const usernameInput = html.match(
+      /<input[^>]*id="account-username"[^>]*>/
+    )?.[0]
+    const emailInput = html.match(/<input[^>]*id="account-email"[^>]*>/)?.[0]
+    expect(usernameInput).toContain('autoComplete="username"')
+    expect(usernameInput).not.toContain("data-1p-ignore")
+    expect(emailInput).toContain('autoComplete="email"')
+    expect(emailInput).not.toContain("data-1p-ignore")
+
     expect(formStart).toBeGreaterThan(-1)
     expect(usernameIndex).toBeGreaterThan(formStart)
     expect(emailIndex).toBeGreaterThan(usernameIndex)
