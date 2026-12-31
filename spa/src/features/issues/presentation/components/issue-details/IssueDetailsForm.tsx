@@ -362,6 +362,9 @@ export function IssueDetailsForm({
                 </div>
               </div>
 
+              {attachmentsSlot && (
+                <div data-slot="issue-attachments-slot">{attachmentsSlot}</div>
+              )}
               <div data-slot="issue-linking-slot">
                 {linkingSlot ?? (
                   <IssueLinkingFields
@@ -376,9 +379,6 @@ export function IssueDetailsForm({
               </div>
               {relationsSlot && (
                 <div data-slot="issue-relations-slot">{relationsSlot}</div>
-              )}
-              {attachmentsSlot && (
-                <div data-slot="issue-attachments-slot">{attachmentsSlot}</div>
               )}
             </div>
 
