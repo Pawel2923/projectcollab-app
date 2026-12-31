@@ -130,6 +130,21 @@ The [Conventional Commits](https://www.conventionalcommits.org/) standard is **s
   * `fix(api): correct user authorization check on sprint creation`
   * `docs: update setup instructions in README`
 
+### Versioning & Release Process
+
+ProjectCollab uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`) automated via **Release Please** on the `main` branch:
+
+* **Version bumps from Conventional Commits:**
+  * `fix:` → increments `PATCH` (`1.1.0` → `1.1.1`)
+  * `feat:` → increments `MINOR` (`1.0.0` → `1.1.0`)
+  * `feat!:` / `fix!:` or a `BREAKING CHANGE:` footer → increments `MAJOR` (`1.1.0` → `2.0.0`)
+* **Release flow (`dev` → `main`):**
+  1. Merge feature and fix PRs into `dev`, then open and merge a PR from `dev` into `main`.
+  2. `Release Please` automatically opens or updates a Release PR (`chore(main): release X.Y.Z`) updating `VERSION`, `.release-please-manifest.json`, `CHANGELOG.md`, `spa/package.json`, and `api/config/packages/api_platform.yaml`.
+  3. Reviewing and merging the Release PR automatically creates Git tag `vX.Y.Z`, publishes a GitHub Release, builds and pushes CI-gated Docker images (`:vX.Y.Z`, `:vX.Y`, `:latest`, and `:<commit-sha>`) with OCI labels, and opens a sync PR from `main` back into `dev`.
+* **Manual version override:** Include a `Release-As: X.Y.Z` footer in a commit message to force a specific next version.
+* **Local consistency check:** Run `node .github/scripts/check-version-sync.mjs` to verify all version files stay synchronized.
+
 ---
 
 ## Frontend Architecture & Coding Standards (`/spa`)

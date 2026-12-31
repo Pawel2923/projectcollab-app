@@ -5,8 +5,6 @@ on:
     workflows: ["CI"]
     types: ["completed"]
     branches: ["main"]
-  push:
-    tags: ["v*.*.*"]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -44,7 +43,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Resolve image tags
+      - name: Resolve image tags and OCI metadata
         id: meta
         env:
           IMAGE_PREFIX: ${{ vars.IMAGES_PREFIX || secrets.DOCKERHUB_USERNAME }}
@@ -58,12 +57,50 @@ jobs:
             exit 1
           fi
 
+          VERSION_FILE=""
+          if [ -f VERSION ]; then
+            VERSION_FILE="$(tr -d '[:space:]' < VERSION)"
+          fi
+
+          SEMVER_TAG=""
+          if [ "$REF_TYPE" = "tag" ] && printf '%s' "$REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            SEMVER_TAG="$REF_NAME"
+          else
+            SEMVER_TAG="$(git tag --points-at HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n 1)"
+            if [ -z "$SEMVER_TAG" ] && [ -n "$VERSION_FILE" ] && git rev-parse --verify HEAD~1 >/dev/null 2>&1 && ! git diff --quiet HEAD~1 HEAD -- VERSION; then
+              EXPECTED_TAG="v${VERSION_FILE}"
+              for _ in $(seq 1 12); do
+                git fetch --tags --force origin
+                SEMVER_TAG="$(git tag --points-at HEAD --list "$EXPECTED_TAG" | head -n 1)"
+                if [ -n "$SEMVER_TAG" ]; then
+                  break
+                fi
+                sleep 5
+              done
+            fi
+          fi
+
           IMAGE="${PREFIX}/projectcollab-api"
+          SHORT_SHA="$(printf '%s' "$COMMIT_SHA" | cut -c1-7)"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          if [ -n "$SEMVER_TAG" ]; then
+            APP_VERSION="${SEMVER_TAG#v}"
+            MAJOR_MINOR="$(printf '%s' "$SEMVER_TAG" | awk -F. '{print $1 "." $2}')"
+          else
+            APP_VERSION="${VERSION_FILE:-0.0.0}+sha.${SHORT_SHA}"
+            MAJOR_MINOR=""
+          fi
+
           {
+            echo "version=${APP_VERSION}"
+            echo "commit_sha=${COMMIT_SHA}"
+            echo "build_date=${BUILD_DATE}"
             echo "tags<<EOF"
             echo "${IMAGE}:${COMMIT_SHA}"
-            if [ "$REF_TYPE" = "tag" ]; then
-              echo "${IMAGE}:${REF_NAME}"
+            if [ -n "$SEMVER_TAG" ]; then
+              echo "${IMAGE}:${SEMVER_TAG}"
+              echo "${IMAGE}:${MAJOR_MINOR}"
             fi
             if [ "$REF_NAME" = "main" ]; then
               echo "${IMAGE}:latest"
@@ -80,6 +117,10 @@ jobs:
           build-contexts: |
             frankenphp=./.docker/frankenphp
             spa=./spa
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            VCS_REF=${{ steps.meta.outputs.commit_sha }}
+            BUILD_DATE=${{ steps.meta.outputs.build_date }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=prod-image

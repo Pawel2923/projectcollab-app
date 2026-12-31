@@ -130,6 +130,21 @@ Stosowanie standardu [Conventional Commits](https://www.conventionalcommits.org/
   * `fix(api): poprawa weryfikacji uprawnień przy tworzeniu sprintu`
   * `docs: aktualizacja instrukcji instalacji w README`
 
+### Wersjonowanie i Proces Wydawniczy
+
+ProjectCollab stosuje [Wersjonowanie Semantyczne (SemVer)](https://semver.org/lang/pl/) (`MAJOR.MINOR.PATCH`) zautomatyzowane przez **Release Please** na gałęzi `main`:
+
+* **Automatyczne podbijanie wersji na podstawie Conventional Commits:**
+  * `fix:` → podbija `PATCH` (`1.1.0` → `1.1.1`)
+  * `feat:` → podbija `MINOR` (`1.0.0` → `1.1.0`)
+  * `feat!:` / `fix!:` lub stopka `BREAKING CHANGE:` → podbija `MAJOR` (`1.1.0` → `2.0.0`)
+* **Przepływ wydania (`dev` → `main`):**
+  1. Po scaleniu zmian w gałęzi `dev` otwórz i scal Pull Request z `dev` do `main`.
+  2. `Release Please` automatycznie utworzy lub zaktualizuje Release PR (`chore(main): release X.Y.Z`), aktualizując pliki `VERSION`, `.release-please-manifest.json`, `CHANGELOG.md`, `spa/package.json` oraz `api/config/packages/api_platform.yaml`.
+  3. Przejrzenie i scalenie Release PR automatycznie tworzy tag Git `vX.Y.Z`, publikuje GitHub Release, buduje i publikuje obrazy Docker zweryfikowane przez CI (`:vX.Y.Z`, `:vX.Y`, `:latest` oraz `:<commit-sha>`) z etykietami OCI, a także otwiera synchronizujący PR z `main` z powrotem do `dev`.
+* **Ręczne nadpisanie wersji:** Dodaj stopkę `Release-As: X.Y.Z` w opisie komitu, aby wymusić konkretną kolejną wersję.
+* **Lokalna weryfikacja spójności:** Uruchom `node .github/scripts/check-version-sync.mjs`, aby potwierdzić synchronizację wszystkich plików wersji.
+
 ---
 
 ## Standardy Architektury Frontend (`/spa`)
