@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { Mail, MailCheck } from "lucide-react"
+import { Loader2, Mail, MailCheck } from "lucide-react"
 import { ProjectCollabLogotype } from "@/assets/img/ProjectCollabLogotype"
 import { m } from "@/paraglide/messages"
 import {
@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui"
+import { isUserVerified } from "../../domain/models/user"
 import { readCreatedIdentityEmail } from "../../infrastructure/storage/created-identity.storage"
 import { useUserContext } from "../context/UserContext"
 import {
@@ -32,14 +33,24 @@ export function VerifyEmailView({
   const userContext = useUserContext()
   const user = userContext?.user
   const isLoading = userContext?.isLoading
+  const isLoggingOut = userContext?.isLoggingOut ?? false
 
-  const isAlreadyVerified = !isLoading && user?.isVerified === true
+  const isAlreadyVerified = !isLoading && isUserVerified(user)
+  const isAuthenticatedUnverified =
+    !isLoading && Boolean(user) && !isUserVerified(user)
   const resolvedEmail =
     email?.trim() || readCreatedIdentityEmail() || user?.email?.trim() || null
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-      <BackButton href="/signup" label={m.auth_verify_email_back_to_signup()} />
+      <BackButton
+        href={isAuthenticatedUnverified ? "/" : "/signup"}
+        label={
+          isAuthenticatedUnverified
+            ? m.common_back()
+            : m.auth_verify_email_back_to_signup()
+        }
+      />
       <div className="flex w-full max-w-sm flex-col gap-6">
         <Link
           to="/"
@@ -93,16 +104,29 @@ export function VerifyEmailView({
                 resendUseCaseInstance={resendUseCaseInstance}
                 cooldownSeconds={cooldownSeconds}
               />
-              {!user && (
-                <div className="text-center text-sm text-muted-foreground">
-                  {m.auth_verify_email_already_verified_prompt()}{" "}
-                  <Link
-                    to="/signin"
-                    className="font-medium text-dark-primary underline underline-offset-4 transition-colors hover:text-primary hover:opacity-85 dark:text-primary dark:hover:text-primary/80"
-                  >
-                    {m.auth_sign_in_link()}
-                  </Link>
-                </div>
+              {isAuthenticatedUnverified ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void userContext?.logout()}
+                  disabled={isLoggingOut}
+                  className="w-full gap-2"
+                >
+                  {m.landing_nav_log_out()}
+                  {isLoggingOut && <Loader2 className="size-4 animate-spin" />}
+                </Button>
+              ) : (
+                !user && (
+                  <div className="text-center text-sm text-muted-foreground">
+                    {m.auth_verify_email_already_verified_prompt()}{" "}
+                    <Link
+                      to="/signin"
+                      className="font-medium text-dark-primary underline underline-offset-4 transition-colors hover:text-primary hover:opacity-85 dark:text-primary dark:hover:text-primary/80"
+                    >
+                      {m.auth_sign_in_link()}
+                    </Link>
+                  </div>
+                )
               )}
             </CardFooter>
           </Card>

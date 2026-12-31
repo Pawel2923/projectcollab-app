@@ -1,4 +1,5 @@
-import { Link, Outlet } from "@tanstack/react-router"
+import * as React from "react"
+import { Link, Outlet, useNavigate } from "@tanstack/react-router"
 import { Loader2, Menu } from "lucide-react"
 import { ProjectCollabLogotype } from "@/assets/img/ProjectCollabLogotype"
 import { m } from "@/paraglide/messages"
@@ -18,6 +19,7 @@ import {
   ThemeSegmentedToggle,
   ThemeToggle,
 } from "@/shared/ui"
+import { isUserVerified } from "../../domain/models/user"
 import { useUserContext } from "../context/UserContext"
 import { UserSettings } from "./UserSettings"
 
@@ -98,8 +100,22 @@ export interface AuthenticatedLayoutProps {
 }
 
 export function AuthenticatedLayout({ searchSlot }: AuthenticatedLayoutProps) {
+  const navigate = useNavigate()
   const userContext = useUserContext()
+  const user = userContext?.user ?? null
+  const isLoading = userContext?.isLoading ?? false
   const isLoggingOut = userContext?.isLoggingOut ?? false
+  const isUnverifiedUser = !isLoading && user !== null && !isUserVerified(user)
+
+  React.useEffect(() => {
+    if (isUnverifiedUser) {
+      void navigate({ to: "/verify-email", replace: true })
+    }
+  }, [isUnverifiedUser, navigate])
+
+  if (isUnverifiedUser) {
+    return null
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">

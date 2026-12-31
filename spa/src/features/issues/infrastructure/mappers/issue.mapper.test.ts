@@ -65,7 +65,9 @@ describe("IssueMapper (details & comments)", () => {
         {
           "@id": "/core-api/attachments/7",
           type: "application/pdf",
-          path: "spec-123.pdf",
+          path: "c4f9b90e-65a1-4fd7-89a3-876543210000",
+          originalName: "spec (2).pdf",
+          pendingScan: false,
           uploadedAt: "2026-05-01T12:30:00Z",
         },
       ],
@@ -97,10 +99,35 @@ describe("IssueMapper (details & comments)", () => {
       id: 7,
       iri: "/core-api/attachments/7",
       type: "application/pdf",
-      path: "spec-123.pdf",
-      filename: "spec-123.pdf",
+      path: "c4f9b90e-65a1-4fd7-89a3-876543210000",
+      filename: "spec (2).pdf",
+      pendingScan: false,
       uploadedAt: "2026-05-01T12:30:00Z",
     })
+  })
+
+  it("maps pendingScan flag and falls back to path basename when originalName is absent", () => {
+    const pending = IssueMapper.toIssueAttachment({
+      "@id": "/core-api/attachments/8",
+      id: 8,
+      type: "application/gzip",
+      path: "a1b2c3d4-uuid",
+      originalName: "release.dockerbuild",
+      pendingScan: true,
+      uploadedAt: "2026-05-01T12:35:00Z",
+    })
+    const legacy = IssueMapper.toIssueAttachment({
+      "@id": "/core-api/attachments/9",
+      id: 9,
+      type: "text/plain",
+      path: "/media/legacy-notes.txt",
+      uploadedAt: "2026-05-01T12:40:00Z",
+    })
+
+    expect(pending.filename).toBe("release.dockerbuild")
+    expect(pending.pendingScan).toBe(true)
+    expect(legacy.filename).toBe("legacy-notes.txt")
+    expect(legacy.pendingScan).toBe(false)
   })
 
   it("maps Hydra comment collection into frozen IssueComment list", () => {

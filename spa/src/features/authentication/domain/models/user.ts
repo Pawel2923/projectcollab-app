@@ -16,3 +16,7 @@ export type UserLike = {
   readonly username?: string
   readonly email?: string
 }
+
+export function isUserVerified(user: User | null | undefined): boolean {
+  return user?.isVerified === true
+}

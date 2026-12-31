@@ -2,6 +2,7 @@
 
 [![CI Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/ci.yml?branch=main&label=CI)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/ci.yml)
 [![Production Build Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/prod-docker-build.yml?branch=main&label=Production%20Build)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/prod-docker-build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Pawel2923/projectcollab-app?label=Release)](https://github.com/Pawel2923/projectcollab-app/releases)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-projectcollab.nis--lab.com-brightgreen)](https://projectcollab.nis-lab.com)
 
 [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/Pawel2923/projectcollab-app/blob/main/README.md) [![pl](https://img.shields.io/badge/lang-pl-blue)](https://github.com/Pawel2923/projectcollab-app/blob/main/README.pl.md)
@@ -116,7 +117,7 @@ Configure domain, mail, tunnel, and image settings:
 - `COOKIE_DOMAIN=` *(leave empty for host-only `__Secure-*` cookies on a single domain)*
 - `MAILER_DSN=...` *(your production SMTP / Mailtrap DSN)*
 - `TUNNEL_TOKEN=...` *(Cloudflare Tunnel token)*
-- `IMAGES_PREFIX=<dockerhub-user>/` and `IMAGES_TAG=<commit-sha-or-latest>`
+- `IMAGES_PREFIX=<dockerhub-user>/` and `IMAGES_TAG=<release-tag-e.g.-v1.1.0-or-commit-sha-or-latest>`
 
 ##### 2. Configure Cloudflare Tunnel & OAuth Callbacks
 
@@ -236,9 +237,9 @@ $COMPOSE_PROD up -d --wait --no-build
 
 ### 3. Release Rollback
 
-Production images pushed by CI are tagged with immutable Git commit SHAs (`<prefix>/projectcollab-api:<git-sha>`). To roll back to a previous known-good release:
+Production images pushed by CI are tagged with SemVer release tags (`<prefix>/projectcollab-api:vX.Y.Z`, moving minor tag `:vX.Y`), `:latest`, and immutable Git commit SHAs (`<prefix>/projectcollab-api:<git-sha>`). To roll back to a previous known-good release:
 
-1. Update `IMAGES_TAG=<previous-commit-sha>` in `.env.prod.local`.
+1. Update `IMAGES_TAG=<previous-release-tag-or-commit-sha>` (e.g., `v1.0.0`) in `.env.prod.local`.
 2. If you do not want the container entrypoint to re-run forward migrations during rollback, temporarily set `RUN_MIGRATIONS=0` in `.env.prod.local`.
 3. Pull and recreate the application containers:
 

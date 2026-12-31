@@ -34,6 +34,17 @@ export class VerifyEmailUseCase {
     const result = await this.gateway.verifyEmail(validParams)
 
     if (result.ok) {
+      const cachedUser = this.queryClientInstance.getQueryData(
+        authKeys.currentUser()
+      )
+      if (cachedUser) {
+        try {
+          await this.gateway.refreshTokens()
+        } catch {
+          // Best-effort refresh so verified users receive a fresh Mercure cookie immediately
+        }
+      }
+
       await this.queryClientInstance.invalidateQueries({
         queryKey: authKeys.currentUser(),
       })

@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ProjectCollabLogotype } from "@/assets/img/ProjectCollabLogotype"
 import { useUserContext } from "../context/UserContext"
+import { isUserVerified } from "../../domain/models/user"
 import { getPostLoginRedirect } from "../../domain/services/auth-navigation"
 import { SignUpForm, type SignUpFormProps } from "./SignUpForm"
 import { m } from "@/paraglide/messages"
@@ -29,8 +30,12 @@ export function SignUpView({
 
   React.useEffect(() => {
     if (!isLoading && user && !isSigningUpRef.current) {
+      if (!isUserVerified(user)) {
+        void navigate({ to: "/verify-email" })
+        return
+      }
       const target = getPostLoginRedirect(redirectUrl)
-      navigate({ to: target })
+      void navigate({ to: target })
     }
   }, [isLoading, user, redirectUrl, navigate])
 

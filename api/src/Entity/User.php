@@ -279,6 +279,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->hasPassword;
     }
 
+    public function getHasPassword(): bool
+    {
+        return $this->hasPassword;
+    }
+
     public function setHasPassword(bool $hasPassword): static
     {
         $this->hasPassword = $hasPassword;
@@ -390,6 +395,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function isVerified(): ?bool
     {
         return $this->isVerified;
+    }
+
+    public function getIsVerified(): bool
+    {
+        return (bool) $this->isVerified;
     }
 
     public function setIsVerified(bool $isVerified): static

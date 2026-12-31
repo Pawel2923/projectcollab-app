@@ -35,6 +35,7 @@
 		mercure {
 			name default
 			transport bolt {$MERCURE_TRANSPORT_URL:bolt:///data/mercure.db}
+			resource_identifier {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure}
 			issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
 				publisher {
 					jwt {env.MERCURE_PUBLISHER_JWT_KEY}

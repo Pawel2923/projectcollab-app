@@ -159,6 +159,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check version file synchronization
+        run: node ../.github/scripts/check-version-sync.mjs
+
       - name: Check i18n messages
         run: pnpm check:i18n
 

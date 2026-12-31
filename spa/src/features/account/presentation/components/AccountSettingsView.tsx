@@ -369,11 +369,13 @@ export function AccountSettingsView() {
     if (completedUploadPreviewUrl) {
       URL.revokeObjectURL(completedUploadPreviewUrl)
     }
+    if (emailChanged) {
+      void navigate({ to: "/verify-email", replace: true })
+      return
+    }
     setProfileNotice({
       kind: "success",
-      message: emailChanged
-        ? m.account_profile_email_changed()
-        : m.account_profile_saved(),
+      message: m.account_profile_saved(),
     })
   }
 
@@ -437,6 +439,7 @@ export function AccountSettingsView() {
               </Label>
               <Input
                 id="account-username"
+                autoComplete="username"
                 disabled={isProfileSaving}
                 aria-invalid={Boolean(errors.username)}
                 {...register("username")}
@@ -455,6 +458,7 @@ export function AccountSettingsView() {
               <Input
                 id="account-email"
                 type="email"
+                autoComplete="email"
                 disabled={isProfileSaving}
                 aria-invalid={Boolean(errors.email)}
                 {...register("email")}

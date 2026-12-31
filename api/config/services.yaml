@@ -150,3 +150,8 @@ services:
   App\Security\OAuthAuthenticator:
     arguments:
       $authenticationSuccessHandler: '@lexik_jwt_authentication.handler.authentication_success'
+
+  App\Service\Attachment\ClamAvScanner:
+    arguments:
+      $dsn: '%env(CLAMAV_DSN)%'
+      $timeoutSeconds: '%env(int:CLAMAV_TIMEOUT)%'

@@ -7,8 +7,11 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
 }
 
 export type AuthFailureCallback = () => void
+export type EmailVerificationRequiredCallback = () => void
 
 const authFailureCallbacks = new Set<AuthFailureCallback>()
+const emailVerificationRequiredCallbacks =
+  new Set<EmailVerificationRequiredCallback>()
 
 export function onAuthFailure(callback: AuthFailureCallback): () => void {
   authFailureCallbacks.add(callback)
@@ -25,6 +28,35 @@ export function notifyAuthFailure(): void {
       console.error("Error in auth failure listener", error)
     }
   }
+}
+
+export function onEmailVerificationRequired(
+  callback: EmailVerificationRequiredCallback
+): () => void {
+  emailVerificationRequiredCallbacks.add(callback)
+  return () => {
+    emailVerificationRequiredCallbacks.delete(callback)
+  }
+}
+
+export function notifyEmailVerificationRequired(): void {
+  for (const callback of emailVerificationRequiredCallbacks) {
+    try {
+      callback()
+    } catch (error: unknown) {
+      console.error("Error in email verification listener", error)
+    }
+  }
+}
+
+function isEmailNotVerifiedResponse(status: number, payload: unknown): boolean {
+  if (status !== 403 || typeof payload !== "object" || payload === null) {
+    return false
+  }
+  return (
+    "code" in payload &&
+    (payload as { readonly code?: unknown }).code === "EMAIL_NOT_VERIFIED"
+  )
 }
 
 let refreshPromise: Promise<boolean> | null = null
@@ -284,6 +316,9 @@ export async function apiFetch<T = unknown>(
   const responseData = await parseResponsePayload(response)
 
   if (!response.ok) {
+    if (isEmailNotVerifiedResponse(response.status, responseData)) {
+      notifyEmailVerificationRequired()
+    }
     throw createApiError(response.status, responseData)
   }
 
@@ -301,6 +336,9 @@ export async function apiFetchBlob(
 
   if (!response.ok) {
     const responseData = await parseResponsePayload(response)
+    if (isEmailNotVerifiedResponse(response.status, responseData)) {
+      notifyEmailVerificationRequired()
+    }
     throw createApiError(response.status, responseData)
   }
 

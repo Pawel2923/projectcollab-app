@@ -2,6 +2,7 @@
 
 [![CI Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/ci.yml?branch=main&label=CI)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/ci.yml)
 [![Production Build Status](https://img.shields.io/github/actions/workflow/status/Pawel2923/projectcollab-app/prod-docker-build.yml?branch=main&label=Production%20Build)](https://github.com/Pawel2923/projectcollab-app/actions/workflows/prod-docker-build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Pawel2923/projectcollab-app?label=Release)](https://github.com/Pawel2923/projectcollab-app/releases)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-projectcollab.nis--lab.com-brightgreen)](https://projectcollab.nis-lab.com)
 
 [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/Pawel2923/projectcollab-app/blob/main/README.md) [![pl](https://img.shields.io/badge/lang-pl-blue)](https://github.com/Pawel2923/projectcollab-app/blob/main/README.pl.md)
@@ -116,7 +117,7 @@ Skonfiguruj domenę, pocztę, tunel oraz obraz:
 - `COOKIE_DOMAIN=` *(pozostaw puste dla host-only cookies `__Secure-*` na jednej domenie)*
 - `MAILER_DSN=...` *(produkcyjny DSN SMTP / Mailtrap)*
 - `TUNNEL_TOKEN=...` *(token Cloudflare Tunnel)*
-- `IMAGES_PREFIX=<uzytkownik-dockerhub>/` oraz `IMAGES_TAG=<commit-sha-lub-latest>`
+- `IMAGES_PREFIX=<uzytkownik-dockerhub>/` oraz `IMAGES_TAG=<tag-wydania-np.-v1.1.0-commit-sha-lub-latest>`
 
 ##### 2. Konfiguracja Cloudflare Tunnel i adresów callback OAuth
 
@@ -236,9 +237,9 @@ $COMPOSE_PROD up -d --wait --no-build
 
 ### 3. Cofanie Wdrożenia (Rollback)
 
-Obrazy produkcyjne publikowane przez CI są tagowane niezmiennymi skrótami SHA komitów Git (`<prefix>/projectcollab-api:<git-sha>`). Aby cofnąć aplikację do poprzedniej sprawdzonej wersji:
+Obrazy produkcyjne publikowane przez CI są tagowane wersjami SemVer (`<prefix>/projectcollab-api:vX.Y.Z`, ruchomy tag `:vX.Y`), tagiem `:latest` oraz niezmiennymi skrótami SHA komitów Git (`<prefix>/projectcollab-api:<git-sha>`). Aby cofnąć aplikację do poprzedniej sprawdzonej wersji:
 
-1. Zmień `IMAGES_TAG=<poprzedni-commit-sha>` w `.env.prod.local`.
+1. Zmień `IMAGES_TAG=<poprzedni-tag-wydania-lub-commit-sha>` (np. `v1.0.0`) w `.env.prod.local`.
 2. Jeśli podczas cofania wersji nie chcesz ponownie uruchamiać migracji w przód, ustaw tymczasowo `RUN_MIGRATIONS=0` w `.env.prod.local`.
 3. Pobierz obraz i odtwórz kontenery aplikacji:
 

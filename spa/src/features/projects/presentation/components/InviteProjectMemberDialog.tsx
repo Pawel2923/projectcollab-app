@@ -195,6 +195,7 @@ export function InviteProjectMemberDialog({
             />
             <Input
               type="search"
+              autoComplete="off"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={m.project_invite_search_placeholder()}

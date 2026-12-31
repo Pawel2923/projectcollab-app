@@ -111,7 +111,7 @@ describe("subscribeToMercure", () => {
     expect(instances[0]?.close).toHaveBeenCalledTimes(1)
   })
 
-  it("attempts silent token refresh and reconnects up to maxRetries without redirecting", async () => {
+  it("refreshes tokens at most once per disconnect cycle and retries up to maxRetries without refresh-token loops", async () => {
     vi.useFakeTimers()
     try {
       const instances: MockEventSource[] = []
@@ -135,7 +135,7 @@ describe("subscribeToMercure", () => {
 
       expect(instances).toHaveLength(1)
 
-      // First error -> closes first instance, refreshes tokens, schedules reconnect
+      // First error -> closes first instance, refreshes tokens once, schedules reconnect
       instances[0]?.emitError()
       expect(instances[0]?.close).toHaveBeenCalledTimes(1)
       await vi.runAllTimersAsync()
@@ -143,18 +143,19 @@ describe("subscribeToMercure", () => {
       expect(refreshTokens).toHaveBeenCalledTimes(1)
       expect(instances).toHaveLength(2)
 
-      // Second error -> closes second instance, refreshes tokens, schedules reconnect
+      // Second error without ever opening -> retries with backoff WITHOUT refreshing tokens again
       instances[1]?.emitError()
       expect(instances[1]?.close).toHaveBeenCalledTimes(1)
       await vi.runAllTimersAsync()
 
-      expect(refreshTokens).toHaveBeenCalledTimes(2)
+      expect(refreshTokens).toHaveBeenCalledTimes(1)
       expect(instances).toHaveLength(3)
 
       // Third error -> maxRetries (2) exhausted -> stops cleanly, calls onError
       instances[2]?.emitError()
       await vi.runAllTimersAsync()
 
+      expect(refreshTokens).toHaveBeenCalledTimes(1)
       expect(instances).toHaveLength(3)
       expect(onError).toHaveBeenCalledTimes(1)
 

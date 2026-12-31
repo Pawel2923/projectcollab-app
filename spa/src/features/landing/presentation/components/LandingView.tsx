@@ -7,7 +7,7 @@ import syncImage from "@/assets/img/sync.webp"
 import { FeatureSection } from "./FeatureSection"
 import { LandingTopNav } from "./LandingTopNav"
 import { Button } from "@/shared/ui"
-import { useUserContext } from "@/features/authentication"
+import { isUserVerified, useUserContext } from "@/features/authentication"
 import { m } from "@/paraglide/messages"
 
 const currentYear = new Date().getFullYear()
@@ -32,7 +32,15 @@ export function LandingView() {
               className="text-base md:px-6 md:py-5 md:text-2xl"
               size="lg"
               render={
-                user ? <Link to="/organizations" /> : <Link to="/signup" />
+                user ? (
+                  <Link
+                    to={
+                      isUserVerified(user) ? "/organizations" : "/verify-email"
+                    }
+                  />
+                ) : (
+                  <Link to="/signup" />
+                )
               }
             >
               {user

@@ -69,5 +69,10 @@ describe("CreateProjectForm", () => {
 
     expect(html).toContain(m.projects_create_locale_label())
     expect(html).toContain(getLocaleLabel("en"))
+    expect(html).toContain('id="project-name"')
+    expect(html).toContain('name="project-name"')
+    expect(html).toContain('autoComplete="off"')
+    expect(html).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="name"')
   })
 })

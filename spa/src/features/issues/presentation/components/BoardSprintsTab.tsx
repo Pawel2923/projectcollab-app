@@ -1,7 +1,7 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, PlusIcon } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { m } from "@/paraglide/messages"
 import {
   localDateTimeInputToUtcIso,
@@ -77,6 +77,7 @@ export function BoardSprintsTab({
   const sprintFormSchema = React.useMemo(() => createCreateSprintSchema(), [])
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -213,12 +214,21 @@ export function BoardSprintsTab({
           <Label htmlFor="board-sprint-name">
             {m.board_settings_sprint_name_label()}
           </Label>
-          <Input
-            id="board-sprint-name"
-            placeholder={m.board_settings_sprint_name_placeholder()}
-            disabled={submitting}
-            aria-invalid={Boolean(errors.name)}
-            {...register("name")}
+          <Controller
+            control={control}
+            name="name"
+            render={({ field }) => (
+              <Input
+                id="board-sprint-name"
+                placeholder={m.board_settings_sprint_name_placeholder()}
+                autoComplete="off"
+                aria-invalid={Boolean(errors.name)}
+                {...field}
+                value={field.value ?? ""}
+                name="board-sprint-name"
+                disabled={submitting}
+              />
+            )}
           />
           {errors.name && (
             <p className="text-xs text-destructive" role="alert">
@@ -234,6 +244,7 @@ export function BoardSprintsTab({
           <Input
             id="board-sprint-goal"
             placeholder={m.board_settings_sprint_goal_placeholder()}
+            autoComplete="off"
             disabled={submitting}
             {...register("goal")}
           />

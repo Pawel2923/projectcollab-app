@@ -23,6 +23,7 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   Outlet: () => <div data-testid="authenticated-outlet">Dashboard Content</div>,
+  useNavigate: () => vi.fn(),
 }))
 
 describe("AuthenticatedLayout", () => {
@@ -82,5 +83,27 @@ describe("AuthenticatedLayout", () => {
     expect(englishHtml).toContain(
       `aria-label="${m.user_settings_avatar_aria_label({ email: user.email })}"`
     )
+  })
+
+  it("does not render protected dashboard content when authenticated user is unverified", () => {
+    const html = renderToString(
+      <ThemeProvider>
+        <I18nProvider>
+          <UserContext.Provider
+            value={{
+              ...userContextValue,
+              user: {
+                ...user,
+                isVerified: false,
+              },
+            }}
+          >
+            <AuthenticatedLayout />
+          </UserContext.Provider>
+        </I18nProvider>
+      </ThemeProvider>
+    )
+
+    expect(html).not.toContain("Dashboard Content")
   })
 })

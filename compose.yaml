@@ -61,6 +61,8 @@ services:
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
       CADDY_TLS: ${CADDY_TLS:-internal}
+      CLAMAV_DSN: ${CLAMAV_DSN:-tcp://clamav:3310}
+      CLAMAV_TIMEOUT: ${CLAMAV_TIMEOUT:-30}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -125,6 +127,29 @@ services:
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
+      CLAMAV_DSN: ${CLAMAV_DSN:-tcp://clamav:3310}
+      CLAMAV_TIMEOUT: ${CLAMAV_TIMEOUT:-30}
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2G
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    volumes:
+      - clamav_data:/var/lib/clamav
 
   ###> doctrine/doctrine-bundle ###
   database:
@@ -215,3 +240,4 @@ volumes:
   profile_images_data:
   attachments_data:
   reports_data:
+  clamav_data:

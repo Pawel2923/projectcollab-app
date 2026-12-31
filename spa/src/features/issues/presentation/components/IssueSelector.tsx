@@ -255,6 +255,7 @@ export function IssueSelector({
         <div className="border-b border-border p-2">
           <Input
             type="text"
+            autoComplete="off"
             placeholder={m.issue_selector_search_placeholder()}
             value={search}
             onChange={(event) => setSearch(event.target.value)}

@@ -4,6 +4,7 @@
 	{$CADDY_GLOBAL_OPTIONS}
 
 	servers {
+		trusted_proxies static private_ranges
 		timeouts {
 			read_header 10s
 			read_body 30s
@@ -24,7 +25,6 @@
 
 (app_config) {
 	log {
-		# Redact sensitive query parameters and auth/cookie headers from access logs
 		format filter {
 			request>uri query {
 				replace authorization REDACTED
@@ -41,7 +41,7 @@
 	}
 
 	request_body {
-		max_size 15MB
+		max_size 25MB
 	}
 
 	root * /app/public
@@ -67,6 +67,8 @@
 			transport bolt {$MERCURE_TRANSPORT_URL:bolt:///data/mercure.db}
 			heartbeat 30s
 			write_timeout 0
+			resource_identifier {$MERCURE_PUBLIC_URL:https://localhost/.well-known/mercure}
+			cors_origins {$MERCURE_CORS_ORIGINS:https://localhost}
 			issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
 				publisher {
 					jwt {env.MERCURE_PUBLISHER_JWT_KEY}
@@ -78,6 +80,16 @@
 
 			{$MERCURE_EXTRA_DIRECTIVES}
 		}
+	}
+
+	handle /.well-known/microsoft-identity-association.json {
+		@has_ms_client_id expression `{env.MICROSOFT_CLIENT_ID}.matches("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")`
+		handle @has_ms_client_id {
+			header Content-Type application/json
+			header Cache-Control "no-cache"
+			respond `{"associatedApplications":[{"applicationId":"{env.MICROSOFT_CLIENT_ID}"}]}` 200
+		}
+		respond 404
 	}
 
 	@api path /core-api*

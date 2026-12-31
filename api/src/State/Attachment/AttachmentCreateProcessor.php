@@ -9,10 +9,15 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Attachment;
 use App\Entity\Issue;
 use App\Entity\User;
+use App\Message\ScanAttachmentMessage;
+use App\Repository\AttachmentRepository;
 use App\Repository\IssueRepository;
 use App\Security\Voter\IssueVoter;
+use App\Service\Attachment\AttachmentFilenameResolver;
 use App\Service\Attachment\AttachmentStorage;
+use App\Service\Mercure\MercureTopicPublisherInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -20,53 +25,27 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Serializer\SerializerInterface;
 
 /**
  * @implements ProcessorInterface<mixed, Attachment>
  */
 final readonly class AttachmentCreateProcessor implements ProcessorInterface
 {
-    /** @var list<string> */
-    public const array ALLOWED_MIME_TYPES = [
-        // Images (SVG intentionally excluded to prevent stored XSS)
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-        'image/gif',
-        'image/avif',
-        // Documents & plain text
-        'application/pdf',
-        'text/plain',
-        'text/csv',
-        'text/markdown',
-        'application/json',
-        'application/rtf',
-        'text/rtf',
-        // Office & OpenDocument
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.ms-powerpoint',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'application/vnd.oasis.opendocument.text',
-        'application/vnd.oasis.opendocument.spreadsheet',
-        'application/vnd.oasis.opendocument.presentation',
-        // Archives
-        'application/zip',
-        'application/gzip',
-        'application/x-gzip',
-        'application/x-tar',
-        'application/x-7z-compressed',
-    ];
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private IssueRepository $issueRepository,
+        private AttachmentRepository $attachmentRepository,
         private AttachmentStorage $attachmentStorage,
+        private AttachmentFilenameResolver $filenameResolver,
         private Security $security,
+        private MessageBusInterface $messageBus,
+        private ?MercureTopicPublisherInterface $mercurePublisher = null,
+        private ?SerializerInterface $serializer = null,
+        private ?LoggerInterface $logger = null,
         #[Autowire(service: 'limiter.attachment_upload_user')]
         private ?RateLimiterFactoryInterface $attachmentUploadUserLimiter = null,
     ) {
@@ -120,19 +99,30 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
             throw new UnprocessableEntityHttpException('Archived issues cannot be modified.');
         }
 
+        if (!$uploadedFile->isValid()) {
+            $errorCode = $uploadedFile->getError();
+            if ($errorCode === \UPLOAD_ERR_INI_SIZE || $errorCode === \UPLOAD_ERR_FORM_SIZE) {
+                throw new UnprocessableEntityHttpException('Attachment file exceeds the maximum allowed size of 20 MB.');
+            }
+
+            throw new BadRequestHttpException('File upload failed.');
+        }
+
         $fileSize = $uploadedFile->getSize();
         if ($fileSize === false || $fileSize <= 0) {
             throw new UnprocessableEntityHttpException('Attachment file cannot be empty.');
         }
 
         if ($fileSize > AttachmentStorage::MAX_FILE_SIZE_BYTES) {
-            throw new UnprocessableEntityHttpException('Attachment file exceeds the maximum allowed size of 10 MB.');
+            throw new UnprocessableEntityHttpException('Attachment file exceeds the maximum allowed size of 20 MB.');
         }
 
         $detectedMimeType = $this->detectMimeType($uploadedFile);
-        if ($detectedMimeType === null || !in_array($detectedMimeType, self::ALLOWED_MIME_TYPES, true)) {
-            throw new UnprocessableEntityHttpException('Unsupported attachment file type.');
-        }
+        $existingNames = $this->attachmentRepository->findOriginalNamesByIssue($issue);
+        $resolvedOriginalName = $this->filenameResolver->resolveUniqueName(
+            $uploadedFile->getClientOriginalName(),
+            $existingNames,
+        );
 
         try {
             $storedPath = $this->attachmentStorage->store($uploadedFile);
@@ -142,7 +132,9 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
 
         $attachment = new Attachment();
         $attachment->setPath($storedPath);
+        $attachment->setOriginalName($resolvedOriginalName);
         $attachment->setType($detectedMimeType);
+        $attachment->setPendingScan(true);
         $attachment->setIssue($issue);
 
         try {
@@ -153,21 +145,60 @@ final readonly class AttachmentCreateProcessor implements ProcessorInterface
             throw $e;
         }
 
+        $attachmentId = $attachment->getId();
+        if ($attachmentId !== null) {
+            $this->messageBus->dispatch(new ScanAttachmentMessage($attachmentId));
+        }
+
+        $this->publishMercureUpdate($issue);
+
         return $attachment;
     }
 
-    private function detectMimeType(UploadedFile $uploadedFile): ?string
+    private function detectMimeType(UploadedFile $uploadedFile): string
     {
         try {
             $mimeType = $uploadedFile->getMimeType();
+            if (is_string($mimeType) && trim($mimeType) !== '') {
+                return strtolower(trim($mimeType));
+            }
         } catch (\Throwable) {
-            return null;
+            // Fall back to client MIME type or application/octet-stream
         }
 
-        if (!is_string($mimeType) || trim($mimeType) === '') {
-            return null;
+        $clientMimeType = $uploadedFile->getClientMimeType();
+        if (is_string($clientMimeType) && trim($clientMimeType) !== '') {
+            return strtolower(trim($clientMimeType));
         }
 
-        return strtolower(trim($mimeType));
+        return 'application/octet-stream';
+    }
+
+    private function publishMercureUpdate(Issue $issue): void
+    {
+        if ($this->mercurePublisher === null || $this->serializer === null) {
+            return;
+        }
+
+        $project = $issue->getProject();
+        $projectId = $project?->getId();
+        if ($project === null || $projectId === null) {
+            return;
+        }
+
+        try {
+            $json = $this->serializer->serialize($issue, 'jsonld', ['groups' => ['issue:read']]);
+            $this->mercurePublisher->publishToProjectMembers(
+                $project,
+                sprintf('/projects/%d/issues', $projectId),
+                $json,
+            );
+        } catch (\Throwable $e) {
+            $this->logger?->warning('Failed to publish Mercure update after attachment upload.', [
+                'issueId' => $issue->getId(),
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 }

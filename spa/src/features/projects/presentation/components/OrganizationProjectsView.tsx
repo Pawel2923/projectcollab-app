@@ -105,6 +105,7 @@ export function OrganizationProjectsView({
             />
             <Input
               type="search"
+              autoComplete="off"
               aria-label={m.projects_search_aria_label()}
               placeholder={m.projects_search_placeholder()}
               value={searchQuery}

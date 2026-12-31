@@ -123,6 +123,7 @@ const SAMPLE_ISSUE: IssueDetail = {
       type: "application/pdf",
       path: "design-spec-123.pdf",
       filename: "design-spec-123.pdf",
+      pendingScan: false,
       uploadedAt: "2026-12-03T10:00:00Z" as UtcIsoString,
     },
   ],
@@ -321,7 +322,7 @@ describe("IssueDetailsView", () => {
     expect(html).not.toContain(m.issue_detail_save_changes())
   })
 
-  it("renders left-column extension slots for linking, relations, and attachments below description", () => {
+  it("renders attachments directly below description, followed by linking and relations slots", () => {
     const queryClient = createSeededQueryClient()
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
@@ -341,14 +342,32 @@ describe("IssueDetailsView", () => {
     )
 
     const descIndex = html.indexOf("issue-detail-description")
+    const attachmentsIndex = html.indexOf("Attachments Slot Content")
     const linkingIndex = html.indexOf("Linking Slot Content")
     const relationsIndex = html.indexOf("Relations Slot Content")
-    const attachmentsIndex = html.indexOf("Attachments Slot Content")
 
     expect(descIndex).toBeGreaterThan(-1)
-    expect(linkingIndex).toBeGreaterThan(descIndex)
+    expect(attachmentsIndex).toBeGreaterThan(descIndex)
+    expect(linkingIndex).toBeGreaterThan(attachmentsIndex)
     expect(relationsIndex).toBeGreaterThan(linkingIndex)
-    expect(attachmentsIndex).toBeGreaterThan(relationsIndex)
+
+    const titleInput = html.match(
+      /<input[^>]*id="issue-detail-title"[^>]*>/
+    )?.[0]
+    const estimatedInput = html.match(
+      /<input[^>]*id="issue-prop-estimated"[^>]*>/
+    )?.[0]
+    const loggedInput = html.match(
+      /<input[^>]*id="issue-prop-logged"[^>]*>/
+    )?.[0]
+
+    expect(titleInput).toBeDefined()
+    expect(titleInput).toContain('name="issue-detail-title"')
+    expect(titleInput).toContain('autoComplete="off"')
+    expect(titleInput).toContain('data-1p-ignore="true"')
+    expect(html).not.toContain('name="title"')
+    expect(estimatedInput).toContain('autoComplete="off"')
+    expect(loggedInput).toContain('autoComplete="off"')
   })
 
   it("renders not-found error state when issue belongs to another project", () => {
