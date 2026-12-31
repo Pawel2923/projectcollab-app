@@ -76,4 +76,68 @@ describe("IssueAttachmentsSection", () => {
     expect(html).not.toContain(m.issue_attachments_add())
     expect(html).not.toContain(m.issue_attachments_size_limit_hint())
   })
+
+  it("renders file-type-specific icons for known attachment types and generic icon for unknown files", () => {
+    const html = renderSection(
+      [
+        {
+          id: 10,
+          iri: "/core-api/attachments/10",
+          type: "image/png",
+          path: "uuid-10",
+          filename: "screenshot (2).png",
+          pendingScan: false,
+          uploadedAt: "2026-12-30T10:00:00Z" as UtcIsoString,
+        },
+        {
+          id: 11,
+          iri: "/core-api/attachments/11",
+          type: "application/gzip",
+          path: "uuid-11",
+          filename: "release.dockerbuild",
+          pendingScan: false,
+          uploadedAt: "2026-12-30T10:01:00Z" as UtcIsoString,
+        },
+        {
+          id: 12,
+          iri: "/core-api/attachments/12",
+          type: "text/plain",
+          path: "uuid-12",
+          filename: "README.md",
+          pendingScan: false,
+          uploadedAt: "2026-12-30T10:02:00Z" as UtcIsoString,
+        },
+        {
+          id: 13,
+          iri: "/core-api/attachments/13",
+          type: "application/json",
+          path: "uuid-13",
+          filename: "config.json",
+          pendingScan: false,
+          uploadedAt: "2026-12-30T10:03:00Z" as UtcIsoString,
+        },
+        {
+          id: 14,
+          iri: "/core-api/attachments/14",
+          type: "application/octet-stream",
+          path: "uuid-14",
+          filename: "artifact.xyz",
+          pendingScan: false,
+          uploadedAt: "2026-12-30T10:04:00Z" as UtcIsoString,
+        },
+      ],
+      false
+    )
+
+    expect(html).toContain('data-file-category="image"')
+    expect(html).toContain("lucide-file-image")
+    expect(html).toContain('data-file-category="archive"')
+    expect(html).toContain("lucide-file-archive")
+    expect(html).toContain('data-file-category="document"')
+    expect(html).toContain("lucide-file-text")
+    expect(html).toContain('data-file-category="json"')
+    expect(html).toContain("lucide-file-braces")
+    expect(html).toContain('data-file-category="generic"')
+    expect(html).toMatch(/class="[^"]*lucide-file(?:\s|")/)
+  })
 })

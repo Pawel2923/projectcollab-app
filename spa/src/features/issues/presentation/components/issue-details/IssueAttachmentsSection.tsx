@@ -2,7 +2,6 @@ import * as React from "react"
 import {
   ChevronDownIcon,
   DownloadIcon,
-  FileIcon,
   Loader2Icon,
   Trash2Icon,
   UploadIcon,
@@ -32,6 +31,7 @@ import {
   useDownloadIssueAttachmentMutation,
   useUploadIssueAttachmentMutation,
 } from "../../hooks/use-issue-details"
+import { AttachmentFileIcon } from "./AttachmentFileIcon"
 
 export interface IssueAttachmentsSectionProps {
   readonly issueId: number
@@ -204,9 +204,9 @@ export function IssueAttachmentsSection({
                     className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <FileIcon
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
+                      <AttachmentFileIcon
+                        filename={attachment.filename}
+                        mimeType={attachment.type}
                       />
                       <Tooltip>
                         <TooltipTrigger
