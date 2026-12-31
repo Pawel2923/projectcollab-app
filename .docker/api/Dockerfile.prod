@@ -1,9 +1,5 @@
 #syntax=docker/dockerfile:1
 
-# Adapted from https://github.com/dunglas/symfony-docker
-
-
-# Pinned base versions
 FROM dunglas/frankenphp:1.14.2-php8.6 AS frankenphp_upstream
 FROM node:26.13.1-alpine AS spa_builder
 
@@ -22,7 +18,6 @@ COPY --from=spa . ./
 RUN pnpm run build
 
 
-# Minimal runtime FrankenPHP image (no Composer, PIE, git, unzip, acl, gosu, or build headers)
 FROM frankenphp_upstream AS frankenphp_runtime
 
 WORKDIR /app
@@ -44,17 +39,14 @@ RUN --mount=from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
 	&& apt-get purge -y --auto-remove libzstd-dev unzip \
 	&& rm -rf /var/lib/apt/lists/* /root/.pie /root/.cache /tmp/pie*
 
-# Ensure Debian security updates (including linux-libc-dev for CVE-2026-146371) are applied
 RUN set -eux; \
 	apt-get update; \
 	apt-get upgrade -y --no-install-recommends; \
 	rm -rf /var/lib/apt/lists/*
 
-# Set up a non-root user
 RUN groupadd -g 1000 symfony && \
 	useradd -u 1000 -g symfony -m -s /bin/bash -d /home/symfony symfony
 
-# Ensure Caddy directories, private storage directories, JWT directory, and app directory are writable by non-root user
 RUN mkdir -p /data /config /var/run/frankenphp /app/var /app/var/storage/attachments /app/var/storage/reports /app/config/jwt /var/storage/organizations /var/storage/profiles && \
 	chown -R symfony:symfony /data /config /var/run/frankenphp /app /var/storage/organizations /var/storage/profiles && \
 	chmod 750 /var/storage/organizations /var/storage/profiles /app/var/storage/attachments /app/var/storage/reports /app/config/jwt
@@ -75,13 +67,11 @@ CMD [ "frankenphp", "run", "--config", "/etc/caddy/Caddyfile" ]
 # Base FrankenPHP + Composer image (used by CI and api_builder; never shipped in frankenphp_prod)
 FROM frankenphp_runtime AS frankenphp_base
 
-# https://getcomposer.org/doc/03-cli.md#composer-allow-superuser
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
 RUN set -eux; \
 	install-php-extensions @composer
 
-# Production build stage (installs vendors, builds SPA assets, warms prod cache)
 FROM frankenphp_base AS api_builder
 
 ENV APP_ENV=prod
@@ -92,12 +82,10 @@ COPY --link --from=frankenphp conf.d/app.prod.ini $PHP_INI_DIR/conf.d/
 
 USER symfony
 
-# prevent the reinstallation of vendors at every changes in the source code
 COPY --link --chown=1000:1000 composer.* symfony.* ./
 RUN set -eux; \
 	composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
 
-# copy sources
 COPY --link --chown=1000:1000 . ./
 COPY --link --chown=1000:1000 --from=spa_builder /spa/dist /app/public/spa
 
@@ -110,7 +98,6 @@ RUN set -eux; \
 	chmod 750 var/storage/attachments var/storage/reports config/jwt; \
 	sync;
 
-# Prod FrankenPHP image (copies only built /app from api_builder; zero Composer or build tools in any layer)
 FROM frankenphp_runtime AS frankenphp_prod
 
 ENV APP_ENV=prod

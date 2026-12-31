@@ -24,7 +24,6 @@
 
 (app_config) {
 	log {
-		# Redact sensitive query parameters and auth/cookie headers from access logs
 		format filter {
 			request>uri query {
 				replace authorization REDACTED
