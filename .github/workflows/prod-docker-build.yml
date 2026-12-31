@@ -34,29 +34,15 @@ jobs:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Resolve image tags and OCI metadata
         id: meta
         env:
+          EVENT_NAME: ${{ github.event_name }}
           IMAGE_PREFIX: ${{ vars.IMAGES_PREFIX || secrets.DOCKERHUB_USERNAME }}
           REF_TYPE: ${{ github.event_name == 'workflow_run' && 'branch' || github.ref_type }}
           REF_NAME: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
           COMMIT_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
-          PREFIX="$(printf '%s' "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]' | sed 's:/*$::')"
-          if [ -z "$PREFIX" ]; then
-            echo "::error::Neither vars.IMAGES_PREFIX nor secrets.DOCKERHUB_USERNAME is set."
-            exit 1
-          fi
-
           VERSION_FILE=""
           if [ -f VERSION ]; then
             VERSION_FILE="$(tr -d '[:space:]' < VERSION)"
@@ -67,7 +53,7 @@ jobs:
             SEMVER_TAG="$REF_NAME"
           else
             SEMVER_TAG="$(git tag --points-at HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n 1)"
-            if [ -z "$SEMVER_TAG" ] && [ -n "$VERSION_FILE" ] && git rev-parse --verify HEAD~1 >/dev/null 2>&1 && ! git diff --quiet HEAD~1 HEAD -- VERSION; then
+            if [ -z "$SEMVER_TAG" ] && [ -n "$VERSION_FILE" ] && git rev-parse --verify HEAD~1 >/dev/null 2>&1 && ! git diff --diff-filter=M --quiet HEAD~1 HEAD -- VERSION; then
               EXPECTED_TAG="v${VERSION_FILE}"
               for _ in $(seq 1 12); do
                 git fetch --tags --force origin
@@ -78,6 +64,18 @@ jobs:
                 sleep 5
               done
             fi
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ -z "$SEMVER_TAG" ]; then
+            echo "should_push=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping production image push: commit ${COMMIT_SHA} on ${REF_NAME} is not a tagged SemVer release (vX.Y.Z)."
+            exit 0
+          fi
+
+          PREFIX="$(printf '%s' "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]' | sed 's:/*$::')"
+          if [ -z "$PREFIX" ]; then
+            echo "::error::Neither vars.IMAGES_PREFIX nor secrets.DOCKERHUB_USERNAME is set."
+            exit 1
           fi
 
           IMAGE="${PREFIX}/projectcollab-api"
@@ -93,6 +91,7 @@ jobs:
           fi
 
           {
+            echo "should_push=true"
             echo "version=${APP_VERSION}"
             echo "commit_sha=${COMMIT_SHA}"
             echo "build_date=${BUILD_DATE}"
@@ -108,7 +107,19 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Set up Docker Buildx
+        if: steps.meta.outputs.should_push == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        if: steps.meta.outputs.should_push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Build and push production image
+        if: steps.meta.outputs.should_push == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./api
